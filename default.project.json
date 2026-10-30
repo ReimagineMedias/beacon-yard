@@ -1,0 +1,48 @@
+{
+  "name": "beacon-yard",
+  "globIgnorePaths": ["**/*.md", "**/*.example.luau"],
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "GameTests": {
+        "$path": "tests"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "Gravity": 196.2
+      },
+      "Yard": {
+        "$className": "Folder",
+        "Base": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [96, 1, 96],
+            "CFrame": { "CFrame": { "position": [0, -0.5, 0], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } },
+            "Color": { "Color3uint8": [42, 40, 38] },
+            "Material": "Asphalt",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        }
+      }
+    }
+  }
+}

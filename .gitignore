@@ -1,0 +1,15 @@
+# Rojo output and Studio files
+build/
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+sourcemap.json
+
+# Your own Roblox ids. See src/shared/Ids.luau.
+src/shared/Ids.local.luau
+
+# Wally packages
+Packages/
+ServerPackages/
+
+.DS_Store

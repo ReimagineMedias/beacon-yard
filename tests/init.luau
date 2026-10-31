@@ -1,10 +1,22 @@
 --!strict
 
--- The m00 smoke test. It only checks that Rojo built the place: the yard
--- folder and its baseplate exist and the baseplate is anchored. Press
--- Play, then run this from the command bar:
+-- The smoke test for the hand-placed yard. It only reads the place: the
+-- baseplate, the five wall pieces, the two gate pieces and the spawn must
+-- exist and be anchored. Press Play, then run this from the command bar:
 --   require(game.ReplicatedStorage.GameTests)()
 -- Each check prints TEST PASS <name> or TEST FAIL <name>: <reason>.
+
+local PARTS = {
+	"Base",
+	"WallSouth",
+	"WallEast",
+	"WallWest",
+	"WallNorthLeft",
+	"WallNorthRight",
+	"GateLeft",
+	"GateRight",
+	"Spawn",
+}
 
 local function pass(name: string)
 	print("TEST PASS " .. name)
@@ -16,12 +28,32 @@ end
 
 local function run()
 	local yard = workspace:FindFirstChild("Yard")
-	local base = if yard then yard:FindFirstChild("Base") else nil
-	if base ~= nil and base:IsA("BasePart") and base.Anchored then
-		pass("baseplate")
-	else
-		fail("baseplate", "Workspace.Yard.Base is missing or not anchored")
+	if yard == nil then
+		fail("yard_parts", "Workspace.Yard is missing")
+		print("TEST SUITE DONE")
+		return
 	end
+
+	local missing: { string } = {}
+	for _, name in PARTS do
+		local part = yard:FindFirstChild(name)
+		if part == nil or not part:IsA("BasePart") or not part.Anchored then
+			table.insert(missing, name)
+		end
+	end
+	if #missing == 0 then
+		pass("yard_parts")
+	else
+		fail("yard_parts", "missing or unanchored: " .. table.concat(missing, ", "))
+	end
+
+	local spawn = yard:FindFirstChild("Spawn")
+	if spawn ~= nil and spawn:IsA("SpawnLocation") then
+		pass("spawn_location")
+	else
+		fail("spawn_location", "Workspace.Yard.Spawn is not a SpawnLocation")
+	end
+
 	print("TEST SUITE DONE")
 end
 

@@ -1,0 +1,100 @@
+# Beacon Yard
+
+Beacon Yard is the game you build in the Beacon Yard Roblox course. It is a walled yard at dusk. You touch pads to collect coins, start a drill at the beacon, fight a drone with a wrench, and spend coins at the quartermaster. The code is Luau, kept in plain files and synced into Roblox Studio with Rojo.
+
+The repo is a stack of milestones. Each milestone is a git tag that adds one idea to the tag before it, starting from an empty baseplate.
+
+## What you need
+
+- Roblox Studio.
+- [Rokit](https://github.com/rojo-rbx/rokit). It installs the exact versions of Rojo, StyLua, Selene and Wally that `rokit.toml` pins.
+- The Rojo plugin for Studio. `rojo plugin install` installs the version that matches the CLI.
+- Git.
+- Node.js 18 or newer, only for the scripts in `scripts/`.
+
+## Run it
+
+```sh
+git clone <this repo> beacon-yard
+cd beacon-yard
+rokit install
+rojo build -o beacon-yard.rbxlx
+rojo serve
+```
+
+1. Open `beacon-yard.rbxlx` in Studio. Starting from the built file keeps a template's own baseplate and spawn out of the yard.
+2. In the Rojo plugin, click Connect. The default port is 34872. Edits you save in `src/` now appear in Studio.
+3. Press Play.
+
+Place files are git-ignored. Rebuild the place file when you change `default.project.json`, then reopen it.
+
+## Milestones
+
+| Tag | Adds |
+|---|---|
+| `m00-baseplate` | Rojo project, tool configs, an empty server and client script, one baseplate |
+| `m01-first-parts` | Walls, gates and a spawn, placed by hand in the project file |
+| `m02-the-pad` | One coin pad and a Touched script that prints |
+| `m03-coins-count` | CoinService, Config, leaderstats and a debounce |
+| `m04-two-sides` | Remotes, a HUD, and server checks on what the client may do |
+| `m05-the-round` | The beacon, a round state machine, attributes and drill lighting |
+| `m06-drone-wrench` | The drone, the wrench, raycasts, tags, saving, the shop, sound and the rest of the core loop |
+
+Later milestones (`m07` to `m14`) build on `m06`. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
+
+To read or run a milestone, check out its tag. A worktree keeps your own branch untouched:
+
+```sh
+git worktree add ../yard-m03 m03-coins-count
+git diff m02-the-pad m03-coins-count
+```
+
+Tags are published once and never move. A fix to an old milestone ships as a new tag such as `v2.1-m03`.
+
+## Tests
+
+Tests run inside a Play session. From `m03` on, the server script exposes a bindable that runs the suite. Press Play, switch the command bar to the server, and run:
+
+```lua
+game.ServerScriptService.RunGameTests:Invoke()
+```
+
+Output shows `TEST PASS <name>` or `TEST FAIL <name>: <reason>` for each check. The command bar keeps its own `require` cache, so requiring the services from it would give you a second, empty copy. The bindable runs the suite inside the server script's cache instead. [tests/README.md](tests/README.md) has the client half and the details.
+
+## Challenges
+
+[challenges/](challenges/README.md) holds practice challenges with a test and a written solution each. Every challenge names the milestone it starts from.
+
+## Use your own ids
+
+Anything tied to a Roblox account has a number: your experience, the Coin Pack developer product, the wrench animation, uploaded meshes and textures. All of them live in [src/shared/Ids.luau](src/shared/Ids.luau), and all of them are 0 in this repo. At 0 the feature switches off and the server or client prints one warning that starts with `[Ids]`:
+
+- The Coin Pack button says to set `COIN_PACK_PRODUCT_ID`, and the server refuses the prompt.
+- The wrench swings without an animation.
+- Walls, floor and the walkway keep their plain Roblox materials.
+- The coin, drone, wrench and beacon use simple stand-in parts.
+
+To use your own:
+
+1. Copy `src/shared/Ids.local.example.luau` to `src/shared/Ids.local.luau`. Git ignores that file.
+2. Replace the zeros you have ids for. Leave out the rest.
+3. For meshes and textures (from `m06`), run `node scripts/gen-assets.mjs`. It fills the templates in `assets/templates/` with your ids and writes the models to `assets/roblox/` and the material variants to `assets/materials/`. Both folders are git-ignored. Rebuild the place file so Studio picks them up.
+
+`node scripts/check-ids.mjs` fails if a 9-digit number or an asset URL appears outside the Ids files, so a real id cannot slip into a commit. CI runs it on every push.
+
+## Checks
+
+CI runs the same four commands you can run locally:
+
+```sh
+stylua --check .
+selene src tests
+node scripts/check-ids.mjs
+rojo build -o beacon-yard.rbxlx
+```
+
+`bash scripts/check-milestones.sh` runs all four on every milestone tag, each in a temporary worktree.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). Art and written content (meshes, textures, images, and the prose in the docs) are under [CC BY 4.0](LICENSE-ART.md). Studio's built-in sounds, fonts and particle textures belong to Roblox and are not covered by either licence.

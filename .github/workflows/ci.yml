@@ -1,0 +1,67 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  format:
+    name: format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: CompeyDev/setup-rokit@v0.2.1
+        with:
+          version: v1.2.0
+      - name: stylua --check .
+        run: stylua --check .
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: CompeyDev/setup-rokit@v0.2.1
+        with:
+          version: v1.2.0
+      - name: selene src tests
+        run: selene src tests
+
+  ids:
+    name: id guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: node scripts/check-ids.mjs
+        run: node scripts/check-ids.mjs
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: CompeyDev/setup-rokit@v0.2.1
+        with:
+          version: v1.2.0
+      - name: rojo build
+        run: |
+          mkdir -p build
+          rojo build default.project.json -o build/beacon-yard.rbxlx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beacon-yard-rbxlx
+          path: build/beacon-yard.rbxlx
+
+  milestones:
+    name: every milestone tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: CompeyDev/setup-rokit@v0.2.1
+        with:
+          version: v1.2.0
+      - name: scripts/check-milestones.sh
+        run: bash scripts/check-milestones.sh

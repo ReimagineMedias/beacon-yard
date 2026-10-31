@@ -1,6 +1,9 @@
 {
   "name": "beacon-yard",
-  "globIgnorePaths": ["**/*.md", "**/*.example.luau"],
+  "globIgnorePaths": [
+    "**/*.md",
+    "**/*.example.luau"
+  ],
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
@@ -35,9 +38,170 @@
           "$properties": {
             "Anchored": true,
             "Size": [96, 1, 96],
-            "CFrame": { "CFrame": { "position": [0, -0.5, 0], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } },
-            "Color": { "Color3uint8": [42, 40, 38] },
+            "CFrame": {
+              "CFrame": {
+                "position": [0, -0.5, 0],
+                "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+              }
+            },
+            "Color": {
+              "Color3uint8": [42, 40, 38]
+            },
             "Material": "Asphalt",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        "WallSouth": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [92, 10, 2],
+            "CFrame": {
+              "CFrame": {
+                "position": [0, 5, -45],
+                "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+              }
+            },
+            "Color": {
+              "Color3uint8": [62, 66, 74]
+            },
+            "Material": "DiamondPlate",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        "WallEast": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [2, 10, 92],
+            "CFrame": {
+              "CFrame": {
+                "position": [45, 5, 0],
+                "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+              }
+            },
+            "Color": {
+              "Color3uint8": [62, 66, 74]
+            },
+            "Material": "DiamondPlate",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        "WallWest": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [2, 10, 92],
+            "CFrame": {
+              "CFrame": {
+                "position": [-45, 5, 0],
+                "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+              }
+            },
+            "Color": {
+              "Color3uint8": [62, 66, 74]
+            },
+            "Material": "DiamondPlate",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        "WallNorthLeft": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [38, 10, 2],
+            "CFrame": {
+              "CFrame": {
+                "position": [-27, 5, 45],
+                "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+              }
+            },
+            "Color": {
+              "Color3uint8": [62, 66, 74]
+            },
+            "Material": "DiamondPlate",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        "WallNorthRight": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [38, 10, 2],
+            "CFrame": {
+              "CFrame": {
+                "position": [27, 5, 45],
+                "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+              }
+            },
+            "Color": {
+              "Color3uint8": [62, 66, 74]
+            },
+            "Material": "DiamondPlate",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        "GateLeft": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [8, 10, 2],
+            "CFrame": {
+              "CFrame": {
+                "position": [-4, 5, 45],
+                "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+              }
+            },
+            "Color": {
+              "Color3uint8": [62, 66, 74]
+            },
+            "Material": "DiamondPlate",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        "GateRight": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [8, 10, 2],
+            "CFrame": {
+              "CFrame": {
+                "position": [4, 5, 45],
+                "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+              }
+            },
+            "Color": {
+              "Color3uint8": [62, 66, 74]
+            },
+            "Material": "DiamondPlate",
+            "TopSurface": "Smooth",
+            "BottomSurface": "Smooth"
+          }
+        },
+        "Spawn": {
+          "$className": "SpawnLocation",
+          "$properties": {
+            "Anchored": true,
+            "Neutral": true,
+            "Duration": 0,
+            "Size": [6, 1, 6],
+            "CFrame": {
+              "CFrame": {
+                "position": [-30, 3, 0],
+                "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+              }
+            },
+            "Color": {
+              "Color3uint8": [186, 168, 120]
+            },
+            "Material": "SmoothPlastic",
             "TopSurface": "Smooth",
             "BottomSurface": "Smooth"
           }

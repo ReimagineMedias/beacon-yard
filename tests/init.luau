@@ -2,9 +2,12 @@
 
 -- The smoke test for the hand-placed yard. It only reads the place: the
 -- baseplate, the five wall pieces, the two gate pieces and the spawn must
--- exist and be anchored. Press Play, then run this from the command bar:
+-- exist and be anchored, and Pad1 must carry the CoinPad tag. Press
+-- Play, then run this from the command bar:
 --   require(game.ReplicatedStorage.GameTests)()
 -- Each check prints TEST PASS <name> or TEST FAIL <name>: <reason>.
+
+local CollectionService = game:GetService("CollectionService")
 
 local PARTS = {
 	"Base",
@@ -52,6 +55,14 @@ local function run()
 		pass("spawn_location")
 	else
 		fail("spawn_location", "Workspace.Yard.Spawn is not a SpawnLocation")
+	end
+
+	local pads = yard:FindFirstChild("CoinPads")
+	local pad = if pads then pads:FindFirstChild("Pad1") else nil
+	if pad ~= nil and pad:IsA("BasePart") and CollectionService:HasTag(pad, "CoinPad") then
+		pass("coin_pad")
+	else
+		fail("coin_pad", "Workspace.Yard.CoinPads.Pad1 is missing or has no CoinPad tag")
 	end
 
 	print("TEST SUITE DONE")

@@ -1,9 +1,6 @@
 {
   "name": "beacon-yard",
-  "globIgnorePaths": [
-    "**/*.md",
-    "**/*.example.luau"
-  ],
+  "globIgnorePaths": ["**/*.md", "**/*.example.luau"],
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
@@ -204,6 +201,32 @@
             "Material": "SmoothPlastic",
             "TopSurface": "Smooth",
             "BottomSurface": "Smooth"
+          }
+        },
+        "CoinPads": {
+          "$className": "Folder",
+          "Pad1": {
+            "$className": "Part",
+            "$properties": {
+              "Anchored": true,
+              "Size": [4, 1, 4],
+              "CFrame": {
+                "CFrame": {
+                  "position": [22, 0, 0],
+                  "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+                }
+              },
+              "Color": {
+                "Color3uint8": [214, 160, 48]
+              },
+              "Material": "Neon",
+              "TopSurface": "Smooth",
+              "BottomSurface": "Smooth",
+              "Tags": ["CoinPad"]
+            },
+            "$attributes": {
+              "PadIndex": 1
+            }
           }
         }
       }

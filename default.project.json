@@ -1,6 +1,6 @@
 {
   "name": "beacon-yard",
-  "globIgnorePaths": ["**/*.md", "**/*.example.luau"],
+  "globIgnorePaths": ["**/*.md", "**/*.example.luau", "challenges/solutions", "challenges/solutions/**"],
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
@@ -8,7 +8,10 @@
         "$path": "src/shared"
       },
       "GameTests": {
-        "$path": "tests"
+        "$path": "tests",
+        "challenges": {
+          "$path": "challenges"
+        }
       }
     },
     "ServerScriptService": {
@@ -226,6 +229,121 @@
             },
             "$attributes": {
               "PadIndex": 1
+            }
+          },
+          "Pad2": {
+            "$className": "Part",
+            "$properties": {
+              "Anchored": true,
+              "Size": [4, 1, 4],
+              "CFrame": {
+                "CFrame": {
+                  "position": [11, 0, 19.0526],
+                  "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+                }
+              },
+              "Color": {
+                "Color3uint8": [214, 160, 48]
+              },
+              "Material": "Neon",
+              "TopSurface": "Smooth",
+              "BottomSurface": "Smooth",
+              "Tags": ["CoinPad"]
+            },
+            "$attributes": {
+              "PadIndex": 2
+            }
+          },
+          "Pad3": {
+            "$className": "Part",
+            "$properties": {
+              "Anchored": true,
+              "Size": [4, 1, 4],
+              "CFrame": {
+                "CFrame": {
+                  "position": [-11, 0, 19.0526],
+                  "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+                }
+              },
+              "Color": {
+                "Color3uint8": [214, 160, 48]
+              },
+              "Material": "Neon",
+              "TopSurface": "Smooth",
+              "BottomSurface": "Smooth",
+              "Tags": ["CoinPad"]
+            },
+            "$attributes": {
+              "PadIndex": 3
+            }
+          },
+          "Pad4": {
+            "$className": "Part",
+            "$properties": {
+              "Anchored": true,
+              "Size": [4, 1, 4],
+              "CFrame": {
+                "CFrame": {
+                  "position": [-22, 0, 0],
+                  "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+                }
+              },
+              "Color": {
+                "Color3uint8": [214, 160, 48]
+              },
+              "Material": "Neon",
+              "TopSurface": "Smooth",
+              "BottomSurface": "Smooth",
+              "Tags": ["CoinPad"]
+            },
+            "$attributes": {
+              "PadIndex": 4
+            }
+          },
+          "Pad5": {
+            "$className": "Part",
+            "$properties": {
+              "Anchored": true,
+              "Size": [4, 1, 4],
+              "CFrame": {
+                "CFrame": {
+                  "position": [-11, 0, -19.0526],
+                  "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+                }
+              },
+              "Color": {
+                "Color3uint8": [214, 160, 48]
+              },
+              "Material": "Neon",
+              "TopSurface": "Smooth",
+              "BottomSurface": "Smooth",
+              "Tags": ["CoinPad"]
+            },
+            "$attributes": {
+              "PadIndex": 5
+            }
+          },
+          "Pad6": {
+            "$className": "Part",
+            "$properties": {
+              "Anchored": true,
+              "Size": [4, 1, 4],
+              "CFrame": {
+                "CFrame": {
+                  "position": [11, 0, -19.0526],
+                  "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+                }
+              },
+              "Color": {
+                "Color3uint8": [214, 160, 48]
+              },
+              "Material": "Neon",
+              "TopSurface": "Smooth",
+              "BottomSurface": "Smooth",
+              "Tags": ["CoinPad"]
+            },
+            "$attributes": {
+              "PadIndex": 6
             }
           }
         }

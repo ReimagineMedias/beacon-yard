@@ -1,10 +1,14 @@
 --!strict
 
--- This LocalScript is the whole client. Rojo puts it in
--- StarterPlayerScripts, so it runs once for each player who joins. It
--- prints so you can see the client side of a Play session start in the
--- Output window next to the server line.
+-- This LocalScript is the whole client. It draws the HUD and, in later
+-- milestones, turns input into requests. Coins live on the server. Rojo
+-- parents the sibling modules under this script, so they are required
+-- as children. Nothing started here grants coins.
 
-local Players = game:GetService("Players")
+type ClientModule = {
+	start: () -> (),
+}
 
-print("[Beacon Yard] client started for " .. Players.LocalPlayer.Name)
+local Hud = require(script.Hud) :: ClientModule
+
+Hud.start()

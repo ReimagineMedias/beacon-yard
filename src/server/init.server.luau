@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Remotes = require(script.Remotes)
 local DataService = require(script.DataService)
 local CoinService = require(script.CoinService)
 
@@ -23,6 +24,7 @@ local function coinPads(): { BasePart }
 	return pads
 end
 
+Remotes.init()
 DataService.start()
 CoinService.start(coinPads())
 

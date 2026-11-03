@@ -1,11 +1,13 @@
 --!strict
 
--- A coin pays only from a server Touched handler, so a client cannot
--- grant itself currency. Touched fires many times for one visit (m02
--- printed every hit), so each coin keeps two guards: claimed stops a
--- second payout once anyone has taken it, and seen remembers which
--- players already touched it. After Config.COIN_RESPAWN_SECONDS the
--- server, not the client, spawns the next coin on that pad.
+-- A coin pays only from a server Touched handler. The client never
+-- grants currency, and a local touch script would be ignored here.
+-- Touched can fire many times for one contact, so each player is
+-- debounced for the life of that coin. The server also checks that the
+-- character is really near the coin before it pays, then tells only that
+-- player's client what happened through the Feedback remote. After
+-- Config.COIN_RESPAWN_SECONDS the server, not the client, spawns the
+-- next coin.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -15,6 +17,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 
 local DataService = require(script.Parent.DataService)
+local Remotes = require(script.Parent.Remotes)
 
 local CoinService = {}
 
@@ -55,12 +58,23 @@ local function spawnCoin(pad: BasePart)
 		if seen[player] then
 			return
 		end
+		-- A touch is only a hint. Check the character's root is close
+		-- enough to the coin before paying.
+		local character = player.Character
+		local rootPart = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		if rootPart == nil or not rootPart:IsA("BasePart") then
+			return
+		end
+		if (rootPart.Position - coin.Position).Magnitude > 12 then
+			return
+		end
 		seen[player] = true
 		claimed = true
 
 		local value = coin:GetAttribute("CoinValue")
 		local amount = if typeof(value) == "number" then value else Config.COIN_VALUE
 		DataService.addCoins(player, amount)
+		Remotes.fireClient("Feedback", player, "coin", string.format("+%d", amount))
 		coin:Destroy()
 
 		-- Tests shorten the wait with this workspace attribute. The game

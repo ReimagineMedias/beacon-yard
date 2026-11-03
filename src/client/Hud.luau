@@ -1,0 +1,212 @@
+--!strict
+
+-- The HUD is local. It copies coins from leaderstats, which the server
+-- writes, and it never decides anything. Server Feedback shows up as a
+-- short toast at the bottom of the screen. Anything can arrive on a
+-- remote, so the HUD checks the payload before it uses it. ResetOnSpawn
+-- is false because a StarterPlayerScripts LocalScript does not re-run
+-- when the character respawns.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MAX_TOASTS = 4
+
+local Hud = {}
+
+local function boldFont(): Font
+	return Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
+end
+
+local function remoteEvent(name: string): RemoteEvent
+	local folder = ReplicatedStorage:WaitForChild("Remotes")
+	local child = folder:WaitForChild(name)
+	if not child:IsA("RemoteEvent") then
+		error(name .. " is not a RemoteEvent")
+	end
+	return child
+end
+
+local function corner(parent: Instance, radius: number)
+	local uiCorner = Instance.new("UICorner")
+	uiCorner.CornerRadius = UDim.new(0, radius)
+	uiCorner.Parent = parent
+end
+
+function Hud.start()
+	local player = Players.LocalPlayer
+	if player == nil then
+		error("Hud must run on the client")
+	end
+
+	local playerGui = player:WaitForChild("PlayerGui")
+
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "BeaconHud"
+	screen.ResetOnSpawn = false
+	screen.DisplayOrder = 10
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	screen.IgnoreGuiInset = false
+
+	local panel = Instance.new("Frame")
+	panel.Name = "Panel"
+	panel.Active = true
+	panel.AnchorPoint = Vector2.new(0, 0)
+	panel.Position = UDim2.fromOffset(16, 16)
+	panel.Size = UDim2.fromOffset(460, 46)
+	panel.BackgroundColor3 = Color3.fromRGB(14, 18, 24)
+	panel.BackgroundTransparency = 0.18
+	panel.BorderSizePixel = 0
+	panel.Parent = screen
+	corner(panel, 10)
+
+	local panelStroke = Instance.new("UIStroke")
+	panelStroke.Color = Color3.fromRGB(232, 184, 74)
+	panelStroke.Thickness = 1.5
+	panelStroke.Parent = panel
+
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 10)
+	padding.PaddingBottom = UDim.new(0, 10)
+	padding.PaddingLeft = UDim.new(0, 14)
+	padding.PaddingRight = UDim.new(0, 14)
+	padding.Parent = panel
+
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Vertical
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 2)
+	layout.Parent = panel
+
+	local function stat(name: string, order: number): TextLabel
+		local widget = Instance.new("TextLabel")
+		widget.Name = name
+		widget.BackgroundTransparency = 1
+		widget.BorderSizePixel = 0
+		widget.Size = UDim2.new(1, 0, 0, 26)
+		widget.FontFace = boldFont()
+		widget.TextSize = 22
+		widget.TextXAlignment = Enum.TextXAlignment.Left
+		widget.TextYAlignment = Enum.TextYAlignment.Center
+		widget.TextColor3 = Color3.fromRGB(245, 247, 250)
+		widget.Text = ""
+		widget.LayoutOrder = order
+		widget.Parent = panel
+		return widget
+	end
+
+	local coinsLabel = stat("Coins", 1)
+	coinsLabel.Text = "Coins  0"
+
+	local toasts = Instance.new("Frame")
+	toasts.Name = "Toasts"
+	toasts.AnchorPoint = Vector2.new(0.5, 1)
+	toasts.Position = UDim2.new(0.5, 0, 1, -20)
+	toasts.Size = UDim2.fromOffset(460, 170)
+	toasts.BackgroundTransparency = 1
+	toasts.BorderSizePixel = 0
+	toasts.Parent = screen
+
+	local toastLayout = Instance.new("UIListLayout")
+	toastLayout.FillDirection = Enum.FillDirection.Vertical
+	toastLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	toastLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	toastLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	toastLayout.Padding = UDim.new(0, 6)
+	toastLayout.Parent = toasts
+
+	local toastRows: { TextLabel } = {}
+	for index = 1, MAX_TOASTS do
+		local row = Instance.new("TextLabel")
+		row.Name = "Toast" .. tostring(index)
+		row.LayoutOrder = index
+		row.Size = UDim2.new(1, 0, 0, 32)
+		row.BackgroundColor3 = Color3.fromRGB(14, 18, 24)
+		row.BackgroundTransparency = 0.15
+		row.BorderSizePixel = 0
+		row.FontFace = boldFont()
+		row.TextSize = 18
+		row.TextColor3 = Color3.fromRGB(245, 247, 250)
+		row.TextXAlignment = Enum.TextXAlignment.Center
+		row.TextTruncate = Enum.TextTruncate.AtEnd
+		row.Visible = false
+		row.Text = ""
+		row.Parent = toasts
+		corner(row, 8)
+		toastRows[index] = row
+	end
+
+	screen.Parent = playerGui
+
+	local messages: { string } = {}
+
+	local function renderToasts()
+		for index, row in toastRows do
+			local message = messages[index]
+			if message == nil then
+				row.Text = ""
+				row.Visible = false
+			else
+				row.Text = message
+				row.Visible = true
+			end
+		end
+	end
+
+	-- The newest message goes on top. Anything that is not a non-empty
+	-- string is dropped.
+	local function addToast(message: unknown)
+		if typeof(message) ~= "string" or message == "" then
+			return
+		end
+		table.insert(messages, 1, message)
+		while #messages > MAX_TOASTS do
+			table.remove(messages)
+		end
+		renderToasts()
+	end
+
+	local feedback = remoteEvent("Feedback")
+	feedback.OnClientEvent:Connect(function(...: unknown)
+		local values: { unknown } = { ... }
+		addToast(values[2])
+	end)
+
+	task.spawn(function()
+		local function findChild(parent: Instance, name: string): Instance?
+			local deadline = os.clock() + 15
+			while os.clock() < deadline do
+				local child = parent:FindFirstChild(name)
+				if child then
+					return child
+				end
+				task.wait(0.1)
+			end
+			return parent:FindFirstChild(name)
+		end
+
+		local leaderstats = findChild(player, "leaderstats")
+		if leaderstats == nil then
+			warn("[BeaconHud] leaderstats did not arrive")
+			return
+		end
+		local coins = findChild(leaderstats, "Coins")
+		if coins == nil then
+			warn("[BeaconHud] leaderstats.Coins did not arrive")
+			return
+		end
+		if not coins:IsA("IntValue") then
+			warn("[BeaconHud] leaderstats.Coins is not an IntValue")
+			return
+		end
+
+		local function showCoins()
+			coinsLabel.Text = string.format("Coins  %d", coins.Value)
+		end
+
+		showCoins()
+		coins:GetPropertyChangedSignal("Value"):Connect(showCoins)
+	end)
+end
+
+return Hud

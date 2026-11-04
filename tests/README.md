@@ -26,3 +26,13 @@ The suite sets these on `workspace` for the length of one run. The game never se
 | Attribute | Effect |
 |---|---|
 | `TestCoinRespawnSeconds` | Delay before the next coin spawns. The real value is `Config.COIN_RESPAWN_SECONDS` (4). |
+
+## Run the client half
+
+In the same Play session, after the server suite, switch the command bar to the client and run:
+
+```lua
+require(game.ReplicatedStorage.GameTests.client)()
+```
+
+It checks what your screen shows and ends with `TEST CLIENT DONE`.

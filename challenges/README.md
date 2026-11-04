@@ -11,6 +11,7 @@ Every challenge starts from a milestone tag. Check that tag out (or any later on
 | `rojo-and-git` | `m03-coins-count` | A new server module that Rojo syncs live |
 | `toolchain` | `m03-coins-count` | A Wally package and a module that uses it |
 | `playtesting` | `m03-coins-count` | A server-only attribute set at boot |
+| `debugging` | `m04-two-sides` | Fix the 12-stud payout rule in a learner file with a breakpoint |
 
 ## How a challenge module works
 

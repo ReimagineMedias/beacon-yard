@@ -17,6 +17,9 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 	COIN_RESPAWN_SECONDS: number,
 }
 
+-- The server creates these in Remotes.init before any client asks.
+local EXPECTED_REMOTES = { "Feedback" }
+
 local function pass(name: string)
 	print("TEST PASS " .. name)
 end
@@ -88,6 +91,16 @@ local function run()
 		Config.COIN_VALUE == 5 and Config.COIN_RESPAWN_SECONDS == 4,
 		"Config.luau drifted from the contract"
 	)
+
+	local remoteFolder = ReplicatedStorage:FindFirstChild("Remotes")
+	local missingRemotes: { string } = {}
+	for _, remoteName in EXPECTED_REMOTES do
+		local remote = if remoteFolder then remoteFolder:FindFirstChild(remoteName) else nil
+		if remote == nil or not remote:IsA("RemoteEvent") then
+			table.insert(missingRemotes, remoteName)
+		end
+	end
+	expect("remotes_ready", #missingRemotes == 0, "missing RemoteEvents: " .. table.concat(missingRemotes, ", "))
 
 	local pads = workspace:FindFirstChild("Yard")
 	local coinPads = pads and pads:FindFirstChild("CoinPads")

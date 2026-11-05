@@ -12,6 +12,7 @@ Every challenge starts from a milestone tag. Check that tag out (or any later on
 | `toolchain` | `m03-coins-count` | A Wally package and a module that uses it |
 | `playtesting` | `m03-coins-count` | A server-only attribute set at boot |
 | `debugging` | `m04-two-sides` | Fix the 12-stud payout rule in a learner file with a breakpoint |
+| `ai-assisted-dev` | `m05-the-round` | A shared module, written with an AI assistant, that returns the Idle HUD label |
 
 ## How a challenge module works
 

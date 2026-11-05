@@ -5,20 +5,41 @@
 -- game actually publishes. Nothing here is mocked. The server script
 -- requires this module and exposes ServerScriptService.RunGameTests;
 -- invoke that from the server command bar. Requiring it does nothing.
--- Test-only override, read when a coin respawn begins:
--- workspace.TestCoinRespawnSeconds. The game never sets it, and
--- Config.luau itself stays at the real numbers.
+-- Test-only overrides, read when a round or coin respawn begins:
+-- workspace.TestRoundSeconds, TestCooldownSeconds, TestCoinRespawnSeconds.
+-- The game never sets them, and Config.luau itself stays at the real
+-- numbers.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LogService = game:GetService("LogService")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: {
 	COIN_VALUE: number,
 	COIN_RESPAWN_SECONDS: number,
+	ROUND_SECONDS: number,
+	COOLDOWN_SECONDS: number,
+	SURVIVAL_BONUS: number,
 }
 
+type RoundApi = {
+	requestStart: (player: Player) -> (),
+}
+
+local function serverModule(name: string): ModuleScript
+	local server = ServerScriptService:WaitForChild("Server")
+	local child = server:WaitForChild(name)
+	if not child:IsA("ModuleScript") then
+		error(name .. " is not a ModuleScript")
+	end
+	return child
+end
+
+local RoundService = require(serverModule("RoundService")) :: RoundApi
+
 -- The server creates these in Remotes.init before any client asks.
-local EXPECTED_REMOTES = { "Feedback" }
+local EXPECTED_REMOTES = { "RoundState", "Feedback" }
 
 local function pass(name: string)
 	print("TEST PASS " .. name)
@@ -71,6 +92,29 @@ local function place(player: Player, cf: CFrame)
 	end
 end
 
+local function phase(): string
+	local value = workspace:GetAttribute("RoundPhase")
+	if typeof(value) == "string" then
+		return value
+	end
+	return ""
+end
+
+local function warningAllowed(message: string): boolean
+	-- Each needle is justified in tests/README.md. Do not add one here
+	-- without a row in that file.
+	local allowed = {
+		"[Ids]",
+		"Asset type does not match",
+	}
+	for _, needle in allowed do
+		if string.find(message, needle, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
 local function run()
 	local player = Players:GetPlayers()[1]
 	if player == nil then
@@ -88,7 +132,11 @@ local function run()
 
 	expect(
 		"config_numbers",
-		Config.COIN_VALUE == 5 and Config.COIN_RESPAWN_SECONDS == 4,
+		Config.COIN_VALUE == 5
+			and Config.COIN_RESPAWN_SECONDS == 4
+			and Config.ROUND_SECONDS == 40
+			and Config.COOLDOWN_SECONDS == 8
+			and Config.SURVIVAL_BONUS == 10,
 		"Config.luau drifted from the contract"
 	)
 
@@ -156,6 +204,100 @@ local function run()
 			)
 		)
 	end
+	workspace:SetAttribute("TestCoinRespawnSeconds", nil)
+
+	workspace:SetAttribute("TestRoundSeconds", 14)
+	workspace:SetAttribute("TestCooldownSeconds", 0.6)
+
+	local problems: { string } = {}
+	local watching = true
+	local logConnection = LogService.MessageOut:Connect(function(message: string, messageType: Enum.MessageType)
+		if not watching then
+			return
+		end
+		if messageType == Enum.MessageType.MessageError then
+			table.insert(problems, message)
+		elseif messageType == Enum.MessageType.MessageWarning and not warningAllowed(message) then
+			table.insert(problems, "warn: " .. message)
+		end
+	end)
+
+	local seen: { { phase: string, at: number, ends: number } } = {}
+	local watchPhase = task.spawn(function()
+		local last = ""
+		while watching do
+			local nowPhase = phase()
+			if nowPhase ~= "" and nowPhase ~= last then
+				local endsAt = workspace:GetAttribute("RoundEndsAt")
+				table.insert(seen, {
+					phase = nowPhase,
+					at = workspace:GetServerTimeNow(),
+					ends = if typeof(endsAt) == "number" then endsAt else 0,
+				})
+				last = nowPhase
+			end
+			task.wait(0.05)
+		end
+	end)
+
+	RoundService.requestStart(player)
+
+	local becameActive = waitFor(3, function()
+		return phase() == "Active"
+	end)
+	expect("round_active", becameActive, "phase stayed " .. phase())
+
+	local finished = waitFor(20, function()
+		return phase() == "Idle" and #seen >= 3
+	end)
+	watching = false
+	task.cancel(watchPhase)
+	logConnection:Disconnect()
+
+	local names = {}
+	for _, entry in seen do
+		table.insert(names, entry.phase)
+	end
+	local sequence = table.concat(names, ">")
+	local activeEntry: { phase: string, at: number, ends: number }? = nil
+	local cooldownEntry: { phase: string, at: number, ends: number }? = nil
+	for _, entry in seen do
+		if entry.phase == "Active" and activeEntry == nil then
+			activeEntry = entry
+		elseif entry.phase == "Cooldown" and cooldownEntry == nil then
+			cooldownEntry = entry
+		end
+	end
+	local activeSpan = if activeEntry then activeEntry.ends - activeEntry.at else -1
+	local cooldownSpan = if cooldownEntry then cooldownEntry.ends - cooldownEntry.at else -1
+	local timingsOk = activeSpan > 13 and activeSpan <= 14.05 and cooldownSpan > 0.2 and cooldownSpan <= 0.65
+	expect(
+		"round_sequence",
+		finished
+			and string.find(sequence, "Active", 1, true) ~= nil
+			and string.find(sequence, "Cooldown", 1, true) ~= nil
+			and string.find(sequence, "Idle", 1, true) ~= nil
+			and timingsOk,
+		string.format("sequence %s activeSpan %.2f cooldownSpan %.2f", sequence, activeSpan, cooldownSpan)
+	)
+
+	local coinsBeforeEnd = coinValue(player)
+	-- Survival is paid as Cooldown begins. If the player lived, the bonus is already in the total.
+	-- This assertion only checks the round returned to Idle with the player still in the server.
+	expect(
+		"round_idle",
+		phase() == "Idle" and player.Parent ~= nil,
+		"phase " .. phase() .. " coins " .. tostring(coinsBeforeEnd)
+	)
+
+	if #problems == 0 then
+		pass("no_output_errors")
+	else
+		fail("no_output_errors", table.concat(problems, " | "))
+	end
+
+	workspace:SetAttribute("TestRoundSeconds", nil)
+	workspace:SetAttribute("TestCooldownSeconds", nil)
 	workspace:SetAttribute("TestCoinRespawnSeconds", nil)
 
 	print("TEST SUITE DONE")

@@ -37,6 +37,17 @@ local function run()
 		fail("hud_coins", "coins label was '" .. coinsText .. "'")
 	end
 
+	local objective = panel and panel:FindFirstChild("Objective")
+	local objectiveText = if objective and objective:IsA("TextLabel") then objective.Text else ""
+	local idleGoal = string.find(objectiveText, "hold E", 1, true) ~= nil
+	local activeGoal = string.find(objectiveText, "Survive", 1, true) ~= nil
+	local cooldownGoal = string.find(objectiveText, "Next drill in", 1, true) ~= nil
+	if objectiveText ~= "" and (idleGoal or activeGoal or cooldownGoal) then
+		pass("hud_objective")
+	else
+		fail("hud_objective", "objective text was '" .. objectiveText .. "'")
+	end
+
 	print("TEST CLIENT DONE")
 end
 

@@ -25,7 +25,18 @@ The suite sets these on `workspace` for the length of one run. The game never se
 
 | Attribute | Effect |
 |---|---|
+| `TestRoundSeconds` | Length of the Active phase. The real value is `Config.ROUND_SECONDS` (40). |
+| `TestCooldownSeconds` | Length of the Cooldown phase. The real value is `Config.COOLDOWN_SECONDS` (8). |
 | `TestCoinRespawnSeconds` | Delay before the next coin spawns. The real value is `Config.COIN_RESPAWN_SECONDS` (4). |
+
+## Output must stay clean
+
+`no_output_errors` watches Output from the start of the test round until the phase is Idle again. Any error fails it. A warning is ignored only when its text contains one of these needles:
+
+| Needle | Why it is allowed |
+|---|---|
+| `[Ids]` | A feature whose id in `Ids.luau` is 0 switched itself off. That is the expected state of a fresh clone. |
+| `Asset type does not match` | When a character spawns, Studio requests one of its own sounds with the wrong asset type. The game does not ask for it. |
 
 ## Run the client half
 

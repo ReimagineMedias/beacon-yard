@@ -6,8 +6,11 @@
 -- are not gameplay numbers; they live in Ids.luau.
 
 local Config = {
+	ROUND_SECONDS = 40,
+	COOLDOWN_SECONDS = 8,
 	COIN_VALUE = 5,
 	COIN_RESPAWN_SECONDS = 4,
+	SURVIVAL_BONUS = 10,
 }
 
 return Config

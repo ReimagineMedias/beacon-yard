@@ -5,6 +5,8 @@
 -- same way. A payload that is not one of these unions is a mistake the
 -- type checker can catch before Play.
 
-export type FeedbackKind = "coin"
+export type RoundPhase = "Idle" | "Active" | "Cooldown"
+
+export type FeedbackKind = "coin" | "start"
 
 return {}

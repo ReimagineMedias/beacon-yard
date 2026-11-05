@@ -1,16 +1,27 @@
 --!strict
 
 -- The HUD is local. It copies coins from leaderstats, which the server
--- writes, and it never decides anything. Server Feedback shows up as a
--- short toast at the bottom of the screen. Anything can arrive on a
--- remote, so the HUD checks the payload before it uses it. ResetOnSpawn
--- is false because a StarterPlayerScripts LocalScript does not re-run
--- when the character respawns.
+-- writes, and it does not decide the round. Remaining time is endsAt
+-- minus workspace:GetServerTimeNow(), refreshed about ten times a
+-- second, so every client reads the same server clock. Anything can
+-- arrive on a remote, so the HUD checks each payload before it uses it.
+-- ResetOnSpawn is false because a StarterPlayerScripts LocalScript does
+-- not re-run when the character respawns.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local sharedFolder = ReplicatedStorage:WaitForChild("Shared")
+
 local MAX_TOASTS = 4
+
+local typesModule = sharedFolder:WaitForChild("Types")
+if not typesModule:IsA("ModuleScript") then
+	error("Shared.Types is not a ModuleScript")
+end
+local Types = require(typesModule)
+
+type RoundPhase = Types.RoundPhase
 
 local Hud = {}
 
@@ -33,6 +44,17 @@ local function corner(parent: Instance, radius: number)
 	uiCorner.Parent = parent
 end
 
+local function parsePhase(value: unknown): RoundPhase?
+	if value == "Idle" then
+		return "Idle"
+	elseif value == "Active" then
+		return "Active"
+	elseif value == "Cooldown" then
+		return "Cooldown"
+	end
+	return nil
+end
+
 function Hud.start()
 	local player = Players.LocalPlayer
 	if player == nil then
@@ -53,7 +75,7 @@ function Hud.start()
 	panel.Active = true
 	panel.AnchorPoint = Vector2.new(0, 0)
 	panel.Position = UDim2.fromOffset(16, 16)
-	panel.Size = UDim2.fromOffset(460, 46)
+	panel.Size = UDim2.fromOffset(460, 168)
 	panel.BackgroundColor3 = Color3.fromRGB(14, 18, 24)
 	panel.BackgroundTransparency = 0.18
 	panel.BorderSizePixel = 0
@@ -96,7 +118,24 @@ function Hud.start()
 	end
 
 	local coinsLabel = stat("Coins", 1)
+	local phaseLabel = stat("Phase", 2)
 	coinsLabel.Text = "Coins  0"
+	phaseLabel.Text = "Idle"
+
+	local objectiveLabel = Instance.new("TextLabel")
+	objectiveLabel.Name = "Objective"
+	objectiveLabel.BackgroundTransparency = 1
+	objectiveLabel.BorderSizePixel = 0
+	objectiveLabel.Size = UDim2.new(1, 0, 0, 52)
+	objectiveLabel.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium)
+	objectiveLabel.TextSize = 16
+	objectiveLabel.TextWrapped = true
+	objectiveLabel.TextXAlignment = Enum.TextXAlignment.Left
+	objectiveLabel.TextYAlignment = Enum.TextYAlignment.Top
+	objectiveLabel.TextColor3 = Color3.fromRGB(232, 214, 170)
+	objectiveLabel.Text = "Go to the beacon and hold E to start the drill"
+	objectiveLabel.LayoutOrder = 3
+	objectiveLabel.Parent = panel
 
 	local toasts = Instance.new("Frame")
 	toasts.Name = "Toasts"
@@ -170,6 +209,46 @@ function Hud.start()
 	feedback.OnClientEvent:Connect(function(...: unknown)
 		local values: { unknown } = { ... }
 		addToast(values[2])
+	end)
+
+	local phase: RoundPhase = "Idle"
+	local endsAt = 0
+
+	local IDLE_OBJECTIVE = "Go to the beacon and hold E to start the drill"
+	local ACTIVE_OBJECTIVE = "Survive and collect coins before the drill ends"
+
+	local function renderClock()
+		local remaining = math.max(0, endsAt - workspace:GetServerTimeNow())
+		if phase == "Active" then
+			phaseLabel.Text = string.format("Active  %.1fs", remaining)
+			objectiveLabel.Text = ACTIVE_OBJECTIVE
+		elseif phase == "Cooldown" then
+			phaseLabel.Text = "Cooldown"
+			objectiveLabel.Text = string.format("Next drill in %ds", math.max(0, math.ceil(remaining)))
+		else
+			phaseLabel.Text = "Idle"
+			objectiveLabel.Text = IDLE_OBJECTIVE
+		end
+	end
+
+	local roundState = remoteEvent("RoundState")
+	roundState.OnClientEvent:Connect(function(...: unknown)
+		local values: { unknown } = { ... }
+		local nextPhase = parsePhase(values[1])
+		local nextEndsAt = values[2]
+		if nextPhase == nil or typeof(nextEndsAt) ~= "number" then
+			return
+		end
+		phase = nextPhase
+		endsAt = nextEndsAt
+		renderClock()
+	end)
+
+	task.spawn(function()
+		while screen.Parent ~= nil do
+			renderClock()
+			task.wait(0.1)
+		end
 	end)
 
 	task.spawn(function()

@@ -26,6 +26,18 @@
         }
       }
     },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Technology": "Future",
+        "ClockTime": 17.4,
+        "Brightness": 2.6,
+        "ExposureCompensation": 0.45,
+        "GlobalShadows": true,
+        "Ambient": [0.22745098039215686, 0.20392156862745098, 0.26666666666666666],
+        "OutdoorAmbient": [0.5490196078431373, 0.3764705882352941, 0.2823529411764706]
+      }
+    },
     "Workspace": {
       "$className": "Workspace",
       "$properties": {
@@ -344,6 +356,60 @@
             },
             "$attributes": {
               "PadIndex": 6
+            }
+          }
+        },
+        "Beacon": {
+          "$className": "Model",
+          "Pedestal": {
+            "$className": "Part",
+            "$properties": {
+              "Anchored": true,
+              "Shape": "Cylinder",
+              "Size": [3, 6, 6],
+              "CFrame": {
+                "CFrame": {
+                  "position": [0, 1.5, 0],
+                  "orientation": [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
+                }
+              },
+              "Color": {
+                "Color3uint8": [70, 210, 230]
+              },
+              "Material": "Neon",
+              "TopSurface": "Smooth",
+              "BottomSurface": "Smooth"
+            },
+            "ProximityPrompt": {
+              "$className": "ProximityPrompt",
+              "$properties": {
+                "ActionText": "Start drill",
+                "ObjectText": "Beacon",
+                "HoldDuration": 0.4,
+                "MaxActivationDistance": 12,
+                "RequiresLineOfSight": false
+              }
+            }
+          },
+          "CrystalAnchor": {
+            "$className": "Part",
+            "$properties": {
+              "Anchored": true,
+              "CanCollide": false,
+              "CanTouch": false,
+              "Size": [2, 5, 2],
+              "CFrame": {
+                "CFrame": {
+                  "position": [0, 6, 0],
+                  "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+                }
+              },
+              "Color": {
+                "Color3uint8": [70, 210, 230]
+              },
+              "Material": "Neon",
+              "TopSurface": "Smooth",
+              "BottomSurface": "Smooth"
             }
           }
         }

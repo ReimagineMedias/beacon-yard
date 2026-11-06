@@ -5,8 +5,8 @@
 -- published twice: as workspace attributes (RoundPhase and RoundEndsAt)
 -- that any script can read, and on the RoundState remote so the HUD can
 -- count down. While the drill is active the gates slide open on X with a
--- one-second Quad Out tween and the lighting jumps to a later, redder
--- clock. Clients only watch.
+-- one-second Quad Out tween, the lighting jumps to a later, redder clock,
+-- and the drone is switched on. Clients only watch.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -47,6 +47,7 @@ type RoundOptions = {
 	prompt: ProximityPrompt,
 	gateLeft: BasePart,
 	gateRight: BasePart,
+	setDroneActive: (boolean) -> (),
 }
 
 local GATE_STUD_OFFSET = 9
@@ -146,6 +147,7 @@ function RoundService.start(options: RoundOptions)
 		Remotes.get("Feedback"):FireAllClients("start", "Drill started")
 		tweenGates(true)
 		setDrillLight(true)
+		options.setDroneActive(true)
 		waitUntil(activeEnds)
 
 		awardSurvival()
@@ -156,6 +158,7 @@ function RoundService.start(options: RoundOptions)
 		publish(phase, cooldownEnds)
 		tweenGates(false)
 		setDrillLight(false)
+		options.setDroneActive(false)
 		waitUntil(cooldownEnds)
 
 		phase = "Idle"

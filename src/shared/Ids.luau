@@ -18,6 +18,10 @@ local Ids = {
 	UNIVERSE_ID = 0,
 	PLACE_ID = 0,
 
+	-- The wrench swing Animation asset. It must be owned by you, or by the
+	-- group that owns the experience. At 0 the swing plays no animation.
+	WRENCH_ANIMATION_ID = 0,
+
 	-- Uploaded meshes. scripts/gen-assets.mjs fills assets/templates with
 	-- these and writes the models Rojo maps to ReplicatedStorage.Assets. A
 	-- model with any mesh id at 0 is not written, and the game uses a

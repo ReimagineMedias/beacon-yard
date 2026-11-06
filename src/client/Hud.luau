@@ -215,7 +215,7 @@ function Hud.start()
 	local endsAt = 0
 
 	local IDLE_OBJECTIVE = "Go to the beacon and hold E to start the drill"
-	local ACTIVE_OBJECTIVE = "Survive and collect coins before the drill ends"
+	local ACTIVE_OBJECTIVE = "Survive and collect coins, swing the wrench at the drone"
 
 	local function renderClock()
 		local remaining = math.max(0, endsAt - workspace:GetServerTimeNow())

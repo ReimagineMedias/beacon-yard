@@ -13,18 +13,25 @@ local Remotes = require(script.Remotes)
 local MapBuilder = require(script.MapBuilder)
 local DataService = require(script.DataService)
 local CoinService = require(script.CoinService)
+local CombatService = require(script.CombatService)
+local DroneService = require(script.DroneService)
 local RoundService = require(script.RoundService)
 local WorldLook = require(script.WorldLook)
 
 Remotes.init()
 WorldLook.start()
+-- The wrench has to exist before the first character spawns. MapBuilder
+-- and DataService can yield, and StarterPack only copies tools at spawn.
+CombatService.start()
 local map = MapBuilder.build()
 DataService.start()
 CoinService.start(map.pads)
+local drone = DroneService.start(map.droneSpawn)
 RoundService.start({
 	prompt = map.beaconPrompt,
 	gateLeft = map.gateLeft,
 	gateRight = map.gateRight,
+	setDroneActive = drone.setActive,
 })
 
 -- The Studio command bar has its own require cache, so a test that

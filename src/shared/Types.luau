@@ -7,6 +7,6 @@
 
 export type RoundPhase = "Idle" | "Active" | "Cooldown"
 
-export type FeedbackKind = "coin" | "start"
+export type FeedbackKind = "coin" | "swing" | "hit" | "start" | "hurt" | "toast"
 
 return {}

@@ -1,14 +1,16 @@
 --!strict
 
--- This LocalScript is the whole client. It draws the HUD and, in later
--- milestones, turns input into requests. Coins live on the server. Rojo
+-- This LocalScript is the whole client. It draws the HUD and turns input
+-- into requests. Coins, hits, and the round live on the server. Rojo
 -- parents the sibling modules under this script, so they are required
--- as children. Nothing started here grants coins.
+-- as children. Nothing started here grants coins or applies damage.
 
 type ClientModule = {
 	start: () -> (),
 }
 
 local Hud = require(script.Hud) :: ClientModule
+local CombatClient = require(script.CombatClient) :: ClientModule
 
 Hud.start()
+CombatClient.start()

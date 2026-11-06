@@ -1,0 +1,183 @@
+<roblox version="4">
+<Item class="Model" referent="RBXROOT">
+<Properties>
+<string name="Name">Drone</string>
+<Ref name="PrimaryPart">BODY</Ref>
+</Properties>
+<Item class="MeshPart" referent="BODY">
+<Properties>
+<string name="Name">Drone</string>
+<Content name="MeshId"><url>{{DRONE_BODY_MESH_ID}}</url></Content>
+<Vector3 name="size"><X>1.900918</X><Y>0.67425</Y><Z>1.240955</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">false</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="Massless">true</bool>
+<token name="CollisionFidelity">2</token>
+<token name="RenderFidelity">2</token>
+<token name="Material">256</token>
+<Color3 name="Color"><R>0.639216</R><G>0.635294</G><B>0.647059</B></Color3>
+</Properties>
+<Item class="SurfaceAppearance" referent="BODYS">
+<Properties>
+<string name="Name">SurfaceAppearance</string>
+<Content name="ColorMap"><url>{{PLATE_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{PLATE_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{PLATE_ROUGHNESS_MAP_ID}}</url></Content>
+<Content name="MetalnessMap"><url>{{PLATE_METALNESS_MAP_ID}}</url></Content>
+</Properties>
+</Item>
+<Item class="MeshPart" referent="EYE">
+<Properties>
+<string name="Name">Eye</string>
+<Content name="MeshId"><url>{{DRONE_EYE_MESH_ID}}</url></Content>
+<Vector3 name="size"><X>0.3616</X><Y>0.464</Y><Z>0.0904</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0</X><Y>0.29</Y><Z>-0.52</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">false</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="Massless">true</bool>
+<token name="CollisionFidelity">2</token>
+<token name="RenderFidelity">2</token>
+<token name="Material">288</token>
+<Color3 name="Color"><R>0.470588</R><G>0.862745</G><B>1.0</B></Color3>
+</Properties>
+</Item>
+<Item class="MeshPart" referent="RFL">
+<Properties>
+<string name="Name">RotorFL</string>
+<Content name="MeshId"><url>{{DRONE_ROTOR_FL_MESH_ID}}</url></Content>
+<Vector3 name="size"><X>0.9492</X><Y>0.087</Y><Z>0.9492</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>1.0735</X><Y>0.696</Y><Z>-0.791</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">false</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="Massless">true</bool>
+<token name="CollisionFidelity">2</token>
+<token name="RenderFidelity">2</token>
+<token name="Material">256</token>
+<Color3 name="Color"><R>0.639216</R><G>0.635294</G><B>0.647059</B></Color3>
+</Properties>
+<Item class="SurfaceAppearance" referent="RFLS">
+<Properties>
+<string name="Name">SurfaceAppearance</string>
+<Content name="ColorMap"><url>{{PLATE_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{PLATE_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{PLATE_ROUGHNESS_MAP_ID}}</url></Content>
+<Content name="MetalnessMap"><url>{{PLATE_METALNESS_MAP_ID}}</url></Content>
+</Properties>
+</Item>
+</Item>
+<Item class="WeldConstraint" referent="WRFL">
+<Properties>
+<string name="Name">AssetWeld</string>
+<Ref name="Part0">BODY</Ref>
+<Ref name="Part1">RFL</Ref>
+</Properties>
+</Item>
+<Item class="MeshPart" referent="RFR">
+<Properties>
+<string name="Name">RotorFR</string>
+<Content name="MeshId"><url>{{DRONE_ROTOR_FR_MESH_ID}}</url></Content>
+<Vector3 name="size"><X>0.9492</X><Y>0.087</Y><Z>0.9492</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>-1.0735</X><Y>0.696</Y><Z>-0.791</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">false</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="Massless">true</bool>
+<token name="CollisionFidelity">2</token>
+<token name="RenderFidelity">2</token>
+<token name="Material">256</token>
+<Color3 name="Color"><R>0.639216</R><G>0.635294</G><B>0.647059</B></Color3>
+</Properties>
+<Item class="SurfaceAppearance" referent="RFRS">
+<Properties>
+<string name="Name">SurfaceAppearance</string>
+<Content name="ColorMap"><url>{{PLATE_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{PLATE_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{PLATE_ROUGHNESS_MAP_ID}}</url></Content>
+<Content name="MetalnessMap"><url>{{PLATE_METALNESS_MAP_ID}}</url></Content>
+</Properties>
+</Item>
+</Item>
+<Item class="WeldConstraint" referent="WRFR">
+<Properties>
+<string name="Name">AssetWeld</string>
+<Ref name="Part0">BODY</Ref>
+<Ref name="Part1">RFR</Ref>
+</Properties>
+</Item>
+<Item class="MeshPart" referent="RBL">
+<Properties>
+<string name="Name">RotorBL</string>
+<Content name="MeshId"><url>{{DRONE_ROTOR_BL_MESH_ID}}</url></Content>
+<Vector3 name="size"><X>0.9492</X><Y>0.087</Y><Z>0.9492</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>1.0735</X><Y>0.696</Y><Z>0.791</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">false</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="Massless">true</bool>
+<token name="CollisionFidelity">2</token>
+<token name="RenderFidelity">2</token>
+<token name="Material">256</token>
+<Color3 name="Color"><R>0.639216</R><G>0.635294</G><B>0.647059</B></Color3>
+</Properties>
+<Item class="SurfaceAppearance" referent="RBLS">
+<Properties>
+<string name="Name">SurfaceAppearance</string>
+<Content name="ColorMap"><url>{{PLATE_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{PLATE_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{PLATE_ROUGHNESS_MAP_ID}}</url></Content>
+<Content name="MetalnessMap"><url>{{PLATE_METALNESS_MAP_ID}}</url></Content>
+</Properties>
+</Item>
+</Item>
+<Item class="WeldConstraint" referent="WRBL">
+<Properties>
+<string name="Name">AssetWeld</string>
+<Ref name="Part0">BODY</Ref>
+<Ref name="Part1">RBL</Ref>
+</Properties>
+</Item>
+<Item class="MeshPart" referent="RBR">
+<Properties>
+<string name="Name">RotorBR</string>
+<Content name="MeshId"><url>{{DRONE_ROTOR_BR_MESH_ID}}</url></Content>
+<Vector3 name="size"><X>0.9492</X><Y>0.087</Y><Z>0.9492</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>-1.0735</X><Y>0.696</Y><Z>0.791</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">false</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="Massless">true</bool>
+<token name="CollisionFidelity">2</token>
+<token name="RenderFidelity">2</token>
+<token name="Material">256</token>
+<Color3 name="Color"><R>0.639216</R><G>0.635294</G><B>0.647059</B></Color3>
+</Properties>
+<Item class="SurfaceAppearance" referent="RBRS">
+<Properties>
+<string name="Name">SurfaceAppearance</string>
+<Content name="ColorMap"><url>{{PLATE_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{PLATE_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{PLATE_ROUGHNESS_MAP_ID}}</url></Content>
+<Content name="MetalnessMap"><url>{{PLATE_METALNESS_MAP_ID}}</url></Content>
+</Properties>
+</Item>
+</Item>
+<Item class="WeldConstraint" referent="WRBR">
+<Properties>
+<string name="Name">AssetWeld</string>
+<Ref name="Part0">BODY</Ref>
+<Ref name="Part1">RBR</Ref>
+</Properties>
+</Item>
+</Item>
+</Item>
+</roblox>

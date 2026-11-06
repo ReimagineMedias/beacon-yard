@@ -7,7 +7,8 @@
 -- character is really near the coin before it pays, then tells only that
 -- player's client what happened through the Feedback remote. After
 -- Config.COIN_RESPAWN_SECONDS the server, not the client, spawns the
--- next coin.
+-- next coin. What you see is a costume on an invisible touch part: your
+-- uploaded coin mesh when Assets has one, a MeshForge stand-in otherwise.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -15,6 +16,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local AssetModels = require(Shared:WaitForChild("AssetModels"))
+local MeshForge = require(Shared:WaitForChild("MeshForge"))
 
 local DataService = require(script.Parent.DataService)
 local Remotes = require(script.Parent.Remotes)
@@ -29,20 +32,74 @@ local function playerFromHit(hit: BasePart): Player?
 	return Players:GetPlayerFromCharacter(character)
 end
 
+local function quietChildren(root: BasePart)
+	for _, descendant in root:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.CanCollide = false
+			descendant.CanTouch = false
+		end
+	end
+end
+
+-- Your uploaded coin is a Model in ReplicatedStorage.Assets. The pad's
+-- touch part stays the gameplay object. MeshForge is only the fallback.
+local function attachUploaded(parent: BasePart, assetName: string): boolean
+	local template = AssetModels.template(assetName)
+	if template == nil then
+		return false
+	end
+	local visual = template:Clone()
+	visual.Name = "MeshVisual"
+	visual.Parent = parent
+	local primary = visual.PrimaryPart
+	if primary == nil then
+		local found = visual:FindFirstChildWhichIsA("BasePart", true)
+		if found ~= nil and found:IsA("BasePart") then
+			primary = found
+		end
+	end
+	if primary == nil then
+		visual:Destroy()
+		return false
+	end
+	local delta = parent.CFrame * primary.CFrame:Inverse()
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.CFrame = delta * descendant.CFrame
+		end
+	end
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Anchored = parent.Anchored
+			descendant.CanCollide = false
+			descendant.CanTouch = false
+			descendant.CanQuery = false
+			descendant.Massless = true
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = parent
+			weld.Part1 = descendant
+			weld.Parent = descendant
+		end
+	end
+	return true
+end
+
 local function spawnCoin(pad: BasePart)
 	local coin = Instance.new("Part")
 	coin.Name = "Coin"
-	coin.Shape = Enum.PartType.Ball
 	coin.Anchored = true
 	coin.CanCollide = false
 	coin.CanTouch = true
+	coin.Transparency = 1
 	coin.Size = Vector3.new(1.6, 1.6, 1.6)
-	coin.Color = Color3.fromRGB(255, 204, 64)
-	coin.Material = Enum.Material.Neon
 	coin.CFrame = pad.CFrame + Vector3.new(0, 2.2, 0)
 	coin:SetAttribute("CoinValue", Config.COIN_VALUE)
 	coin.Parent = pad
 	CollectionService:AddTag(coin, "Coin")
+	if not attachUploaded(coin, "Coin") then
+		MeshForge.attach(coin, "Coin")
+	end
+	quietChildren(coin)
 
 	local claimed = false
 	local seen: { [Player]: boolean } = {}

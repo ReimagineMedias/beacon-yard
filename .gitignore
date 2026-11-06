@@ -13,3 +13,7 @@ Packages/
 ServerPackages/
 
 .DS_Store
+
+# Built from your ids by scripts/gen-assets.mjs
+assets/roblox/*.rbxmx
+assets/materials/*.rbxmx

@@ -1,14 +1,15 @@
 --!strict
 
 -- Every number that belongs to a Roblox account lives in this file: your
--- experience, and in later milestones your developer product, animation,
--- meshes and textures. The repo ships every id as 0. A feature whose id
+-- experience and your uploaded meshes and textures, and in the next
+-- steps your developer product and animation. The repo ships every id as 0. A feature whose id
 -- is 0 switches itself off and prints one warning that starts with [Ids].
 --
 -- To use your own ids, copy Ids.local.example.luau to Ids.local.luau in
 -- this folder and fill it in. Git ignores Ids.local.luau, so your numbers
 -- never land in a commit. The first script that requires Ids merges that
--- file over the defaults below.
+-- file over the defaults below. scripts/gen-assets.mjs reads both files
+-- too, to build the mesh models and material variants.
 
 local Ids = {
 	-- Your experience (universe) id and its start place id, from the
@@ -16,6 +17,49 @@ local Ids = {
 	-- They live here so every account number sits in one file.
 	UNIVERSE_ID = 0,
 	PLACE_ID = 0,
+
+	-- Uploaded meshes. scripts/gen-assets.mjs fills assets/templates with
+	-- these and writes the models Rojo maps to ReplicatedStorage.Assets. A
+	-- model with any mesh id at 0 is not written, and the game uses a
+	-- plain stand-in part instead.
+	COIN_MESH_ID = 0,
+	BEACON_MESH_ID = 0,
+	BEACON_EMITTER_MESH_ID = 0,
+	DRONE_BODY_MESH_ID = 0,
+	DRONE_EYE_MESH_ID = 0,
+	DRONE_ROTOR_FL_MESH_ID = 0,
+	DRONE_ROTOR_FR_MESH_ID = 0,
+	DRONE_ROTOR_BL_MESH_ID = 0,
+	DRONE_ROTOR_BR_MESH_ID = 0,
+	WRENCH_HANDLE_MESH_ID = 0,
+	WRENCH_JAW_MESH_ID = 0,
+
+	-- Uploaded texture maps (Image assets). Each set becomes a
+	-- MaterialVariant through scripts/gen-assets.mjs, and the PLATE and
+	-- COIN_GOLD sets also paint the meshes. A set whose colour map is 0 is
+	-- skipped, and those surfaces keep their plain Roblox material.
+	CONCRETE_COLOR_MAP_ID = 0,
+	CONCRETE_METALNESS_MAP_ID = 0,
+	CONCRETE_NORMAL_MAP_ID = 0,
+	CONCRETE_ROUGHNESS_MAP_ID = 0,
+	STEEL_COLOR_MAP_ID = 0,
+	STEEL_METALNESS_MAP_ID = 0,
+	STEEL_NORMAL_MAP_ID = 0,
+	STEEL_ROUGHNESS_MAP_ID = 0,
+	ASPHALT_COLOR_MAP_ID = 0,
+	ASPHALT_METALNESS_MAP_ID = 0,
+	ASPHALT_NORMAL_MAP_ID = 0,
+	ASPHALT_ROUGHNESS_MAP_ID = 0,
+	PLATE_COLOR_MAP_ID = 0,
+	PLATE_METALNESS_MAP_ID = 0,
+	PLATE_NORMAL_MAP_ID = 0,
+	PLATE_ROUGHNESS_MAP_ID = 0,
+	COIN_GOLD_COLOR_MAP_ID = 0,
+	COIN_GOLD_METALNESS_MAP_ID = 0,
+	COIN_GOLD_NORMAL_MAP_ID = 0,
+	COIN_GOLD_ROUGHNESS_MAP_ID = 0,
+	-- The seamless steel plate on the walkway. It has a colour map only.
+	STEEL_PLATE_COLOR_MAP_ID = 0,
 }
 
 -- Ids.local.luau returns a table with the same keys. A key this file
@@ -49,5 +93,15 @@ local function applyLocalOverrides()
 end
 
 applyLocalOverrides()
+
+-- Turns an id into the content string that properties such as
+-- Animation.AnimationId take. Returns nil for 0, so the caller can switch
+-- its feature off instead of loading a broken asset.
+function Ids.asset(id: number): string?
+	if id <= 0 then
+		return nil
+	end
+	return string.format("rbxassetid://%d", id)
+end
 
 return Ids

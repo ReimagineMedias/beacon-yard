@@ -1,0 +1,35 @@
+<roblox version="4">
+<Item class="Model" referent="RBXROOT">
+<Properties>
+<string name="Name">Coin</string>
+<Ref name="PrimaryPart">COIN</Ref>
+</Properties>
+<Item class="MeshPart" referent="COIN">
+<Properties>
+<string name="Name">Coin</string>
+<Content name="MeshId"><url>{{COIN_MESH_ID}}</url></Content>
+<Vector3 name="size"><X>1.992</X><Y>0.335</Y><Z>1.992</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<bool name="Anchored">false</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanQuery">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="Massless">true</bool>
+<token name="CollisionFidelity">2</token>
+<token name="RenderFidelity">2</token>
+<token name="Material">256</token>
+<Color3 name="Color"><R>0.639216</R><G>0.635294</G><B>0.647059</B></Color3>
+<bool name="DoubleSided">true</bool>
+</Properties>
+<Item class="SurfaceAppearance" referent="COINS">
+<Properties>
+<string name="Name">SurfaceAppearance</string>
+<Content name="ColorMap"><url>{{COIN_GOLD_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{COIN_GOLD_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{COIN_GOLD_ROUGHNESS_MAP_ID}}</url></Content>
+<Content name="MetalnessMap"><url>{{COIN_GOLD_METALNESS_MAP_ID}}</url></Content>
+</Properties>
+</Item>
+</Item>
+</Item>
+</roblox>

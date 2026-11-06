@@ -10,43 +10,21 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Remotes = require(script.Remotes)
+local MapBuilder = require(script.MapBuilder)
 local DataService = require(script.DataService)
 local CoinService = require(script.CoinService)
 local RoundService = require(script.RoundService)
-
-local yard = workspace:WaitForChild("Yard")
-
-local function part(parent: Instance, name: string): BasePart
-	local child = parent:WaitForChild(name)
-	if not child:IsA("BasePart") then
-		error(child:GetFullName() .. " must be a part")
-	end
-	return child
-end
-
-local function coinPads(): { BasePart }
-	local folder = yard:WaitForChild("CoinPads")
-	local pads: { BasePart } = {}
-	for _, child in folder:GetChildren() do
-		if child:IsA("BasePart") then
-			table.insert(pads, child)
-		end
-	end
-	return pads
-end
+local WorldLook = require(script.WorldLook)
 
 Remotes.init()
+WorldLook.start()
+local map = MapBuilder.build()
 DataService.start()
-CoinService.start(coinPads())
-
-local beaconPrompt = part(yard:WaitForChild("Beacon"), "Pedestal"):FindFirstChildOfClass("ProximityPrompt")
-if beaconPrompt == nil then
-	error("The beacon pedestal needs a ProximityPrompt")
-end
+CoinService.start(map.pads)
 RoundService.start({
-	prompt = beaconPrompt,
-	gateLeft = part(yard, "GateLeft"),
-	gateRight = part(yard, "GateRight"),
+	prompt = map.beaconPrompt,
+	gateLeft = map.gateLeft,
+	gateRight = map.gateRight,
 })
 
 -- The Studio command bar has its own require cache, so a test that

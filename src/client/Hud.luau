@@ -12,6 +12,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local sharedFolder = ReplicatedStorage:WaitForChild("Shared")
+local UiScale = require(sharedFolder:WaitForChild("UiScale")) :: {
+	attach: (gui: ScreenGui) -> (),
+}
 
 local MAX_TOASTS = 4
 
@@ -175,6 +178,7 @@ function Hud.start()
 		toastRows[index] = row
 	end
 
+	UiScale.attach(screen)
 	screen.Parent = playerGui
 
 	local messages: { string } = {}

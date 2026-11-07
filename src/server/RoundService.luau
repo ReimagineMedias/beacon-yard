@@ -37,6 +37,9 @@ local Config = require(childModule(sharedFolder, "Config")) :: {
 local Remotes = require(childModule(serverFolder, "Remotes")) :: {
 	get: (name: string) -> RemoteEvent,
 }
+local Analytics = require(childModule(serverFolder, "Analytics")) :: {
+	log: (player: Player, eventName: string, value: number?) -> (),
+}
 local DataService = require(childModule(serverFolder, "DataService")) :: {
 	addCoins: (player: Player, amount: number) -> number,
 }
@@ -144,6 +147,9 @@ function RoundService.start(options: RoundOptions)
 		local activeEnds = workspace:GetServerTimeNow() + activeSeconds
 		phase = "Active"
 		publish(phase, activeEnds)
+		for _, player in Players:GetPlayers() do
+			Analytics.log(player, "round_started", activeSeconds)
+		end
 		Remotes.get("Feedback"):FireAllClients("start", "Drill started")
 		tweenGates(true)
 		setDrillLight(true)

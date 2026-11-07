@@ -1,8 +1,8 @@
 --!strict
 
 -- Every number that belongs to a Roblox account lives in this file: your
--- experience and your uploaded meshes and textures, and in the next
--- steps your developer product and animation. The repo ships every id as 0. A feature whose id
+-- experience, your developer product, your animation, and your uploaded
+-- meshes and textures. The repo ships every id as 0. A feature whose id
 -- is 0 switches itself off and prints one warning that starts with [Ids].
 --
 -- To use your own ids, copy Ids.local.example.luau to Ids.local.luau in
@@ -17,6 +17,11 @@ local Ids = {
 	-- They live here so every account number sits in one file.
 	UNIVERSE_ID = 0,
 	PLACE_ID = 0,
+
+	-- The Coin Pack developer product (Creator Hub > Monetization >
+	-- Developer Products). It grants Config.COIN_PACK_COINS. At 0 the shop
+	-- button says so and the server refuses the purchase prompt.
+	COIN_PACK_PRODUCT_ID = 0,
 
 	-- The wrench swing Animation asset. It must be owned by you, or by the
 	-- group that owns the experience. At 0 the swing plays no animation.

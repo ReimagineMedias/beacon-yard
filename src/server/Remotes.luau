@@ -8,7 +8,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local REMOTE_NAMES: { string } = { "RoundState", "Feedback", "Swing" }
+local REMOTE_NAMES: { string } = { "RoundState", "Feedback", "ShopOpen", "ShopBuy", "Swing" }
 
 type RemoteArg = string | number | boolean | Vector3 | nil
 

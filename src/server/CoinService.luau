@@ -19,6 +19,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local AssetModels = require(Shared:WaitForChild("AssetModels"))
 local MeshForge = require(Shared:WaitForChild("MeshForge"))
 
+local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
 local Remotes = require(script.Parent.Remotes)
 
@@ -131,6 +132,7 @@ local function spawnCoin(pad: BasePart)
 		local value = coin:GetAttribute("CoinValue")
 		local amount = if typeof(value) == "number" then value else Config.COIN_VALUE
 		DataService.addCoins(player, amount)
+		Analytics.log(player, "coin_collected", amount)
 		Remotes.fireClient("Feedback", player, "coin", string.format("+%d", amount))
 		coin:Destroy()
 

@@ -10,7 +10,9 @@ type ClientModule = {
 }
 
 local Hud = require(script.Hud) :: ClientModule
+local ShopGui = require(script.ShopGui) :: ClientModule
 local CombatClient = require(script.CombatClient) :: ClientModule
 
 Hud.start()
+ShopGui.start()
 CombatClient.start()

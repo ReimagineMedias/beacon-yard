@@ -18,6 +18,12 @@ local Config = {
 	WRENCH_DAMAGE = 34,
 	WRENCH_RANGE = 14,
 	STUN_SECONDS = 1.6,
+	WALK_SPEED = 16,
+	BOOST_SPEED = 24,
+	SPEED_PRICE = 25,
+	SHIELD_PRICE = 40,
+	COIN_PACK_COINS = 50,
+	DATASTORE_NAME = "BeaconYard_v1",
 }
 
 return Config

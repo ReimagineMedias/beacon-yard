@@ -22,6 +22,7 @@ The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio b
 - The Studio command bar has its own `require` cache. Requiring services from it gives empty copies. Run the suite with `game.ServerScriptService.RunGameTests:Invoke()` (server), then `require(game.ReplicatedStorage.GameTests.client)()` (client).
 - `PivotTo` on an anchored part does not fire `Touched`. The drone hurts players by a server distance check, not a touch.
 - A running server script cannot set `MaterialVariant.BaseMaterial`, so variants must be in the place file. Scripts also cannot set `MeshPart.MeshId` at runtime, so meshes come from the generated rbxmx models.
+- Rojo live sync cannot set `MeshPart.MeshId` either (write security is `NotAccessibleSecurity`). `rojo serve` leaves synced MeshParts empty. Meshes appear only after `rojo build` plus opening that place file, or by `MeshPart:ApplyMesh(source)` in Studio.
 - Rojo 7.5.1 rejects binary `.rbxm` with `MeshPart.Tags`. Keep models as `.rbxmx`.
 - A CFrame in `default.project.json` needs the explicit form `{ "CFrame": { "position": [...], "orientation": [[row0], [row1], [row2]] } }`.
 - From `m06`, `Workspace.Yard` exists only during Play (`MapBuilder`). Up to `m05` it is in the project file.

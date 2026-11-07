@@ -80,6 +80,13 @@ To use your own:
 2. Replace the zeros you have ids for. Leave out the rest.
 3. For meshes and textures (from `m06`), run `node scripts/gen-assets.mjs`. It fills the templates in `assets/templates/` with your ids and writes the models to `assets/roblox/` and the material variants to `assets/materials/`. Both folders are git-ignored. Rebuild the place file so Studio picks them up.
 
+Meshes do not arrive through live sync. Rojo cannot set `MeshPart.MeshId`: the property is not writable from a script or a plugin, because Roblox has to rebuild the collision geometry with it. `rojo serve` creates the MeshPart, but it stays empty. To see your meshes, use one of these:
+
+- Run `rojo build -o beacon-yard.rbxlx` and open that place file. The mesh ids are written into the file, so Studio loads them.
+- In Studio, call `MeshPart:ApplyMesh(source)` from the command bar, where `source` is a MeshPart that already has the mesh (for example one you imported). It copies the mesh, its texture and its collision geometry onto the synced part.
+
+Textures and MaterialVariants are ordinary properties, so live sync updates them.
+
 `node scripts/check-ids.mjs` fails if a 9-digit number or an asset URL appears outside the Ids files, so a real id cannot slip into a commit. CI runs it on every push.
 
 ## Checks

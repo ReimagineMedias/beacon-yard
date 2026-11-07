@@ -3,8 +3,8 @@
 -- Rojo turns this folder into one Script, and each sibling file into a
 -- child ModuleScript. Require those children with require(script.X); a
 -- path like script.Parent would point at ServerScriptService instead.
--- This script is the only boot path. It starts the services in order
--- and does no gameplay itself.
+-- This script is the only boot path. It starts services in order, and
+-- it does not do gameplay itself.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -17,7 +17,11 @@ local ShopService = require(script.ShopService)
 local CombatService = require(script.CombatService)
 local DroneService = require(script.DroneService)
 local RoundService = require(script.RoundService)
+local ExhibitService = require(script.ExhibitService)
 local WorldLook = require(script.WorldLook)
+local TeamService = require(script.TeamService)
+local AnnounceService = require(script.AnnounceService)
+local PolicyProbe = require(script.PolicyProbe)
 local MonetizationService = require(script.MonetizationService)
 
 Remotes.init()
@@ -37,6 +41,10 @@ RoundService.start({
 	gateRight = map.gateRight,
 	setDroneActive = drone.setActive,
 })
+ExhibitService.start(map.yard)
+TeamService.start()
+AnnounceService.start()
+PolicyProbe.start()
 
 -- The Studio command bar has its own require cache, so a test that
 -- requires these services from the command bar would get a second,

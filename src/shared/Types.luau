@@ -14,6 +14,6 @@ export type Profile = {
 
 export type ShopItem = "Speed" | "Shield" | "CoinPack"
 
-export type FeedbackKind = "coin" | "swing" | "hit" | "buy" | "start" | "hurt" | "deny" | "toast"
+export type FeedbackKind = "coin" | "swing" | "hit" | "buy" | "start" | "hurt" | "deny" | "toast" | "announce"
 
 return {}

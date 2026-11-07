@@ -3,7 +3,8 @@
 -- One module owns every gameplay number, so the server and the client
 -- cannot drift apart. A price, a timer or a coin value changed here is
 -- the value every other script reads. Ids that belong to a Roblox account
--- are not gameplay numbers; they live in Ids.luau.
+-- are not gameplay numbers; they live in Ids.luau. The sounds are built-in
+-- files that ship with Studio, so they need no id.
 
 local Config = {
 	ROUND_SECONDS = 40,
@@ -24,6 +25,15 @@ local Config = {
 	SHIELD_PRICE = 40,
 	COIN_PACK_COINS = 50,
 	DATASTORE_NAME = "BeaconYard_v1",
+	SOUNDS = {
+		coin = "rbxasset://sounds/electronicpingshort.wav",
+		swing = "rbxasset://sounds/snap.wav",
+		hit = "rbxasset://sounds/hit.wav",
+		buy = "rbxasset://sounds/switch.wav",
+		start = "rbxasset://sounds/victory.wav",
+		hurt = "rbxasset://sounds/uuhhh.mp3",
+		deny = "rbxasset://sounds/button.wav",
+	},
 }
 
 return Config

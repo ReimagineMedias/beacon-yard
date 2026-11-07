@@ -5,8 +5,10 @@
 -- minus workspace:GetServerTimeNow(), refreshed about ten times a
 -- second, so every client reads the same server clock. Anything can
 -- arrive on a remote, so the HUD checks each payload before it uses it.
--- ResetOnSpawn is false because a StarterPlayerScripts LocalScript does
--- not re-run when the character respawns.
+-- Toast text arrives on a client-only BindableEvent that SoundClient
+-- fires for each Feedback. ResetOnSpawn is false because a
+-- StarterPlayerScripts LocalScript does not re-run when the character
+-- respawns.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,6 +32,29 @@ local Hud = {}
 
 local function boldFont(): Font
 	return Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
+end
+
+local function toastBindable(): BindableEvent
+	local folder = ReplicatedStorage:FindFirstChild("ClientBindables")
+	if folder == nil then
+		local created = Instance.new("Folder")
+		created.Name = "ClientBindables"
+		created.Parent = ReplicatedStorage
+		folder = created
+	end
+
+	local existing = folder:FindFirstChild("Toast")
+	if existing ~= nil then
+		if existing:IsA("BindableEvent") then
+			return existing
+		end
+		existing:Destroy()
+	end
+
+	local created = Instance.new("BindableEvent")
+	created.Name = "Toast"
+	created.Parent = folder
+	return created
 end
 
 local function remoteEvent(name: string): RemoteEvent
@@ -59,6 +84,8 @@ local function parsePhase(value: unknown): RoundPhase?
 end
 
 function Hud.start()
+	toastBindable()
+
 	local player = Players.LocalPlayer
 	if player == nil then
 		error("Hud must run on the client")
@@ -209,10 +236,10 @@ function Hud.start()
 		renderToasts()
 	end
 
-	local feedback = remoteEvent("Feedback")
-	feedback.OnClientEvent:Connect(function(...: unknown)
+	local toast = toastBindable()
+	toast.Event:Connect(function(...: unknown)
 		local values: { unknown } = { ... }
-		addToast(values[2])
+		addToast(values[1])
 	end)
 
 	local phase: RoundPhase = "Idle"
@@ -289,6 +316,24 @@ function Hud.start()
 
 		showCoins()
 		coins:GetPropertyChangedSignal("Value"):Connect(showCoins)
+	end)
+
+	-- First join only. This LocalScript does not re-run on respawn.
+	local tutorial = {
+		"Welcome to Beacon Yard.",
+		"Walk onto a yellow pad to pick up 5 coins.",
+		"Go to the beacon and hold E to start the drill.",
+		"Press F to swing the wrench. The shop sells Speed, Shield, and a coin pack.",
+	}
+	task.spawn(function()
+		task.wait(1.5)
+		for _, line in tutorial do
+			if screen.Parent == nil then
+				return
+			end
+			toast:Fire(line)
+			task.wait(3.2)
+		end
 	end)
 end
 

@@ -3,6 +3,7 @@
   "aliases": {
     "Shared": "src/shared",
     "Server": "src/server",
-    "Client": "src/client"
+    "Client": "src/client",
+    "Loading": "src/loading"
   }
 }

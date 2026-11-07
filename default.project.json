@@ -3,6 +3,11 @@
   "globIgnorePaths": ["**/*.md", "**/*.example.luau", "challenges/solutions", "challenges/solutions/**"],
   "tree": {
     "$className": "DataModel",
+    "ReplicatedFirst": {
+      "Loading": {
+        "$path": "src/loading"
+      }
+    },
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
@@ -20,6 +25,12 @@
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"
+      }
+    },
+    "TextChatService": {
+      "$className": "TextChatService",
+      "$properties": {
+        "ChatVersion": "TextChatService"
       }
     },
     "StarterPlayer": {
@@ -44,6 +55,12 @@
     "MaterialService": {
       "$className": "MaterialService",
       "$path": "assets/materials"
+    },
+    "SoundService": {
+      "$className": "SoundService",
+      "$properties": {
+        "RespectFilteringEnabled": true
+      }
     },
     "Workspace": {
       "$className": "Workspace",

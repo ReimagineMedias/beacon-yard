@@ -43,6 +43,9 @@ local Analytics = require(childModule(serverFolder, "Analytics")) :: {
 local DataService = require(childModule(serverFolder, "DataService")) :: {
 	addCoins: (player: Player, amount: number) -> number,
 }
+local AnnounceService = require(childModule(serverFolder, "AnnounceService")) :: {
+	say: (text: string) -> (),
+}
 
 type RoundPhase = Types.RoundPhase
 
@@ -151,6 +154,7 @@ function RoundService.start(options: RoundOptions)
 			Analytics.log(player, "round_started", activeSeconds)
 		end
 		Remotes.get("Feedback"):FireAllClients("start", "Drill started")
+		pcall(AnnounceService.say, "Drill started")
 		tweenGates(true)
 		setDrillLight(true)
 		options.setDroneActive(true)

@@ -1,14 +1,15 @@
 --!strict
 
 -- These tests run inside a real Play session. They move the live
--- character, call the server functions the game calls, and read what the
--- game actually publishes. Nothing here is mocked. The server script
+-- character, call the server functions the remotes call, and read what
+-- the game actually publishes. Nothing here is mocked. The server script
 -- requires this module and exposes ServerScriptService.RunGameTests;
 -- invoke that from the server command bar. Requiring it does nothing.
 -- Test-only overrides, read when a round or coin respawn begins:
 -- workspace.TestRoundSeconds, TestCooldownSeconds, TestCoinRespawnSeconds.
 -- The game never sets them, and Config.luau itself stays at the real
--- numbers.
+-- numbers. A check that needs something this place does not have (a
+-- published place, or an id in Ids.luau) prints TEST SKIP with the reason.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,11 +21,41 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 	COIN_RESPAWN_SECONDS: number,
 	ROUND_SECONDS: number,
 	COOLDOWN_SECONDS: number,
+	DRONE_DAMAGE: number,
+	WRENCH_DAMAGE: number,
 	SURVIVAL_BONUS: number,
+	SPEED_PRICE: number,
+	SHIELD_PRICE: number,
+	BOOST_SPEED: number,
+	COIN_PACK_COINS: number,
+	DATASTORE_NAME: string,
+}
+local Ids = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ids")) :: {
+	COIN_PACK_PRODUCT_ID: number,
 }
 
+-- The server creates these in Remotes.init before any client asks.
+local EXPECTED_REMOTES = { "RoundState", "Feedback", "ShopOpen", "ShopBuy", "Swing" }
+
+type DataApi = {
+	addCoins: (player: Player, amount: number) -> number,
+	get: (player: Player) -> { coins: number, speedOwned: boolean },
+	save: (player: Player) -> boolean,
+	claimUser: (userId: number) -> ({ coins: number, speedOwned: boolean }, boolean),
+	setSpeedOwned: (player: Player, owned: boolean) -> (),
+	applySpeed: (player: Player) -> (),
+}
+type MonetizationApi = {
+	process: (raw: unknown) -> Enum.ProductPurchaseDecision,
+}
+type ShopApi = {
+	purchase: (player: Player, item: unknown) -> (),
+}
 type RoundApi = {
 	requestStart: (player: Player) -> (),
+}
+type CombatApi = {
+	trySwing: (player: Player, origin: unknown, direction: unknown) -> string,
 }
 
 local function serverModule(name: string): ModuleScript
@@ -36,10 +67,11 @@ local function serverModule(name: string): ModuleScript
 	return child
 end
 
+local DataService = require(serverModule("DataService")) :: DataApi
+local MonetizationService = require(serverModule("MonetizationService")) :: MonetizationApi
+local ShopService = require(serverModule("ShopService")) :: ShopApi
 local RoundService = require(serverModule("RoundService")) :: RoundApi
-
--- The server creates these in Remotes.init before any client asks.
-local EXPECTED_REMOTES = { "RoundState", "Feedback" }
+local CombatService = require(serverModule("CombatService")) :: CombatApi
 
 local function pass(name: string)
 	print("TEST PASS " .. name)
@@ -47,6 +79,10 @@ end
 
 local function fail(name: string, reason: string)
 	print("TEST FAIL " .. name .. ": " .. reason)
+end
+
+local function skip(name: string, reason: string)
+	print("TEST SKIP " .. name .. ": " .. reason)
 end
 
 local function expect(name: string, ok: boolean, reason: string)
@@ -100,11 +136,55 @@ local function phase(): string
 	return ""
 end
 
+local function droneRoot(): BasePart?
+	local yard = workspace:FindFirstChild("Yard")
+	local model = yard and yard:FindFirstChild("Drone")
+	if model and model:IsA("Model") then
+		local root = model:FindFirstChild("Root")
+		if root and root:IsA("BasePart") then
+			return root
+		end
+	end
+	return nil
+end
+
+local function healthOf(root: BasePart): number
+	local health = root:GetAttribute("Health")
+	if typeof(health) == "number" then
+		return health
+	end
+	return -1
+end
+
+local function equipWrench(player: Player): boolean
+	local character = player.Character
+	if character == nil then
+		return false
+	end
+	local equipped = character:FindFirstChild("Wrench")
+	if equipped and equipped:IsA("Tool") then
+		return true
+	end
+	local backpack = player:FindFirstChild("Backpack")
+	local stored = backpack and backpack:FindFirstChild("Wrench")
+	local humanoid = humanoidOf(player)
+	if stored and stored:IsA("Tool") and humanoid then
+		humanoid:EquipTool(stored)
+	end
+	return waitFor(2, function()
+		local tool = character:FindFirstChild("Wrench")
+		return tool ~= nil and tool:IsA("Tool")
+	end)
+end
+
 local function warningAllowed(message: string): boolean
 	-- Each needle is justified in tests/README.md. Do not add one here
 	-- without a row in that file.
 	local allowed = {
 		"[Ids]",
+		"DataStore unavailable",
+		"DataStore load failed",
+		"DataStore session",
 		"Asset type does not match",
 	}
 	for _, needle in allowed do
@@ -136,6 +216,8 @@ local function run()
 			and Config.COIN_RESPAWN_SECONDS == 4
 			and Config.ROUND_SECONDS == 40
 			and Config.COOLDOWN_SECONDS == 8
+			and Config.DRONE_DAMAGE == 15
+			and Config.WRENCH_DAMAGE == 34
 			and Config.SURVIVAL_BONUS == 10,
 		"Config.luau drifted from the contract"
 	)
@@ -206,6 +288,40 @@ local function run()
 	end
 	workspace:SetAttribute("TestCoinRespawnSeconds", nil)
 
+	DataService.addCoins(player, 80)
+	DataService.setSpeedOwned(player, false)
+	DataService.applySpeed(player)
+	local beforeSpeed = coinValue(player)
+	ShopService.purchase(player, "Speed")
+	local humanoid = humanoidOf(player)
+	local speedOk = humanoid ~= nil and humanoid.WalkSpeed == Config.BOOST_SPEED
+	expect(
+		"shop_speed",
+		speedOk and coinValue(player) == beforeSpeed - Config.SPEED_PRICE,
+		string.format(
+			"coins %d -> %d, walk %s",
+			beforeSpeed,
+			coinValue(player),
+			if humanoid then tostring(humanoid.WalkSpeed) else "nil"
+		)
+	)
+
+	local beforeShield = coinValue(player)
+	ShopService.purchase(player, "Shield")
+	expect(
+		"shop_shield",
+		player:GetAttribute("ShieldCharges") == 1 and coinValue(player) == beforeShield - Config.SHIELD_PRICE,
+		string.format(
+			"coins %d -> %d, charges %s",
+			beforeShield,
+			coinValue(player),
+			tostring(player:GetAttribute("ShieldCharges"))
+		)
+	)
+
+	-- Spend the shield on the drone later. Damage is tested first, so clear it now.
+	player:SetAttribute("ShieldCharges", 0)
+
 	workspace:SetAttribute("TestRoundSeconds", 14)
 	workspace:SetAttribute("TestCooldownSeconds", 0.6)
 
@@ -243,9 +359,108 @@ local function run()
 	RoundService.requestStart(player)
 
 	local becameActive = waitFor(3, function()
-		return phase() == "Active"
+		return phase() == "Active" and droneRoot() ~= nil
 	end)
 	expect("round_active", becameActive, "phase stayed " .. phase())
+
+	local root = droneRoot()
+	local humanoidNow = humanoidOf(player)
+	if root and humanoidNow then
+		local healthBefore = humanoidNow.Health
+		place(player, CFrame.new(root.Position + Vector3.new(2, 0, 0)))
+		local damaged = waitFor(1.5, function()
+			local current = humanoidOf(player)
+			return current ~= nil and current.Health <= healthBefore - Config.DRONE_DAMAGE + 0.1
+		end)
+		local afterTouch = humanoidOf(player)
+		local dropped = if afterTouch then healthBefore - afterTouch.Health else 0
+		expect(
+			"drone_damage",
+			damaged and math.abs(dropped - Config.DRONE_DAMAGE) < 0.2,
+			string.format("health drop %.1f, wanted %d", dropped, Config.DRONE_DAMAGE)
+		)
+		place(player, CFrame.new(root.Position + Vector3.new(8, 1.5, 0)))
+	else
+		fail("drone_damage", "drone or humanoid missing")
+	end
+
+	local wrenchReady = equipWrench(player)
+	local swingRoot = droneRoot()
+	if not wrenchReady or swingRoot == nil then
+		fail("wrench_kill", "wrench or drone missing")
+	else
+		local head = player.Character and player.Character:FindFirstChild("Head")
+		if head == nil or not head:IsA("BasePart") then
+			fail("wrench_kill", "no head")
+		else
+			local readings = { healthOf(swingRoot) }
+			for _ = 1, 3 do
+				local origin = head.Position
+				local aim = swingRoot.Position - origin
+				CombatService.trySwing(player, origin, aim)
+				task.wait(0.45)
+				if swingRoot.Parent then
+					table.insert(readings, healthOf(swingRoot))
+				else
+					table.insert(readings, -1)
+					break
+				end
+			end
+			local killed = swingRoot.Parent == nil
+			expect(
+				"wrench_kill",
+				killed and readings[1] == 100 and readings[2] == 66 and readings[3] == 32,
+				string.format("health %s parent=%s", table.concat(readings, ","), tostring(swingRoot.Parent))
+			)
+		end
+	end
+
+	player:SetAttribute("ShieldCharges", 1)
+	local respawnedDrone = waitFor(5, function()
+		return droneRoot() ~= nil
+	end)
+	local shieldRoot = droneRoot()
+	local shieldedHumanoid = humanoidOf(player)
+	if not respawnedDrone or shieldRoot == nil or shieldedHumanoid == nil then
+		fail("shield_absorb", "drone did not respawn")
+	else
+		local healthBefore = shieldedHumanoid.Health
+		place(player, CFrame.new(shieldRoot.Position + Vector3.new(2, 0, 0)))
+		local absorbed = waitFor(1.5, function()
+			return player:GetAttribute("ShieldCharges") == 0
+		end)
+		local afterAbsorb = humanoidOf(player)
+		-- The default character Health script heals about 1 per second, so
+		-- "no hit" means health did not drop by a drone strike.
+		local held = afterAbsorb ~= nil and afterAbsorb.Health > healthBefore - 5
+		expect(
+			"shield_absorb",
+			absorbed and held,
+			string.format(
+				"charges %s health %.1f -> %s",
+				tostring(player:GetAttribute("ShieldCharges")),
+				healthBefore,
+				if afterAbsorb then string.format("%.1f", afterAbsorb.Health) else "nil"
+			)
+		)
+
+		place(player, CFrame.new(-40, 8, -40))
+		task.wait(1.15)
+		local afterShield = humanoidOf(player)
+		local liveRoot = droneRoot()
+		if afterShield and liveRoot then
+			local beforeSecond = afterShield.Health
+			place(player, CFrame.new(liveRoot.Position + Vector3.new(2, 0, 0)))
+			local second = waitFor(1.5, function()
+				local current = humanoidOf(player)
+				return current ~= nil and current.Health <= beforeSecond - Config.DRONE_DAMAGE + 0.1
+			end)
+			expect("shield_then_damage", second, "second hit did not deal " .. tostring(Config.DRONE_DAMAGE))
+		else
+			fail("shield_then_damage", "player or drone missing after the absorb")
+		end
+		place(player, CFrame.new(-40, 8, -40))
+	end
 
 	local finished = waitFor(20, function()
 		return phase() == "Idle" and #seen >= 3
@@ -299,6 +514,87 @@ local function run()
 	workspace:SetAttribute("TestRoundSeconds", nil)
 	workspace:SetAttribute("TestCooldownSeconds", nil)
 	workspace:SetAttribute("TestCoinRespawnSeconds", nil)
+
+	local DataStoreService = game:GetService("DataStoreService")
+	local HttpService = game:GetService("HttpService")
+	local storeOk, storeOrErr = pcall(function()
+		return DataStoreService:GetDataStore(Config.DATASTORE_NAME)
+	end)
+	local dataStore: DataStore? = if storeOk then storeOrErr :: DataStore else nil
+	if dataStore == nil then
+		-- DataStores only open in a published place with Studio access to
+		-- API services turned on. That is the place, not the code.
+		local reason = "DataStores are unavailable in this place (" .. tostring(storeOrErr) .. ")"
+		skip("datastore_roundtrip", reason)
+		skip("datastore_load_error", reason)
+		skip("receipt_idempotent", reason)
+	else
+		local saved = DataService.save(player)
+		local profile = DataService.get(player)
+		local readOk, raw = pcall(function()
+			return dataStore:GetAsync(tostring(player.UserId))
+		end)
+		local record = if readOk and typeof(raw) == "table" then raw :: { [string]: unknown } else nil
+		expect(
+			"datastore_roundtrip",
+			saved
+				and record ~= nil
+				and record.coins == profile.coins
+				and record.speedOwned == profile.speedOwned
+				and typeof(record.sessionJob) == "string"
+				and typeof(record.sessionAt) == "number",
+			string.format(
+				"saved=%s raw=%s",
+				tostring(saved),
+				if record then HttpService:JSONEncode(record) else tostring(raw)
+			)
+		)
+
+		local beforeJson = if record then HttpService:JSONEncode(record) else "nil"
+		workspace:SetAttribute("TestDataStoreLoadError", true)
+		local _, owned = DataService.claimUser(player.UserId)
+		workspace:SetAttribute("TestDataStoreLoadError", nil)
+		local afterOk, afterRaw = pcall(function()
+			return dataStore:GetAsync(tostring(player.UserId))
+		end)
+		local afterJson = if afterOk and afterRaw ~= nil then HttpService:JSONEncode(afterRaw) else "nil"
+		expect(
+			"datastore_load_error",
+			owned == false and beforeJson == afterJson and beforeJson ~= "nil",
+			string.format("owned=%s before=%s after=%s", tostring(owned), beforeJson, afterJson)
+		)
+
+		if Ids.COIN_PACK_PRODUCT_ID <= 0 then
+			skip("receipt_idempotent", "set COIN_PACK_PRODUCT_ID in Ids.local.luau")
+			print("TEST SUITE DONE")
+			return
+		end
+		local beforeCoins = coinValue(player)
+		local purchaseId = "t" .. string.gsub(HttpService:GenerateGUID(false), "-", "")
+		local receipt = {
+			PurchaseId = purchaseId,
+			PlayerId = player.UserId,
+			ProductId = Ids.COIN_PACK_PRODUCT_ID,
+		}
+		local first = MonetizationService.process(receipt)
+		local mid = coinValue(player)
+		local second = MonetizationService.process(receipt)
+		local afterCoins = coinValue(player)
+		local granted = Enum.ProductPurchaseDecision.PurchaseGranted
+		expect(
+			"receipt_idempotent",
+			first == granted and second == granted and mid == beforeCoins + Config.COIN_PACK_COINS and afterCoins == mid,
+			string.format(
+				"first=%s second=%s coins %d -> %d -> %d product=%d",
+				tostring(first),
+				tostring(second),
+				beforeCoins,
+				mid,
+				afterCoins,
+				Ids.COIN_PACK_PRODUCT_ID
+			)
+		)
+	end
 
 	print("TEST SUITE DONE")
 end

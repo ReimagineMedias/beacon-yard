@@ -13,6 +13,35 @@ Every challenge starts from a milestone tag. Check that tag out (or any later on
 | `playtesting` | `m03-coins-count` | A server-only attribute set at boot |
 | `debugging` | `m04-two-sides` | Fix the 12-stud payout rule in a learner file with a breakpoint |
 | `ai-assisted-dev` | `m05-the-round` | A shared module, written with an AI assistant, that returns the Idle HUD label |
+| `analytics` | `m06-drone-wrench` | Log `round_ended` once when the phase returns to Idle |
+| `audio-vfx` | `m06-drone-wrench` | Busier lamp motes while the drill is active |
+| `automated-tests` | `m06-drone-wrench` | Fix a flaky shield check in a learner file |
+| `boot-order` | `m06-drone-wrench` | Mark that the wrench starts before the map is built |
+| `client-server` | `m06-drone-wrench` | A server-created part under the yard |
+| `coins` | `m06-drone-wrench` | A 15-coin BonusCoin with its own respawn timer |
+| `datastores` | `m06-drone-wrench` | A daily reward that is saved with the profile |
+| `drone` | `m06-drone-wrench` | A stunned drone backs off, then chases again |
+| `events-and-tasks` | `m06-drone-wrench` | Record the order of `task.spawn`, `task.defer` and the caller |
+| `input-mobile` | `m06-drone-wrench` | A second action, YardHint, that leaves the wrench binding alone |
+| `live-ops` | `m06-drone-wrench` | Decide when old servers can stay up after a data change |
+| `luau-basics` | `m06-drone-wrench` | `Config.PAD_COUNT` drives the pad loop |
+| `luau-modules` | `m06-drone-wrench` | Publish the remote count on the Remotes folder |
+| `monetization` | `m06-drone-wrench` | A second developer product, tested without creating one |
+| `oop-and-types` | `m06-drone-wrench` | Record whether the DataStore opened |
+| `parts-and-world` | `m06-drone-wrench` | A glass awning above the shop |
+| `performance` | `m06-drone-wrench` | Count the yard's particles per second |
+| `physics` | `m06-drone-wrench` | A second rope on anchored pegs |
+| `players-teams-chat` | `m06-drone-wrench` | A Spectators team that is not auto-assigned |
+| `publishing` | `m06-drone-wrench` | Publish privately and record your ids |
+| `remotes` | `m06-drone-wrench` | A Ping remote that the server answers |
+| `round-loop` | `m06-drone-wrench` | An Overtime phase between Active and Cooldown |
+| `security` | `m06-drone-wrench` | Rate-limit the shop remote |
+| `studio-tour` | `m06-drone-wrench` | A marker part that MapBuilder rebuilds on every Play |
+| `ui` | `m06-drone-wrench` | A settings menu whose choice is saved |
+| `world-building` | `m06-drone-wrench` | A canopy above the beacon |
+| `wrench` | `m06-drone-wrench` | A wrench charge timed by the server |
+| `capstone_daily`, `capstone_drone`, `capstone_leaderboard`, `capstone_mobile`, `capstone_pass`, `capstone_receipt` | `m06-drone-wrench` | Capstone projects. You edit the matching file in `work/` |
+| `blender-basics`, `blender-to-roblox`, `textures-and-ai`, `ci` | `m06-drone-wrench` | Checklists with no Luau test, only a solution |
 
 ## How a challenge module works
 
@@ -28,7 +57,9 @@ Rojo maps this folder to `ReplicatedStorage.GameTests.challenges`, so `challenge
 }
 ```
 
-`ctx` may be nil. Files under `work/` are learner files that a challenge test reads. You edit those, not the test.
+`ctx` may be nil. Learner files (`work/*.luau` and the top-level `*_work.luau`, `*_branch.luau` and `*_record.luau` files) are what a challenge test reads. You edit those, not the test.
+
+The `drone`, `security` and `round-loop` solutions also edit `tests/init.luau`, because the new behaviour breaks an old assertion. That edit still passes on the stock game.
 
 ## Run a challenge that only reads the place
 

@@ -35,7 +35,7 @@ local Ids = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ids")
 }
 
 -- The server creates these in Remotes.init before any client asks.
-local EXPECTED_REMOTES = { "RoundState", "Feedback", "ShopOpen", "ShopBuy", "Swing" }
+local EXPECTED_REMOTES = { "RoundState", "Feedback", "ShopOpen", "ShopBuy", "Swing", "SetSetting" }
 
 type DataApi = {
 	addCoins: (player: Player, amount: number) -> number,
@@ -57,6 +57,9 @@ type RoundApi = {
 type CombatApi = {
 	trySwing: (player: Player, origin: unknown, direction: unknown) -> string,
 }
+type SettingsApi = {
+	set: (player: Player, name: unknown, value: unknown) -> boolean,
+}
 
 local function serverModule(name: string): ModuleScript
 	local server = ServerScriptService:WaitForChild("Server")
@@ -72,6 +75,7 @@ local MonetizationService = require(serverModule("MonetizationService")) :: Mone
 local ShopService = require(serverModule("ShopService")) :: ShopApi
 local RoundService = require(serverModule("RoundService")) :: RoundApi
 local CombatService = require(serverModule("CombatService")) :: CombatApi
+local SettingsService = require(serverModule("SettingsService")) :: SettingsApi
 
 local function pass(name: string)
 	print("TEST PASS " .. name)
@@ -231,6 +235,29 @@ local function run()
 		end
 	end
 	expect("remotes_ready", #missingRemotes == 0, "missing RemoteEvents: " .. table.concat(missingRemotes, ", "))
+
+	-- Accessibility options are server-written player attributes. A bad
+	-- name or a value that is not a boolean is refused.
+	local hadDefaults = typeof(player:GetAttribute("ReducedMotion")) == "boolean"
+		and typeof(player:GetAttribute("LargeText")) == "boolean"
+	local previousLarge = player:GetAttribute("LargeText") == true
+	local wrote = SettingsService.set(player, "LargeText", not previousLarge)
+	local flipped = player:GetAttribute("LargeText") == not previousLarge
+	local badName = SettingsService.set(player, "GodMode", true)
+	local badValue = SettingsService.set(player, "LargeText", "yes")
+	SettingsService.set(player, "LargeText", previousLarge)
+	expect(
+		"settings_attributes",
+		hadDefaults and wrote and flipped and not badName and not badValue and player:GetAttribute("GodMode") == nil,
+		string.format(
+			"defaults=%s wrote=%s flipped=%s badName=%s badValue=%s",
+			tostring(hadDefaults),
+			tostring(wrote),
+			tostring(flipped),
+			tostring(badName),
+			tostring(badValue)
+		)
+	)
 
 	local pads = workspace:FindFirstChild("Yard")
 	local coinPads = pads and pads:FindFirstChild("CoinPads")

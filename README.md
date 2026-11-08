@@ -39,8 +39,9 @@ Place files are git-ignored. Rebuild the place file when you change `default.pro
 | `m04-two-sides` | Remotes, a HUD, and server checks on what the client may do |
 | `m05-the-round` | The beacon, a round state machine, attributes and drill lighting |
 | `m06-drone-wrench` | The drone, the wrench, raycasts, tags, saving, the shop, sound and the rest of the core loop |
+| `m07-feel` | Shop polish, a sound and particle pass, one input map for keyboard, gamepad and touch, a swing with an Impact marker, and accessibility options |
 
-Later milestones (`m07` to `m14`) build on `m06`. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
+Later milestones (`m08` to `m14`) build on `m07`. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
 
 To read or run a milestone, check out its tag. A worktree keeps your own branch untouched:
 
@@ -70,7 +71,7 @@ Output shows `TEST PASS <name>` or `TEST FAIL <name>: <reason>` for each check. 
 Anything tied to a Roblox account has a number: your experience, the Coin Pack developer product, the wrench animation, uploaded meshes and textures. All of them live in [src/shared/Ids.luau](src/shared/Ids.luau), and all of them are 0 in this repo. At 0 the feature switches off and the server or client prints one warning that starts with `[Ids]`:
 
 - The Coin Pack button says to set `COIN_PACK_PRODUCT_ID`, and the server refuses the prompt.
-- The wrench swings without an animation.
+- The wrench swings without an animation, and the swing spark plays on a short timer instead of the animation's Impact marker.
 - Walls, floor and the walkway keep their plain Roblox materials.
 - The coin, drone, wrench and beacon use simple stand-in parts.
 

@@ -16,6 +16,13 @@ The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio b
 - `node scripts/check-ids.mjs` fails on any 9+ digit number or asset URL outside the Ids files. Do not write the asset URL prefix in docs or code outside `Ids.luau`; scripts build it from two string pieces.
 - Uploaded meshes and textures are not in the repo. `node scripts/gen-assets.mjs` fills `assets/templates/*.rbxmx` (`{{KEY}}` placeholders) into `assets/roblox/` (mapped to `ReplicatedStorage.Assets`) and writes MaterialVariants into `assets/materials/` (mapped to `MaterialService`). Both outputs are git-ignored. A model is written only when all its mesh ids are set.
 
+## Client systems (from `m07`)
+
+- Every input binding is in `src/client/Controls.luau` (action name, keyboard key, gamepad button, touch button). Modules call `Controls.bind`, never `ContextActionService:BindAction` directly. Gamepad ButtonX is taken by ProximityPrompts, so Settings uses DPadUp.
+- Accessibility options (`ReducedMotion`, `LargeText`) are Player attributes written only by `SettingsService` (remote `SetSetting`). The client registers text with `Accessibility.text(label, baseSize)`. Roblox already scales text for its own Text Size setting, so LargeText starts false; ReducedMotion is seeded from `GuiService.ReducedMotionEnabled`.
+- Studio's `content/sounds` folder ships only a few files (no `.wav` at all), so `Config.SOUNDS` uses `volume_slider.ogg`, `action_*.mp3`, `impact_explosion_03.mp3` and `ouch.ogg` with per-kind pitch. Particles use `rbxasset://textures/particles/sparkles_main.dds`.
+- The wrench swing spark fires on the `Impact` KeyframeMarker (`AnimationTrack:GetMarkerReachedSignal`). With `Ids.WRENCH_SWING_ANIMATION` at 0 it fires after `Config.SWING_IMPACT_FALLBACK_SECONDS`.
+
 ## Engine gotchas
 
 - Rojo turns `src/server` into one Script whose siblings are child ModuleScripts. `init.server.luau` requires them with `require(script.X)`; sibling modules use `script.Parent.X`.

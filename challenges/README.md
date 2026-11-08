@@ -40,6 +40,8 @@ Every challenge starts from a milestone tag. Check that tag out (or any later on
 | `ui` | `m06-drone-wrench` | A settings menu whose choice is saved |
 | `world-building` | `m06-drone-wrench` | A canopy above the beacon |
 | `wrench` | `m06-drone-wrench` | A wrench charge timed by the server |
+| `input-remap` | `m07-feel` | A second gamepad button for the swing, changed in `Controls.luau` only |
+| `accessibility` | `m07-feel` | A HighContrast option the server stores as a player attribute |
 | `capstone_daily`, `capstone_drone`, `capstone_leaderboard`, `capstone_mobile`, `capstone_pass`, `capstone_receipt` | `m06-drone-wrench` | Capstone projects. You edit the matching file in `work/` |
 | `blender-basics`, `blender-to-roblox`, `textures-and-ai`, `ci` | `m06-drone-wrench` | Checklists with no Luau test, only a solution |
 

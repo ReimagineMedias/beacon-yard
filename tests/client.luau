@@ -3,11 +3,12 @@
 -- Client half of the playtest. Run it from the client command bar after
 -- the server suite, in the same Play session:
 --   require(game.ReplicatedStorage.GameTests.client)()
--- It checks the HUD, its scale, and the wrench action the player can
--- actually press.
+-- It checks the HUD, its scale, the actions the player can actually
+-- press on each device, and that Larger text grows the HUD.
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local function pass(name: string)
 	print("TEST PASS " .. name)
@@ -38,10 +39,10 @@ local function run()
 		return scale ~= nil and scale:IsA("UIScale") and scale.Scale >= 0.65 and scale.Scale <= 1.4
 	end
 
-	if scaled("BeaconHud") and scaled("BeaconShop") then
+	if scaled("BeaconHud") and scaled("BeaconShop") and scaled("BeaconSettings") then
 		pass("ui_scale")
 	else
-		fail("ui_scale", "BeaconHud or BeaconShop is missing ResponsiveScale")
+		fail("ui_scale", "BeaconHud, BeaconShop or BeaconSettings is missing ResponsiveScale")
 	end
 
 	local hud = playerGui:FindFirstChild("BeaconHud")
@@ -70,36 +71,93 @@ local function run()
 	end
 
 	local info = ContextActionService:GetAllBoundActionInfo()
-	local bound = info["WrenchSwing"]
-	if typeof(bound) ~= "table" then
-		fail("swing_action", "WrenchSwing is not bound")
-		return
-	end
-	local createTouch = bound.createTouchButton == true
-	local inputs = bound.inputTypes
-	local hasKeyboard = false
-	local hasGamepad = false
-	if typeof(inputs) == "table" then
-		for _, input in inputs do
-			if input == Enum.KeyCode.F then
-				hasKeyboard = true
-			elseif input == Enum.KeyCode.ButtonR2 then
-				hasGamepad = true
+
+	-- One action on all three devices: a key, a gamepad button, and an
+	-- on-screen button for touch.
+	local function checkAction(testName: string, actionName: string, key: Enum.KeyCode, button: Enum.KeyCode)
+		local bound = info[actionName]
+		if typeof(bound) ~= "table" then
+			fail(testName, actionName .. " is not bound")
+			return
+		end
+		local createTouch = bound.createTouchButton == true
+		local inputs = bound.inputTypes
+		local hasKeyboard = false
+		local hasGamepad = false
+		if typeof(inputs) == "table" then
+			for _, input in inputs do
+				if input == key then
+					hasKeyboard = true
+				elseif input == button then
+					hasGamepad = true
+				end
 			end
 		end
-	end
-	if createTouch and hasKeyboard and hasGamepad then
-		pass("swing_action")
-	else
-		fail(
-			"swing_action",
-			string.format(
-				"touch=%s keyboard=%s gamepad=%s",
-				tostring(createTouch),
-				tostring(hasKeyboard),
-				tostring(hasGamepad)
+		if createTouch and hasKeyboard and hasGamepad then
+			pass(testName)
+		else
+			fail(
+				testName,
+				string.format(
+					"touch=%s keyboard=%s gamepad=%s",
+					tostring(createTouch),
+					tostring(hasKeyboard),
+					tostring(hasGamepad)
+				)
 			)
-		)
+		end
+	end
+
+	checkAction("swing_action", "WrenchSwing", Enum.KeyCode.F, Enum.KeyCode.ButtonR2)
+	checkAction("zoom_action", "CameraFieldOfView", Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
+	checkAction("settings_action", "OpenSettings", Enum.KeyCode.P, Enum.KeyCode.DPadUp)
+
+	-- Larger text goes through the server: ask, wait for the attribute
+	-- to come back, then read the HUD. Put the option back afterwards.
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local setSetting = remotes and remotes:FindFirstChild("SetSetting")
+	local coinsLabel = if coins and coins:IsA("TextLabel") then coins else nil
+	if setSetting == nil or not setSetting:IsA("RemoteEvent") or coinsLabel == nil then
+		fail("large_text", "SetSetting remote or the Coins label is missing")
+	else
+		local before = player:GetAttribute("LargeText") == true
+		local function waitAttribute(value: boolean): boolean
+			local deadline = os.clock() + 3
+			while os.clock() < deadline do
+				if (player:GetAttribute("LargeText") == true) == value then
+					return true
+				end
+				task.wait(0.05)
+			end
+			return false
+		end
+		setSetting:FireServer("LargeText", true)
+		local turnedOn = waitAttribute(true)
+		task.wait(0.1)
+		local largeSize = coinsLabel.TextSize
+		task.wait(0.15)
+		setSetting:FireServer("LargeText", false)
+		local turnedOff = waitAttribute(false)
+		task.wait(0.1)
+		local normalSize = coinsLabel.TextSize
+		if before then
+			task.wait(0.15)
+			setSetting:FireServer("LargeText", true)
+		end
+		if turnedOn and turnedOff and largeSize > normalSize and normalSize == 22 then
+			pass("large_text")
+		else
+			fail(
+				"large_text",
+				string.format(
+					"on=%s off=%s sizes %d -> %d",
+					tostring(turnedOn),
+					tostring(turnedOff),
+					largeSize,
+					normalSize
+				)
+			)
+		end
 	end
 	print("TEST CLIENT DONE")
 end

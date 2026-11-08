@@ -33,7 +33,11 @@ In the same Play session, after the server suite, switch the command bar to the 
 require(game.ReplicatedStorage.GameTests.client)()
 ```
 
-It checks the HUD, its UI scale and the wrench action binding.
+It checks the HUD, the UI scale of every screen, the actions bound on keyboard, gamepad and touch (`swing_action`, `zoom_action`, `settings_action`), and `large_text`: it asks the server to turn Larger text on, checks that the HUD's coin label grew, then turns it off again.
+
+## Settings
+
+`settings_attributes` checks that every player starts with boolean `ReducedMotion` and `LargeText` attributes, that `SettingsService.set` flips one, and that a wrong name or a non-boolean value is refused. It puts the option back as it found it.
 
 ## Test-only attributes
 

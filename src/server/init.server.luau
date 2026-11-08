@@ -23,8 +23,10 @@ local TeamService = require(script.TeamService)
 local AnnounceService = require(script.AnnounceService)
 local PolicyProbe = require(script.PolicyProbe)
 local MonetizationService = require(script.MonetizationService)
+local SettingsService = require(script.SettingsService)
 
 Remotes.init()
+SettingsService.start()
 WorldLook.start()
 -- The wrench has to exist before the first character spawns. MapBuilder
 -- and DataService can yield, and StarterPack only copies tools at spawn.

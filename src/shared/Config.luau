@@ -25,14 +25,29 @@ local Config = {
 	SHIELD_PRICE = 40,
 	COIN_PACK_COINS = 50,
 	DATASTORE_NAME = "BeaconYard_v1",
+	-- Feel. The swing spark waits for the animation's Impact marker. With
+	-- no animation id it plays this many seconds after the input instead.
+	SWING_IMPACT_FALLBACK_SECONDS = 0.12,
+	WRENCH_IMPACT_MARKER = "Impact",
+	UI_TWEEN_SECONDS = 0.18,
+	LARGE_TEXT_SCALE = 1.3,
+	SFX_VOLUME = 0.7,
+	SFX_PITCH_SPREAD = 0.08,
+	VFX_COIN_SPARKS = 14,
+	VFX_HIT_SPARKS = 18,
+	VFX_IMPACT_SPARKS = 10,
+	-- Reduced motion keeps this share of every particle burst.
+	VFX_REDUCED_SHARE = 0.3,
+	-- Built-in files that ship in Studio's content/sounds folder, so they
+	-- need no id. Each kind has a file, a base pitch and a volume.
 	SOUNDS = {
-		coin = "rbxasset://sounds/electronicpingshort.wav",
-		swing = "rbxasset://sounds/snap.wav",
-		hit = "rbxasset://sounds/hit.wav",
-		buy = "rbxasset://sounds/switch.wav",
-		start = "rbxasset://sounds/victory.wav",
-		hurt = "rbxasset://sounds/uuhhh.mp3",
-		deny = "rbxasset://sounds/button.wav",
+		coin = { file = "rbxasset://sounds/volume_slider.ogg", pitch = 1.6, volume = 0.8 },
+		swing = { file = "rbxasset://sounds/action_jump.mp3", pitch = 1.5, volume = 0.5 },
+		hit = { file = "rbxasset://sounds/action_jump_land.mp3", pitch = 0.8, volume = 0.9 },
+		buy = { file = "rbxasset://sounds/volume_slider.ogg", pitch = 1.2, volume = 0.9 },
+		start = { file = "rbxasset://sounds/impact_explosion_03.mp3", pitch = 0.7, volume = 0.5 },
+		hurt = { file = "rbxasset://sounds/ouch.ogg", pitch = 1, volume = 0.7 },
+		deny = { file = "rbxasset://sounds/volume_slider.ogg", pitch = 0.6, volume = 0.7 },
 	},
 }
 

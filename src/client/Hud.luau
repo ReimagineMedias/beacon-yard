@@ -8,7 +8,8 @@
 -- Toast text arrives on a client-only BindableEvent that SoundClient
 -- fires for each Feedback. ResetOnSpawn is false because a
 -- StarterPlayerScripts LocalScript does not re-run when the character
--- respawns.
+-- respawns. Every text registers with Accessibility, so Larger text
+-- grows it, and the panel sizes itself to fit what it holds.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +18,8 @@ local sharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local UiScale = require(sharedFolder:WaitForChild("UiScale")) :: {
 	attach: (gui: ScreenGui) -> (),
 }
+
+local Accessibility = require(script.Parent.Accessibility)
 
 local MAX_TOASTS = 4
 
@@ -105,7 +108,8 @@ function Hud.start()
 	panel.Active = true
 	panel.AnchorPoint = Vector2.new(0, 0)
 	panel.Position = UDim2.fromOffset(16, 16)
-	panel.Size = UDim2.fromOffset(460, 168)
+	panel.Size = UDim2.fromOffset(460, 0)
+	panel.AutomaticSize = Enum.AutomaticSize.Y
 	panel.BackgroundColor3 = Color3.fromRGB(14, 18, 24)
 	panel.BackgroundTransparency = 0.18
 	panel.BorderSizePixel = 0
@@ -136,14 +140,15 @@ function Hud.start()
 		widget.BackgroundTransparency = 1
 		widget.BorderSizePixel = 0
 		widget.Size = UDim2.new(1, 0, 0, 26)
+		widget.AutomaticSize = Enum.AutomaticSize.Y
 		widget.FontFace = boldFont()
-		widget.TextSize = 22
 		widget.TextXAlignment = Enum.TextXAlignment.Left
 		widget.TextYAlignment = Enum.TextYAlignment.Center
 		widget.TextColor3 = Color3.fromRGB(245, 247, 250)
 		widget.Text = ""
 		widget.LayoutOrder = order
 		widget.Parent = panel
+		Accessibility.text(widget, 22)
 		return widget
 	end
 
@@ -157,8 +162,8 @@ function Hud.start()
 	objectiveLabel.BackgroundTransparency = 1
 	objectiveLabel.BorderSizePixel = 0
 	objectiveLabel.Size = UDim2.new(1, 0, 0, 52)
+	objectiveLabel.AutomaticSize = Enum.AutomaticSize.Y
 	objectiveLabel.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium)
-	objectiveLabel.TextSize = 16
 	objectiveLabel.TextWrapped = true
 	objectiveLabel.TextXAlignment = Enum.TextXAlignment.Left
 	objectiveLabel.TextYAlignment = Enum.TextYAlignment.Top
@@ -166,6 +171,7 @@ function Hud.start()
 	objectiveLabel.Text = "Go to the beacon and hold E to start the drill"
 	objectiveLabel.LayoutOrder = 3
 	objectiveLabel.Parent = panel
+	Accessibility.text(objectiveLabel, 16)
 
 	local toasts = Instance.new("Frame")
 	toasts.Name = "Toasts"
@@ -194,13 +200,13 @@ function Hud.start()
 		row.BackgroundTransparency = 0.15
 		row.BorderSizePixel = 0
 		row.FontFace = boldFont()
-		row.TextSize = 18
 		row.TextColor3 = Color3.fromRGB(245, 247, 250)
 		row.TextXAlignment = Enum.TextXAlignment.Center
 		row.TextTruncate = Enum.TextTruncate.AtEnd
 		row.Visible = false
 		row.Text = ""
 		row.Parent = toasts
+		Accessibility.text(row, 18)
 		corner(row, 8)
 		toastRows[index] = row
 	end
@@ -324,6 +330,7 @@ function Hud.start()
 		"Walk onto a yellow pad to pick up 5 coins.",
 		"Go to the beacon and hold E to start the drill.",
 		"Press F to swing the wrench. The shop sells Speed, Shield, and a coin pack.",
+		"Press P for settings: reduced motion and larger text.",
 	}
 	task.spawn(function()
 		task.wait(1.5)

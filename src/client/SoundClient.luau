@@ -1,10 +1,13 @@
 --!strict
 
 -- Sounds follow server events. Feedback says what happened; this plays
--- the matching 2D sound from the shared config. The toast kind may have
--- no sound. When the event includes text, that string is fired on a
--- client-only BindableEvent so the HUD can list it. The server does
--- not create that bindable.
+-- the matching 2D sound from the shared config. Every sound goes through
+-- one SoundGroup, Effects, so a single volume controls all of them. Each
+-- kind has its own base pitch, and every play nudges that pitch a little
+-- (Config.SFX_PITCH_SPREAD) so ten coins in a row do not sound like a
+-- loop. The toast kind may have no sound. When the event includes text,
+-- that string is fired on a client-only BindableEvent so the HUD can list
+-- it. The server does not create that bindable.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -18,22 +21,23 @@ local Types = require(typesModule)
 
 type FeedbackKind = Types.FeedbackKind
 
-type SoundSet = {
-	coin: string?,
-	swing: string?,
-	hit: string?,
-	buy: string?,
-	start: string?,
-	hurt: string?,
-	deny: string?,
-	toast: string?,
+type SoundSpec = {
+	file: string,
+	pitch: number,
+	volume: number,
 }
+
+type SoundSet = { [string]: SoundSpec }
 
 type SoundConfig = {
 	SOUNDS: SoundSet,
+	SFX_VOLUME: number,
+	SFX_PITCH_SPREAD: number,
 }
 
 local SoundClient = {}
+
+local random = Random.new()
 
 local function toastBindable(): BindableEvent
 	local folder = ReplicatedStorage:FindFirstChild("ClientBindables")
@@ -67,7 +71,7 @@ local function remoteEvent(name: string): RemoteEvent
 	return child
 end
 
-local function loadSounds(): SoundSet
+local function loadConfig(): SoundConfig
 	local moduleScript = sharedFolder:WaitForChild("Config")
 	if not moduleScript:IsA("ModuleScript") then
 		error("Shared.Config is not a ModuleScript")
@@ -76,7 +80,7 @@ local function loadSounds(): SoundSet
 	if typeof(loaded.SOUNDS) ~= "table" then
 		error("Shared.Config is missing SOUNDS")
 	end
-	return loaded.SOUNDS
+	return loaded
 end
 
 local function parseKind(value: unknown): FeedbackKind?
@@ -102,36 +106,25 @@ local function parseKind(value: unknown): FeedbackKind?
 	return nil
 end
 
-local function soundId(sounds: SoundSet, kind: FeedbackKind): string?
-	local id: string? = nil
-	if kind == "coin" then
-		id = sounds.coin
-	elseif kind == "swing" then
-		id = sounds.swing
-	elseif kind == "hit" then
-		id = sounds.hit
-	elseif kind == "buy" then
-		id = sounds.buy
-	elseif kind == "start" then
-		id = sounds.start
-	elseif kind == "hurt" then
-		id = sounds.hurt
-	elseif kind == "deny" then
-		id = sounds.deny
-	elseif kind == "toast" or kind == "announce" then
-		id = sounds.toast
+local function effectsGroup(volume: number): SoundGroup
+	local existing = SoundService:FindFirstChild("Effects")
+	if existing ~= nil and existing:IsA("SoundGroup") then
+		return existing
 	end
-	if typeof(id) ~= "string" or id == "" then
-		return nil
-	end
-	return id
+	local group = Instance.new("SoundGroup")
+	group.Name = "Effects"
+	group.Volume = volume
+	group.Parent = SoundService
+	return group
 end
 
-local function playFlat(soundIdValue: string, kind: FeedbackKind)
+local function playFlat(spec: SoundSpec, kind: FeedbackKind, group: SoundGroup, spread: number)
 	local sound = Instance.new("Sound")
 	sound.Name = kind
-	sound.SoundId = soundIdValue
-	sound.Volume = 0.7
+	sound.SoundId = spec.file
+	sound.Volume = spec.volume
+	sound.PlaybackSpeed = spec.pitch * (1 + random:NextNumber(-spread, spread))
+	sound.SoundGroup = group
 	sound.Looped = false
 	sound.Parent = SoundService
 	sound.Ended:Once(function()
@@ -146,7 +139,8 @@ local function playFlat(soundIdValue: string, kind: FeedbackKind)
 end
 
 function SoundClient.start()
-	local sounds = loadSounds()
+	local config = loadConfig()
+	local group = effectsGroup(config.SFX_VOLUME)
 	local feedback = remoteEvent("Feedback")
 	local toast = toastBindable()
 
@@ -171,9 +165,9 @@ function SoundClient.start()
 			toast:Fire(text)
 		end
 
-		local id = soundId(sounds, kind)
-		if id ~= nil then
-			playFlat(id, kind)
+		local spec = config.SOUNDS[kind]
+		if typeof(spec) == "table" and typeof(spec.file) == "string" and spec.file ~= "" then
+			playFlat(spec, kind, group, config.SFX_PITCH_SPREAD)
 		end
 	end)
 end

@@ -1,11 +1,14 @@
 --!strict
 -- Client camera changes are not gameplay. FieldOfView lives on this
--- player's CurrentCamera, and the server is never told. Q only tweens
--- the local view between 70 and 50.
+-- player's CurrentCamera, and the server is never told. Q (Y on a
+-- gamepad, Zoom on a phone) tweens the local view between 70 and 50. With
+-- reduced motion on, the view jumps instead of tweening.
 -- https://create.roblox.com/docs/en-us/workspace/camera
 
-local ContextActionService = game:GetService("ContextActionService")
 local TweenService = game:GetService("TweenService")
+
+local Accessibility = require(script.Parent.Accessibility)
+local Controls = require(script.Parent.Controls)
 
 local CameraClient = {}
 
@@ -20,6 +23,10 @@ local function tweenFieldOfView(camera: Camera, fieldOfView: number)
 	if activeTween ~= nil then
 		activeTween:Cancel()
 		activeTween = nil
+	end
+	if Accessibility.reducedMotion() then
+		camera.FieldOfView = fieldOfView
+		return
 	end
 	local tween = TweenService:Create(camera, FOV_TWEEN, { FieldOfView = fieldOfView })
 	activeTween = tween
@@ -52,7 +59,7 @@ function CameraClient.start()
 		return Enum.ContextActionResult.Sink
 	end
 
-	ContextActionService:BindAction("CameraFieldOfView", onZoom, false, Enum.KeyCode.Q)
+	Controls.bind("CameraFieldOfView", onZoom)
 end
 
 return CameraClient

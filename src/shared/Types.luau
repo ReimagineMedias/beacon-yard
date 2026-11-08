@@ -14,6 +14,8 @@ export type Profile = {
 
 export type ShopItem = "Speed" | "Shield" | "CoinPack"
 
+export type SettingName = "ReducedMotion" | "LargeText"
+
 export type FeedbackKind = "coin" | "swing" | "hit" | "buy" | "start" | "hurt" | "deny" | "toast" | "announce"
 
 return {}

@@ -23,9 +23,11 @@ local Ids = {
 	-- button says so and the server refuses the purchase prompt.
 	COIN_PACK_PRODUCT_ID = 0,
 
-	-- The wrench swing Animation asset. It must be owned by you, or by the
-	-- group that owns the experience. At 0 the swing plays no animation.
-	WRENCH_ANIMATION_ID = 0,
+	-- The wrench swing Animation asset, re-authored in the Animation Editor
+	-- with a KeyframeMarker named Impact on the contact frame. It must be
+	-- owned by you, or by the group that owns the experience. At 0 the
+	-- swing plays no animation and the spark fires on a short timer.
+	WRENCH_SWING_ANIMATION = 0,
 
 	-- Uploaded meshes. scripts/gen-assets.mjs fills assets/templates with
 	-- these and writes the models Rojo maps to ReplicatedStorage.Assets. A

@@ -5,11 +5,19 @@
 -- direction. It never calls TakeDamage. The server checks that the
 -- wrench is equipped, that the origin is near the head, and whether
 -- the ray actually hit the drone.
+--
+-- The swing itself is an Animation you author in the Animation Editor
+-- (Ids.WRENCH_SWING_ANIMATION). A KeyframeMarker named Impact sits on the
+-- contact frame, and GetMarkerReachedSignal("Impact") puts the spark on
+-- that exact frame. With the id at 0 there is no animation, so the spark
+-- fires a short, fixed time after the input instead.
 
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+
+local Controls = require(script.Parent.Controls)
+local VfxClient = require(script.Parent.VfxClient)
 
 local ORIGIN_LIMIT = 8
 
@@ -20,13 +28,15 @@ if not configModule:IsA("ModuleScript") then
 end
 local Config = require(configModule) :: {
 	WRENCH_RANGE: number,
+	WRENCH_IMPACT_MARKER: string,
+	SWING_IMPACT_FALLBACK_SECONDS: number,
 }
 local idsModule = sharedFolder:WaitForChild("Ids")
 if not idsModule:IsA("ModuleScript") then
 	error("Shared.Ids is not a ModuleScript")
 end
 local Ids = require(idsModule) :: {
-	WRENCH_ANIMATION_ID: number,
+	WRENCH_SWING_ANIMATION: number,
 	asset: (id: number) -> string?,
 }
 
@@ -110,39 +120,69 @@ function CombatClient.start()
 	local swing = remoteEvent("Swing")
 	local bound: { [Tool]: boolean } = {}
 
-	if Ids.asset(Ids.WRENCH_ANIMATION_ID) == nil then
-		warn("[Ids] WRENCH_ANIMATION_ID is 0, so the wrench swings without an animation.")
+	if Ids.asset(Ids.WRENCH_SWING_ANIMATION) == nil then
+		warn("[Ids] WRENCH_SWING_ANIMATION is 0, so the wrench swings without an animation.")
 	end
 
-	local swingTrack: AnimationTrack? = nil
-
-	local function playSwing(character: Model)
-		local animationId = Ids.asset(Ids.WRENCH_ANIMATION_ID)
-		if animationId == nil then
+	-- The spark goes on the wrench head when there is one, else the hand.
+	local function impact(character: Model)
+		local tool = character:FindFirstChild("Wrench")
+		local handle = if tool ~= nil then tool:FindFirstChild("Handle") else nil
+		if handle ~= nil and handle:IsA("BasePart") then
+			VfxClient.burst(handle.Position, "impact")
 			return
+		end
+		local head = headPosition(character)
+		if head ~= nil then
+			VfxClient.burst(head, "impact")
+		end
+	end
+
+	-- One track per Animator. A respawn brings a new Humanoid and a new
+	-- Animator, so the old track is dropped with it.
+	local tracks: { [Animator]: AnimationTrack } = {}
+
+	local function swingTrack(character: Model): AnimationTrack?
+		local animationId = Ids.asset(Ids.WRENCH_SWING_ANIMATION)
+		if animationId == nil then
+			return nil
 		end
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		if humanoid == nil then
+		-- The server creates the Animator, so animations played here
+		-- replicate to the other players.
+		local animator = if humanoid ~= nil then humanoid:FindFirstChildOfClass("Animator") else nil
+		if animator == nil then
+			return nil
+		end
+		local existing = tracks[animator]
+		if existing ~= nil then
+			return existing
+		end
+		local animation = Instance.new("Animation")
+		animation.AnimationId = animationId
+		local loaded, track = pcall(function()
+			return animator:LoadAnimation(animation)
+		end)
+		if not loaded or typeof(track) ~= "Instance" or not track:IsA("AnimationTrack") then
+			return nil
+		end
+		track:GetMarkerReachedSignal(Config.WRENCH_IMPACT_MARKER):Connect(function()
+			impact(character)
+		end)
+		tracks[animator] = track
+		animator.Destroying:Connect(function()
+			tracks[animator] = nil
+		end)
+		return track
+	end
+
+	local function playSwing(character: Model)
+		local track = swingTrack(character)
+		if track ~= nil then
+			track:Play(0.05)
 			return
 		end
-		local animator = humanoid:FindFirstChildOfClass("Animator")
-		if animator == nil then
-			local created = Instance.new("Animator")
-			created.Parent = humanoid
-			animator = created
-		end
-		if swingTrack == nil then
-			local animation = Instance.new("Animation")
-			animation.AnimationId = animationId
-			local loaded, track = pcall(function()
-				return animator:LoadAnimation(animation)
-			end)
-			if not loaded or typeof(track) ~= "Instance" then
-				return
-			end
-			swingTrack = track :: AnimationTrack
-		end
-		swingTrack:Play(0.05, 1, 1.35)
+		task.delay(Config.SWING_IMPACT_FALLBACK_SECONDS, impact, character)
 	end
 
 	local function fireSwing()
@@ -159,20 +199,9 @@ function CombatClient.start()
 		swing:FireServer(origin, direction)
 	end
 
-	ContextActionService:BindAction(
-		"WrenchSwing",
-		function(_name: string, state: Enum.UserInputState, _input: InputObject)
-			if state ~= Enum.UserInputState.Begin then
-				return Enum.ContextActionResult.Pass
-			end
-			fireSwing()
-			return Enum.ContextActionResult.Sink
-		end,
-		true,
-		Enum.KeyCode.F,
-		Enum.KeyCode.ButtonR2
-	)
-	ContextActionService:SetTitle("WrenchSwing", "Swing")
+	-- F on a keyboard, R2 on a gamepad, and an on-screen Swing button on a
+	-- phone. Clicking with the wrench out goes through Tool.Activated.
+	Controls.bind("WrenchSwing", Controls.onPress(fireSwing))
 
 	local function bind(tool: Tool)
 		if bound[tool] then

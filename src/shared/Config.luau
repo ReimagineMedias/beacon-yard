@@ -24,6 +24,23 @@ local Config = {
 	SPEED_PRICE = 25,
 	SHIELD_PRICE = 40,
 	COIN_PACK_COINS = 50,
+	-- The scrap crawler (m08): a ground NPC that paths around the scrap
+	-- stacks. Distances are studs, times are seconds.
+	CRAWLER_SPEED = 11,
+	CRAWLER_DAMAGE = 10,
+	CRAWLER_MAX_HEALTH = 68,
+	CRAWLER_HIT_COOLDOWN = 1.2,
+	CRAWLER_STUN_SECONDS = 1.2,
+	CRAWLER_RESPAWN_SECONDS = 6,
+	CRAWLER_BOUNTY = 8,
+	CRAWLER_ATTACK_RANGE = 4,
+	CRAWLER_SIGHT_RANGE = 40,
+	CRAWLER_REPATH_DISTANCE = 6,
+	CRAWLER_MIN_REPATH_SECONDS = 0.5,
+	CRAWLER_RETRY_SECONDS = 1,
+	CRAWLER_REACH = 3,
+	CRAWLER_STUCK_SECONDS = 2,
+	CRAWLER_TICK_SECONDS = 0.1,
 	DATASTORE_NAME = "BeaconYard_v1",
 	-- Feel. The swing spark waits for the animation's Impact marker. With
 	-- no animation id it plays this many seconds after the input instead.

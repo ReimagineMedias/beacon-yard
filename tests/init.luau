@@ -27,6 +27,8 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 	SPEED_PRICE: number,
 	SHIELD_PRICE: number,
 	BOOST_SPEED: number,
+	CRAWLER_MAX_HEALTH: number,
+	CRAWLER_BOUNTY: number,
 	COIN_PACK_COINS: number,
 	DATASTORE_NAME: string,
 }
@@ -57,6 +59,15 @@ type RoundApi = {
 type CombatApi = {
 	trySwing: (player: Player, origin: unknown, direction: unknown) -> string,
 }
+type CrawlerFacts = { stunned: boolean, targetDistance: number?, pathFailed: boolean }
+type BrainApi = {
+	nextState: (state: string, facts: CrawlerFacts) -> string,
+	shouldRepath: (now: number, lastPathAt: number, targetMoved: number, blockedAhead: boolean) -> boolean,
+	agentParams: () -> { [string]: unknown },
+}
+type CrawlerApi = {
+	spawnForTest: (position: Vector3, target: Vector3) -> Model,
+}
 type SettingsApi = {
 	set: (player: Player, name: unknown, value: unknown) -> boolean,
 }
@@ -76,6 +87,8 @@ local ShopService = require(serverModule("ShopService")) :: ShopApi
 local RoundService = require(serverModule("RoundService")) :: RoundApi
 local CombatService = require(serverModule("CombatService")) :: CombatApi
 local SettingsService = require(serverModule("SettingsService")) :: SettingsApi
+local CrawlerBrain = require(serverModule("CrawlerBrain")) :: BrainApi
+local CrawlerService = require(serverModule("CrawlerService")) :: CrawlerApi
 
 local function pass(name: string)
 	print("TEST PASS " .. name)
@@ -349,6 +362,10 @@ local function run()
 	-- Spend the shield on the drone later. Damage is tested first, so clear it now.
 	player:SetAttribute("ShieldCharges", 0)
 
+	-- The crawler would bite the player mid-check and break the exact
+	-- health numbers below, so it stays off for the round. The crawler
+	-- checks further down spawn their own.
+	workspace:SetAttribute("TestNoCrawler", true)
 	workspace:SetAttribute("TestRoundSeconds", 14)
 	workspace:SetAttribute("TestCooldownSeconds", 0.6)
 
@@ -541,6 +558,122 @@ local function run()
 	workspace:SetAttribute("TestRoundSeconds", nil)
 	workspace:SetAttribute("TestCooldownSeconds", nil)
 	workspace:SetAttribute("TestCoinRespawnSeconds", nil)
+	workspace:SetAttribute("TestNoCrawler", nil)
+
+	-- The crawler's decisions, with no crawler needed.
+	local function brain(state: string, stunned: boolean, distance: number?, failed: boolean): string
+		return CrawlerBrain.nextState(state, { stunned = stunned, targetDistance = distance, pathFailed = failed })
+	end
+	local params = CrawlerBrain.agentParams()
+	expect(
+		"crawler_brain",
+		brain("Idle", false, nil, false) == "Idle"
+			and brain("Idle", false, 20, false) == "Chase"
+			and brain("Idle", false, 60, false) == "Idle"
+			and brain("Chase", false, 3, false) == "Attack"
+			and brain("Attack", true, 2, false) == "Stunned"
+			and brain("Stunned", false, 20, false) == "Idle"
+			and brain("Chase", false, 20, true) == "Idle"
+			and CrawlerBrain.shouldRepath(1.0, 0.9, 0, true)
+			and not CrawlerBrain.shouldRepath(1.0, 0.9, 10, false)
+			and CrawlerBrain.shouldRepath(2.0, 1.0, 6, false)
+			and not CrawlerBrain.shouldRepath(5.0, 1.0, 2, false)
+			and typeof(params.AgentRadius) == "number"
+			and typeof(params.AgentHeight) == "number",
+		"a CrawlerBrain rule drifted from the state table"
+	)
+
+	-- A real crawler, a real wall and a real path. The wall sits in the
+	-- empty north-west corner, between the crawler and its target, so the
+	-- straight line is blocked and the only way there is around the end.
+	local testWall = Instance.new("Part")
+	testWall.Name = "CrawlerTestWall"
+	testWall.Anchored = true
+	testWall.Size = Vector3.new(20, 8, 2)
+	testWall.Position = Vector3.new(-34, 4, 28)
+	testWall.Parent = workspace
+	task.wait(1) -- the navigation mesh needs a moment to see a new wall
+	local crawlerStart = Vector3.new(-36, 2.5, 38)
+	local crawlerGoal = Vector3.new(-36, 2.5, 18)
+	local sightParams = RaycastParams.new()
+	sightParams.FilterType = Enum.RaycastFilterType.Include
+	sightParams.FilterDescendantsInstances = { testWall }
+	local blockedLine = workspace:Raycast(crawlerStart, crawlerGoal - crawlerStart, sightParams) ~= nil
+	local walker = CrawlerService.spawnForTest(crawlerStart, crawlerGoal)
+	local walkerRoot = walker.PrimaryPart
+	local sawChase = false
+	local arrived = false
+	if walkerRoot ~= nil then
+		arrived = waitFor(25, function()
+			if walkerRoot.Parent == nil then
+				return false
+			end
+			if walkerRoot:GetAttribute("State") == "Chase" then
+				sawChase = true
+			end
+			local offset = walkerRoot.Position - crawlerGoal
+			return Vector3.new(offset.X, 0, offset.Z).Magnitude <= 5
+		end)
+	end
+	local walkerEnd = if walkerRoot then walkerRoot.Position else Vector3.zero
+	walker:Destroy()
+	testWall:Destroy()
+	expect(
+		"crawler_path",
+		blockedLine and sawChase and arrived,
+		string.format(
+			"blockedLine=%s sawChase=%s arrived=%s ended at (%.1f, %.1f, %.1f)",
+			tostring(blockedLine),
+			tostring(sawChase),
+			tostring(arrived),
+			walkerEnd.X,
+			walkerEnd.Y,
+			walkerEnd.Z
+		)
+	)
+
+	-- The wrench reaches a crawler through its tag. Two hits (34 each)
+	-- take its 68 health, and the second pays the bounty.
+	local south = Vector3.new(30, 2.5, -40)
+	place(player, CFrame.new(30, 3, -30))
+	task.wait(0.3)
+	local victim = CrawlerService.spawnForTest(south, south)
+	local victimRoot = victim.PrimaryPart
+	local armed = equipWrench(player)
+	local victimHead = player.Character and player.Character:FindFirstChild("Head")
+	if victimRoot == nil or not armed or victimHead == nil or not victimHead:IsA("BasePart") then
+		victim:Destroy()
+		fail("crawler_wrench", "crawler, wrench or head missing")
+	else
+		task.wait(0.6)
+		local coinsBefore = coinValue(player)
+		local aim = victimRoot.Position - victimHead.Position
+		local first = CombatService.trySwing(player, victimHead.Position, aim)
+		local afterFirst = healthOf(victimRoot)
+		task.wait(0.5)
+		local second = CombatService.trySwing(player, victimHead.Position, victimRoot.Position - victimHead.Position)
+		task.wait(0.2)
+		local gone = victimRoot.Parent == nil
+		victim:Destroy()
+		expect(
+			"crawler_wrench",
+			first == "hit"
+				and second == "hit"
+				and afterFirst == Config.CRAWLER_MAX_HEALTH - Config.WRENCH_DAMAGE
+				and gone
+				and coinValue(player) == coinsBefore + Config.CRAWLER_BOUNTY,
+			string.format(
+				"first=%s second=%s health after first %d gone=%s coins %d -> %d",
+				first,
+				second,
+				afterFirst,
+				tostring(gone),
+				coinsBefore,
+				coinValue(player)
+			)
+		)
+	end
+	place(player, CFrame.new(-40, 8, -40))
 
 	local DataStoreService = game:GetService("DataStoreService")
 	local HttpService = game:GetService("HttpService")

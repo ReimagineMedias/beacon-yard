@@ -49,6 +49,7 @@ The suite sets these on `workspace` for the length of one run. The game never se
 | `TestCooldownSeconds` | Length of the Cooldown phase. The real value is `Config.COOLDOWN_SECONDS` (8). |
 | `TestCoinRespawnSeconds` | Delay before the next coin spawns. The real value is `Config.COIN_RESPAWN_SECONDS` (4). |
 | `TestDataStoreLoadError` | Makes the next profile load throw inside `UpdateAsync`, so `datastore_load_error` can check that a failed load writes nothing. |
+| `TestNoCrawler` | While true, starting a round does not spawn the scrap crawler. |
 
 ## Output must stay clean
 
@@ -61,6 +62,14 @@ The suite sets these on `workspace` for the length of one run. The game never se
 | `DataStore load failed` | `claim` warns when `UpdateAsync` throws, including when `TestDataStoreLoadError` is true. The transform errors before it returns a record, so the stored value is left as it was. |
 | `DataStore session` | Another server still holds the session lock. This server does not take the key and does not write zeros over it. |
 | `Asset type does not match` | When a character spawns, Studio requests one of its own sounds with the wrong asset type. The game does not ask for it. |
+
+## Crawler checks (from `m08`)
+
+- `crawler_brain`: every rule of the state table and the re-path throttle, with no crawler.
+- `crawler_path`: builds a wall in the empty north-west corner, spawns a crawler on one side and pins its target on the other. The straight line is blocked, so the crawler must enter Chase and walk around the end of the wall. Fails if it has not come within 5 studs in 25 seconds.
+- `crawler_wrench`: two swings at a crawler (34 damage each, 68 health) destroy it and pay `CRAWLER_BOUNTY` coins. This proves the wrench reaches a part through its `Crawler` tag.
+
+The round runs with `workspace.TestNoCrawler` set, so a crawler cannot bite the player and spoil the exact health numbers in the drone checks. A test crawler pins its target with a `TestTarget` Vector3 attribute on its root part. The game never sets either.
 
 ## Checks that can skip
 

@@ -42,6 +42,8 @@ Every challenge starts from a milestone tag. Check that tag out (or any later on
 | `wrench` | `m06-drone-wrench` | A wrench charge timed by the server |
 | `input-remap` | `m07-feel` | A second gamepad button for the swing, changed in `Controls.luau` only |
 | `accessibility` | `m07-feel` | A HighContrast option the server stores as a player attribute |
+| `crawler-costs` | `m08-crawler` | Material costs so the crawler treats the pads as a last resort |
+| `crawler-backoff` | `m08-crawler` | Exponential backoff after failed paths, in `crawler_backoff_work.luau` |
 | `capstone_daily`, `capstone_drone`, `capstone_leaderboard`, `capstone_mobile`, `capstone_pass`, `capstone_receipt` | `m06-drone-wrench` | Capstone projects. You edit the matching file in `work/` |
 | `blender-basics`, `blender-to-roblox`, `textures-and-ai`, `ci` | `m06-drone-wrench` | Checklists with no Luau test, only a solution |
 

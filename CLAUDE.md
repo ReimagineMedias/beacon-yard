@@ -16,6 +16,12 @@ The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio b
 - `node scripts/check-ids.mjs` fails on any 9+ digit number or asset URL outside the Ids files. Do not write the asset URL prefix in docs or code outside `Ids.luau`; scripts build it from two string pieces.
 - Uploaded meshes and textures are not in the repo. `node scripts/gen-assets.mjs` fills `assets/templates/*.rbxmx` (`{{KEY}}` placeholders) into `assets/roblox/` (mapped to `ReplicatedStorage.Assets`) and writes MaterialVariants into `assets/materials/` (mapped to `MaterialService`). Both outputs are git-ignored. A model is written only when all its mesh ids are set.
 
+## The crawler (from `m08`)
+
+- `CrawlerBrain` is pure (state table `Idle/Chase/Attack/Stunned`, `shouldRepath`, `agentParams`) so tests need no crawler. It matches the course's `challenges/npc-pathfinding.luau` contract. `CrawlerService` is the muscle: one loop per crawler, `PathfindingService:CreatePath`, `Humanoid:MoveTo` along waypoints, `Path.Blocked` plus a stuck timer force a re-path.
+- The crawler is a Humanoid (R15, `RequiresNeck` false, HipHeight 0.5) on a single `HumanoidRootPart` body, tagged `Crawler`, server-owned (`SetNetworkOwner(nil)`). Only an unverified-in-Studio assumption: a leg-less R15 Humanoid stands and walks. The wrench raycast includes `Drone` and `Crawler` tags; `CombatService.targetTag` routes the damage.
+- `RoundService` is untouched: `init.server` passes a `setDroneActive` that switches both enemies. `ScrapStack1/2` in `MapBuilder` are the obstacles. Test hooks: workspace `TestNoCrawler`, root attribute `TestTarget`, `CrawlerService.spawnForTest`.
+
 ## Client systems (from `m07`)
 
 - Every input binding is in `src/client/Controls.luau` (action name, keyboard key, gamepad button, touch button). Modules call `Controls.bind`, never `ContextActionService:BindAction` directly. Gamepad ButtonX is taken by ProximityPrompts, so Settings uses DPadUp.

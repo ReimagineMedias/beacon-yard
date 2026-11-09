@@ -40,8 +40,9 @@ Place files are git-ignored. Rebuild the place file when you change `default.pro
 | `m05-the-round` | The beacon, a round state machine, attributes and drill lighting |
 | `m06-drone-wrench` | The drone, the wrench, raycasts, tags, saving, the shop, sound and the rest of the core loop |
 | `m07-feel` | Shop polish, a sound and particle pass, one input map for keyboard, gamepad and touch, a swing with an Impact marker, and accessibility options |
+| `m08-crawler` | A ground NPC that walks around the scrap stacks with PathfindingService, a state machine and re-pathing |
 
-Later milestones (`m08` to `m14`) build on `m07`. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
+Later milestones (`m09` to `m14`) build on `m08`. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
 
 To read or run a milestone, check out its tag. A worktree keeps your own branch untouched:
 

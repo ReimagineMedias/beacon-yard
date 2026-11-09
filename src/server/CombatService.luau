@@ -2,7 +2,8 @@
 -- A swing is a request, not a hit. The server checks that the wrench is
 -- equipped, the origin is near the head, and the direction is nonzero.
 -- It then casts a ray of length WRENCH_RANGE that can only see parts tagged
--- Drone. The client picks a direction; the raycast on the server decides.
+-- Drone or Crawler. The client picks a direction; the raycast on the server
+-- decides, and the tag says which service takes the damage.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,12 +38,16 @@ local Remotes = require(childModule(serverFolder, "Remotes")) :: {
 local DroneService = require(childModule(serverFolder, "DroneService")) :: {
 	damageFromWrench: (amount: number) -> (),
 }
+local CrawlerService = require(childModule(serverFolder, "CrawlerService")) :: {
+	damageFromWrench: (player: Player, hit: Instance, amount: number) -> boolean,
+}
 
 type FeedbackKind = Types.FeedbackKind
 
 -- How far a client origin may sit from the head. Not a Config key.
 local ORIGIN_MAX_STUDS = 8
 local DRONE_TAG = "Drone"
+local CRAWLER_TAG = "Crawler"
 local SWING_GAP = 0.4
 
 local CombatService = {}
@@ -64,15 +69,19 @@ local function isFiniteVector(value: Vector3): boolean
 	return magnitude == magnitude and magnitude ~= math.huge
 end
 
-local function isTaggedDrone(instance: Instance): boolean
+-- Which target tag this part, or the model it belongs to, carries.
+local function targetTag(instance: Instance): string?
 	local current: Instance? = instance
 	while current do
 		if CollectionService:HasTag(current, DRONE_TAG) then
-			return true
+			return DRONE_TAG
+		end
+		if CollectionService:HasTag(current, CRAWLER_TAG) then
+			return CRAWLER_TAG
 		end
 		current = current.Parent
 	end
-	return false
+	return nil
 end
 
 local function createWrench()
@@ -174,15 +183,25 @@ function CombatService.trySwing(player: Player, origin: unknown, direction: unkn
 
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = CollectionService:GetTagged(DRONE_TAG)
+	local targets = CollectionService:GetTagged(DRONE_TAG)
+	for _, crawler in CollectionService:GetTagged(CRAWLER_TAG) do
+		table.insert(targets, crawler)
+	end
+	params.FilterDescendantsInstances = targets
 
 	local result = workspace:Raycast(origin, direction.Unit * Config.WRENCH_RANGE, params)
-	if result == nil or not isTaggedDrone(result.Instance) then
+	local tag = if result then targetTag(result.Instance) else nil
+	if result == nil or tag == nil then
 		return "miss"
 	end
 
-	DroneService.damageFromWrench(Config.WRENCH_DAMAGE)
 	feedback(player, "hit", nil)
+	if tag == CRAWLER_TAG then
+		-- The crawler pays its own bounty.
+		CrawlerService.damageFromWrench(player, result.Instance, Config.WRENCH_DAMAGE)
+		return "hit"
+	end
+	DroneService.damageFromWrench(Config.WRENCH_DAMAGE)
 	return "hit"
 end
 

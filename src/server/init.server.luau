@@ -16,6 +16,7 @@ local CoinService = require(script.CoinService)
 local ShopService = require(script.ShopService)
 local CombatService = require(script.CombatService)
 local DroneService = require(script.DroneService)
+local CrawlerService = require(script.CrawlerService)
 local RoundService = require(script.RoundService)
 local ExhibitService = require(script.ExhibitService)
 local WorldLook = require(script.WorldLook)
@@ -37,11 +38,16 @@ MonetizationService.start()
 CoinService.start(map.pads)
 ShopService.start(map.shopPrompt)
 local drone = DroneService.start(map.droneSpawn)
+local crawler = CrawlerService.start({ spawn = map.crawlerSpawn, container = map.yard })
 RoundService.start({
 	prompt = map.beaconPrompt,
 	gateLeft = map.gateLeft,
 	gateRight = map.gateRight,
-	setDroneActive = drone.setActive,
+	-- Both enemies switch on and off with the drill.
+	setDroneActive = function(on: boolean)
+		drone.setActive(on)
+		crawler.setActive(on)
+	end,
 })
 ExhibitService.start(map.yard)
 TeamService.start()

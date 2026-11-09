@@ -1,0 +1,484 @@
+--!strict
+
+-- The scrap crawler is a ground NPC. It is a Humanoid on a single body
+-- part, so the engine does the walking: Humanoid:MoveTo sends it to a
+-- point, and PathfindingService says which points get it around the
+-- scrap stacks. CrawlerBrain makes the decisions (see its header); this
+-- module is the muscle. Each crawler runs one loop, ten times a second:
+--
+--   look  find the nearest living player (or the test target)
+--   think CrawlerBrain.nextState, and enter the new state if it changed
+--   act   Chase follows a computed path, Attack bites, Stunned waits
+--
+-- A path is recomputed only when CrawlerBrain.shouldRepath says so: the
+-- target moved, Path.Blocked fired ahead of us, or the crawler has not
+-- moved for CRAWLER_STUCK_SECONDS. The server owns the crawler's physics
+-- (SetNetworkOwner(nil)), so no player's client can steer it. Like the
+-- drone, it hurts by a server distance check, and only the wrench can
+-- hurt it (CombatService raycasts parts tagged Crawler).
+
+local CollectionService = game:GetService("CollectionService")
+local PathfindingService = game:GetService("PathfindingService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Remotes = require(script.Parent.Remotes)
+local CrawlerBrain = require(script.Parent.CrawlerBrain)
+local DataService = require(script.Parent.DataService)
+local Analytics = require(script.Parent.Analytics)
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: {
+	CRAWLER_SPEED: number,
+	CRAWLER_DAMAGE: number,
+	CRAWLER_MAX_HEALTH: number,
+	CRAWLER_HIT_COOLDOWN: number,
+	CRAWLER_STUN_SECONDS: number,
+	CRAWLER_RESPAWN_SECONDS: number,
+	CRAWLER_BOUNTY: number,
+	CRAWLER_ATTACK_RANGE: number,
+	CRAWLER_RETRY_SECONDS: number,
+	CRAWLER_REACH: number,
+	CRAWLER_STUCK_SECONDS: number,
+	CRAWLER_TICK_SECONDS: number,
+}
+
+type Crawler = {
+	model: Model,
+	root: BasePart,
+	humanoid: Humanoid,
+	path: Path,
+	state: CrawlerBrain.State,
+	waypoints: { PathWaypoint },
+	nextIndex: number,
+	lastPathAt: number,
+	lastTargetPos: Vector3?,
+	pathFailed: boolean,
+	retryAt: number,
+	blockedAhead: boolean,
+	progressPos: Vector3,
+	progressAt: number,
+	hits: { [Player]: number },
+	baseColor: Color3,
+	alive: boolean,
+}
+
+export type Handle = {
+	setActive: (boolean) -> (),
+}
+
+local CRAWLER_TAG = "Crawler"
+local BODY_COLOR = Color3.fromRGB(150, 84, 48)
+local STUN_COLOR = Color3.new(1, 1, 1)
+-- The root part stands this far above the floor on a Humanoid with no legs.
+local HIP_HEIGHT = 0.5
+local ROOT_SIZE = Vector3.new(3, 2, 3)
+
+local CrawlerService = {}
+
+local started = false
+local active = false
+local generation = 0
+local spawnPosition = Vector3.new(-34, 2.5, -34)
+local container: Instance = workspace
+local crawlers: { [Model]: Crawler } = {}
+
+local function feedback(player: Player, kind: string, text: string?)
+	local event = Remotes.get("Feedback")
+	if text == nil then
+		event:FireClient(player, kind)
+	else
+		event:FireClient(player, kind, text)
+	end
+end
+
+local function shieldCharges(player: Player): number
+	local charges = player:GetAttribute("ShieldCharges")
+	if typeof(charges) == "number" then
+		return charges
+	end
+	return 0
+end
+
+local function readHealth(root: BasePart): number
+	local health = root:GetAttribute("Health")
+	if typeof(health) == "number" then
+		return health
+	end
+	return 0
+end
+
+local function isStunned(root: BasePart): boolean
+	local untilTime = root:GetAttribute("StunnedUntil")
+	return typeof(untilTime) == "number" and workspace:GetServerTimeNow() < untilTime
+end
+
+local function flatDistance(a: Vector3, b: Vector3): number
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+
+-- The thing to chase and how far away it is. A test can pin a target by
+-- setting the TestTarget Vector3 attribute on the crawler's root; the
+-- game never sets it. Otherwise it is the nearest living player.
+local function findTarget(root: BasePart): (Vector3?, number?)
+	local pinned = root:GetAttribute("TestTarget")
+	if typeof(pinned) == "Vector3" then
+		return pinned, flatDistance(pinned, root.Position)
+	end
+	local bestPosition: Vector3? = nil
+	local bestDistance = math.huge
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+		local rootPart = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		if humanoid and humanoid.Health > 0 and rootPart and rootPart:IsA("BasePart") then
+			local distance = flatDistance(rootPart.Position, root.Position)
+			if distance < bestDistance then
+				bestDistance = distance
+				bestPosition = rootPart.Position
+			end
+		end
+	end
+	return bestPosition, if bestPosition then bestDistance else nil
+end
+
+local function buildModel(position: Vector3): (Model, BasePart, Humanoid)
+	local model = Instance.new("Model")
+	model.Name = "Crawler"
+
+	-- The HumanoidRootPart is the body. A Humanoid needs one, and the
+	-- wrench's raycast then hits it (and its children) directly.
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = ROOT_SIZE
+	root.Color = BODY_COLOR
+	root.Material = Enum.Material.Metal
+	root.CFrame = CFrame.new(position)
+	root.CanQuery = true
+	root.Parent = model
+	model.PrimaryPart = root
+
+	local eye = Instance.new("Part")
+	eye.Name = "Eye"
+	eye.Size = Vector3.new(1.6, 0.5, 0.3)
+	eye.Color = Color3.fromRGB(255, 70, 55)
+	eye.Material = Enum.Material.Neon
+	eye.CanCollide = false
+	eye.CanTouch = false
+	eye.CanQuery = false
+	eye.Massless = true
+	eye.CFrame = root.CFrame * CFrame.new(0, 0.3, -1.55)
+	eye.Parent = root
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = eye
+	weld.Parent = eye
+
+	local humanoid = Instance.new("Humanoid")
+	humanoid.RigType = Enum.HumanoidRigType.R15
+	humanoid.RequiresNeck = false
+	humanoid.BreakJointsOnDeath = false
+	humanoid.HipHeight = HIP_HEIGHT
+	humanoid.WalkSpeed = Config.CRAWLER_SPEED
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.Parent = model
+
+	root:SetAttribute("Health", Config.CRAWLER_MAX_HEALTH)
+	root:SetAttribute("StunnedUntil", 0)
+	root:SetAttribute("State", "Idle")
+	CollectionService:AddTag(root, CRAWLER_TAG)
+	return model, root, humanoid
+end
+
+local function paint(crawler: Crawler)
+	crawler.root.Color = if crawler.state == "Stunned" then STUN_COLOR else crawler.baseColor
+end
+
+local function stop(crawler: Crawler)
+	-- MoveTo to where we stand cancels the walk in progress.
+	crawler.humanoid:MoveTo(crawler.root.Position)
+end
+
+local function enter(crawler: Crawler, state: CrawlerBrain.State)
+	crawler.state = state
+	crawler.root:SetAttribute("State", state)
+	if state == "Chase" then
+		-- Forget the old path, so the first Chase tick computes a fresh one.
+		crawler.waypoints = {}
+		crawler.nextIndex = 1
+		crawler.lastPathAt = -math.huge
+		crawler.lastTargetPos = nil
+		crawler.blockedAhead = false
+		crawler.progressPos = crawler.root.Position
+		crawler.progressAt = os.clock()
+	else
+		stop(crawler)
+	end
+	paint(crawler)
+end
+
+local function computePath(crawler: Crawler, target: Vector3, now: number)
+	crawler.lastPathAt = now
+	crawler.lastTargetPos = target
+	crawler.blockedAhead = false
+	-- ComputeAsync yields, so the crawler may be gone when it returns.
+	local ok = pcall(function()
+		crawler.path:ComputeAsync(crawler.root.Position, target)
+	end)
+	if not crawler.alive then
+		return
+	end
+	if not ok or crawler.path.Status ~= Enum.PathStatus.Success then
+		-- Give up for a moment. The brain turns this into Idle, and the
+		-- loop clears the flag once CRAWLER_RETRY_SECONDS have passed.
+		crawler.pathFailed = true
+		crawler.retryAt = now + Config.CRAWLER_RETRY_SECONDS
+		crawler.waypoints = {}
+		return
+	end
+	crawler.waypoints = crawler.path:GetWaypoints()
+	-- Waypoint 1 is where the crawler already stands.
+	crawler.nextIndex = 2
+end
+
+local function follow(crawler: Crawler, target: Vector3)
+	local root = crawler.root
+	local waypoint = crawler.waypoints[crawler.nextIndex]
+	if waypoint ~= nil and flatDistance(waypoint.Position, root.Position) < Config.CRAWLER_REACH then
+		crawler.nextIndex += 1
+		waypoint = crawler.waypoints[crawler.nextIndex]
+	end
+	if waypoint == nil then
+		-- The path is used up, and the target has not moved far enough
+		-- to be worth a new one. Close the last few studs directly.
+		crawler.humanoid:MoveTo(target)
+		return
+	end
+	if waypoint.Action == Enum.PathWaypointAction.Jump then
+		crawler.humanoid.Jump = true
+	end
+	crawler.humanoid:MoveTo(waypoint.Position)
+end
+
+local function chase(crawler: Crawler, target: Vector3, now: number)
+	-- Not moving for a while means something the mesh did not show is in
+	-- the way. Treat it like a block and ask for a new path.
+	if (crawler.root.Position - crawler.progressPos).Magnitude > 1 then
+		crawler.progressPos = crawler.root.Position
+		crawler.progressAt = now
+	elseif now - crawler.progressAt > Config.CRAWLER_STUCK_SECONDS then
+		crawler.blockedAhead = true
+		crawler.progressAt = now
+	end
+
+	local lastTarget = crawler.lastTargetPos
+	local moved = if lastTarget then (target - lastTarget).Magnitude else math.huge
+	if CrawlerBrain.shouldRepath(now, crawler.lastPathAt, moved, crawler.blockedAhead) then
+		computePath(crawler, target, now)
+		if not crawler.alive or crawler.pathFailed then
+			return
+		end
+	end
+	follow(crawler, target)
+end
+
+local function bite(crawler: Crawler, player: Player, character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid == nil or humanoid.Health <= 0 then
+		return
+	end
+	local now = workspace:GetServerTimeNow()
+	local readyAt = crawler.hits[player]
+	if readyAt ~= nil and now < readyAt then
+		return
+	end
+	crawler.hits[player] = now + Config.CRAWLER_HIT_COOLDOWN
+	if shieldCharges(player) > 0 then
+		player:SetAttribute("ShieldCharges", 0)
+		feedback(player, "toast", "Shield broke")
+		return
+	end
+	humanoid:TakeDamage(Config.CRAWLER_DAMAGE)
+	feedback(player, "hurt", nil)
+end
+
+local function attack(crawler: Crawler)
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local rootPart = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		if character and rootPart and rootPart:IsA("BasePart") then
+			local offset = rootPart.Position - crawler.root.Position
+			if
+				Vector3.new(offset.X, 0, offset.Z).Magnitude <= Config.CRAWLER_ATTACK_RANGE
+				and math.abs(offset.Y) < 6
+			then
+				bite(crawler, player, character)
+			end
+		end
+	end
+end
+
+local function tick(crawler: Crawler)
+	local now = os.clock()
+	if crawler.pathFailed and now >= crawler.retryAt then
+		crawler.pathFailed = false
+	end
+	local target, distance = findTarget(crawler.root)
+	local nextState = CrawlerBrain.nextState(crawler.state, {
+		stunned = isStunned(crawler.root),
+		targetDistance = distance,
+		pathFailed = crawler.pathFailed,
+	})
+	if nextState ~= crawler.state then
+		enter(crawler, nextState)
+	end
+	if crawler.state == "Chase" and target ~= nil then
+		chase(crawler, target, now)
+	elseif crawler.state == "Attack" then
+		attack(crawler)
+	end
+end
+
+local function remove(crawler: Crawler)
+	crawler.alive = false
+	crawlers[crawler.model] = nil
+	crawler.path:Destroy()
+	crawler.model:Destroy()
+end
+
+local function spawnCrawler(position: Vector3): Crawler
+	local model, root, humanoid = buildModel(position)
+	local path = PathfindingService:CreatePath(CrawlerBrain.agentParams())
+	local crawler: Crawler = {
+		model = model,
+		root = root,
+		humanoid = humanoid,
+		path = path,
+		state = "Idle",
+		waypoints = {},
+		nextIndex = 1,
+		lastPathAt = -math.huge,
+		lastTargetPos = nil,
+		pathFailed = false,
+		retryAt = 0,
+		blockedAhead = false,
+		progressPos = root.Position,
+		progressAt = os.clock(),
+		hits = {},
+		baseColor = BODY_COLOR,
+		alive = true,
+	}
+	crawlers[model] = crawler
+
+	path.Blocked:Connect(function(blockedIndex: number)
+		-- A block behind us does not matter. Ahead of us, it does.
+		if blockedIndex >= crawler.nextIndex then
+			crawler.blockedAhead = true
+		end
+	end)
+
+	model.Parent = container
+	-- The server simulates this body. Without this, the engine hands a
+	-- nearby player's client the physics, and that client could move it.
+	pcall(function()
+		root:SetNetworkOwner(nil)
+	end)
+
+	task.spawn(function()
+		while crawler.alive and model.Parent ~= nil do
+			tick(crawler)
+			task.wait(Config.CRAWLER_TICK_SECONDS)
+		end
+		if crawler.alive then
+			remove(crawler)
+		end
+	end)
+	return crawler
+end
+
+local function crawlerFor(instance: Instance): Crawler?
+	local model = instance:FindFirstAncestorOfClass("Model")
+	if model == nil then
+		return nil
+	end
+	return crawlers[model]
+end
+
+local function scheduleRespawn()
+	local thisGeneration = generation
+	task.delay(Config.CRAWLER_RESPAWN_SECONDS, function()
+		if thisGeneration ~= generation or not active then
+			return
+		end
+		spawnCrawler(spawnPosition)
+	end)
+end
+
+-- Returns true when this hit destroyed the crawler. The player earns the
+-- bounty for the kill.
+function CrawlerService.damageFromWrench(player: Player, hit: Instance, amount: number): boolean
+	local crawler = crawlerFor(hit)
+	if crawler == nil or not crawler.alive then
+		return false
+	end
+	local health = readHealth(crawler.root) - amount
+	crawler.root:SetAttribute("Health", health)
+	crawler.root:SetAttribute("StunnedUntil", workspace:GetServerTimeNow() + Config.CRAWLER_STUN_SECONDS)
+	if health > 0 then
+		return false
+	end
+	remove(crawler)
+	DataService.addCoins(player, Config.CRAWLER_BOUNTY)
+	Analytics.log(player, "coin_collected", Config.CRAWLER_BOUNTY)
+	feedback(player, "toast", string.format("+%d crawler bounty", Config.CRAWLER_BOUNTY))
+	if active then
+		scheduleRespawn()
+	end
+	return true
+end
+
+-- Test only: a crawler that chases a fixed point instead of a player, and
+-- exists whether or not a round is running. The caller removes it.
+function CrawlerService.spawnForTest(position: Vector3, target: Vector3): Model
+	local crawler = spawnCrawler(position)
+	crawler.root:SetAttribute("TestTarget", target)
+	return crawler.model
+end
+
+function CrawlerService.start(options: { spawn: BasePart, container: Instance }): Handle
+	if not started then
+		started = true
+		spawnPosition = options.spawn.Position
+		container = options.container
+		Players.PlayerRemoving:Connect(function(player: Player)
+			for _, crawler in crawlers do
+				crawler.hits[player] = nil
+			end
+		end)
+	end
+
+	local function setActive(on: boolean)
+		if on then
+			if active then
+				return
+			end
+			active = true
+			-- Tests turn the crawler off so it cannot bite mid-check, the
+			-- way they shorten the round. The game never sets this.
+			if workspace:GetAttribute("TestNoCrawler") ~= true then
+				spawnCrawler(spawnPosition)
+			end
+			return
+		end
+		active = false
+		generation += 1
+		for _, crawler in table.clone(crawlers) do
+			remove(crawler)
+		end
+	end
+
+	return {
+		setActive = setActive,
+	}
+end
+
+return CrawlerService

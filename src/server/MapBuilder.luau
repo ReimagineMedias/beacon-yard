@@ -24,6 +24,7 @@ export type MapHandles = {
 	gateLeft: BasePart,
 	gateRight: BasePart,
 	droneSpawn: BasePart,
+	crawlerSpawn: BasePart,
 }
 
 local MapBuilder = {}
@@ -271,6 +272,40 @@ function MapBuilder.build(): MapHandles
 	droneSpawn.CanTouch = false
 	droneSpawn.CanQuery = false
 
+	-- Where the scrap crawler starts, in the south-west corner.
+	local crawlerSpawn = anchoredPart(
+		"CrawlerSpawn",
+		Vector3.new(2, 2, 2),
+		CFrame.new(-34, 2.5, -34),
+		STONE,
+		Enum.Material.SmoothPlastic,
+		yard
+	)
+	crawlerSpawn.Transparency = 1
+	crawlerSpawn.CanCollide = false
+	crawlerSpawn.CanTouch = false
+	crawlerSpawn.CanQuery = false
+
+	-- Two stacks of scrap. They are solid, tall and in the crawler's way,
+	-- which gives its pathfinding something to go around. The navigation
+	-- mesh is built from whatever anchored geometry is in the yard.
+	anchoredPart(
+		"ScrapStack1",
+		Vector3.new(12, 4, 2.5),
+		CFrame.new(-6, 2, -8),
+		Color3.fromRGB(120, 84, 60),
+		Enum.Material.CorrodedMetal,
+		yard
+	)
+	anchoredPart(
+		"ScrapStack2",
+		Vector3.new(2.5, 4, 12),
+		CFrame.new(16, 2, -4),
+		Color3.fromRGB(120, 84, 60),
+		Enum.Material.CorrodedMetal,
+		yard
+	)
+
 	local base = yard:FindFirstChild("Base")
 	if base and base:IsA("BasePart") then
 		WorldLook.apply(base, "asphalt")
@@ -433,6 +468,7 @@ function MapBuilder.build(): MapHandles
 		gateLeft = gateLeft,
 		gateRight = gateRight,
 		droneSpawn = droneSpawn,
+		crawlerSpawn = crawlerSpawn,
 	}
 end
 

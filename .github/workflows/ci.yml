@@ -43,6 +43,8 @@ jobs:
       - uses: CompeyDev/setup-rokit@v0.2.1
         with:
           version: v1.2.0
+      - name: wally install
+        run: wally install
       - name: rojo build
         run: |
           mkdir -p build

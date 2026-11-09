@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Checks every milestone tag the way CI checks main. Each tag is checked
-# out into a temporary git worktree, then this runs stylua --check, selene,
-# the id guard and rojo build there. The id guard used is the one in your
+# out into a temporary git worktree, then this runs wally install (for a
+# tag that has a wally.lock), stylua --check, selene, the id guard and rojo
+# build there. The id guard used is the one in your
 # current checkout, so old tags are held to today's rule.
 #
 # Usage: scripts/check-milestones.sh [tag-pattern]
 #   tag-pattern defaults to m[0-9][0-9]-*
 #   KEEP_BUILDS=dir  copies each built place to dir/<tag>.rbxlx
 #
-# Needs git, node and the Rokit tools (rojo, stylua, selene) on PATH.
+# Needs git, node and the Rokit tools (rojo, stylua, selene, wally) on PATH.
 
 set -uo pipefail
 
@@ -37,6 +38,10 @@ for tag in "${tags[@]}"; do
 	(
 		set -e
 		cd "$dir"
+		if [ -f wally.lock ]; then
+			wally install >/dev/null 2>&1
+			echo "wally install: ok"
+		fi
 		stylua --check .
 		echo "stylua: ok"
 		selene src tests | tail -n 3 | tr '\n' ' ' | sed 's/^/selene: /'

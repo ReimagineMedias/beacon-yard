@@ -4,4 +4,9 @@ version = "0.1.0"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
 
+# React-lua, the Luau port of React 17. React holds components and hooks;
+# ReactRoblox turns them into Instances. Both are shared-realm packages,
+# so they install to Packages/ and Rojo maps that into ReplicatedStorage.
 [dependencies]
+React = "jsdotlua/react@17.2.1"
+ReactRoblox = "jsdotlua/react-roblox@17.2.1"

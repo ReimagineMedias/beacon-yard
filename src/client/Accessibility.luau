@@ -80,10 +80,17 @@ function Accessibility.text(object: TextLabel | TextButton, baseSize: number)
 	end)
 end
 
--- Runs callback now and after every change to either option.
-function Accessibility.onChanged(callback: () -> ())
+-- Runs callback now and after every change to either option. Returns a
+-- function that stops it, which a React effect hands back as its cleanup.
+function Accessibility.onChanged(callback: () -> ()): () -> ()
 	table.insert(listeners, callback)
 	callback()
+	return function()
+		local index = table.find(listeners, callback)
+		if index then
+			table.remove(listeners, index)
+		end
+	end
 end
 
 -- A request, like every remote. The server checks the name and the value.

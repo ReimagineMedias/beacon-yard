@@ -1,0 +1,298 @@
+--!strict
+
+-- The shop screen as React components. A component is a function from
+-- props and state to a description of Instances. When state changes,
+-- React runs the function again and changes only the Instances that
+-- differ, so nothing here creates, parents or destroys an Instance by
+-- hand. Compare ShopGui at m07-feel, which did all of that line by line.
+--
+-- State comes from two places the server already owns: the Coins value
+-- in leaderstats and the ShopOpen remote. Each
+-- is read in a hook (useState holds the value, useEffect subscribes and
+-- cleans up). Buttons are still requests: pressing one fires ShopBuy and
+-- the server decides.
+--
+-- React-lua names an Instance after the key it was given, so every child
+-- below sits in a table under the name the tests and the HUD expect
+-- (Panel, Speed, Close...).
+
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Accessibility = require(script.Parent.Accessibility)
+local Controls = require(script.Parent.Controls)
+
+local sharedFolder = ReplicatedStorage:WaitForChild("Shared")
+local ShopLabels = require(sharedFolder:WaitForChild("ShopLabels"))
+local Packages = ReplicatedStorage:WaitForChild("Packages")
+local React = require(Packages:WaitForChild("React"))
+
+local e = React.createElement
+
+local GOLD = Color3.fromRGB(232, 184, 74)
+local INK = Color3.fromRGB(245, 247, 250)
+local WHITE = Color3.fromRGB(255, 255, 255)
+local SLATE = Color3.fromRGB(48, 52, 60)
+local CLOSED_SCALE = 0.92
+
+export type ShopItem = "Speed" | "Shield" | "CoinPack"
+
+export type ShopProps = {
+	prices: { speed: number, shield: number, packCoins: number },
+	packReady: boolean,
+	tweenSeconds: number,
+	shopOpen: RemoteEvent,
+	shopBuy: RemoteEvent,
+}
+
+type ButtonProps = {
+	order: number,
+	color: Color3,
+	text: string,
+	dim: boolean,
+	textScale: number,
+	buttonRef: { current: TextButton? }?,
+	onActivated: () -> (),
+}
+
+local function boldFont(): Font
+	return Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
+end
+
+local function readCoins(player: Player): number
+	local stats = player:FindFirstChild("leaderstats")
+	local coins = stats and stats:FindFirstChild("Coins")
+	if coins ~= nil and coins:IsA("IntValue") then
+		return coins.Value
+	end
+	return 0
+end
+
+-- One of the four item buttons. The gold ring shows while the mouse is
+-- over it or a gamepad has it selected.
+local function ShopButton(props: ButtonProps)
+	local focused, setFocused = React.useState(false)
+	local function focus()
+		setFocused(true)
+	end
+	local function blur()
+		setFocused(false)
+	end
+	return e("TextButton", {
+		Size = UDim2.new(1, 0, 0, 84),
+		BackgroundColor3 = props.color,
+		BackgroundTransparency = if props.dim then 0.55 else 0,
+		BorderSizePixel = 0,
+		AutoButtonColor = true,
+		Selectable = true,
+		FontFace = boldFont(),
+		TextColor3 = WHITE,
+		TextWrapped = true,
+		TextSize = math.floor(24 * props.textScale + 0.5),
+		Text = props.text,
+		LayoutOrder = props.order,
+		ref = props.buttonRef,
+		[React.Event.Activated] = props.onActivated,
+		[React.Event.MouseEnter] = focus,
+		[React.Event.MouseLeave] = blur,
+		[React.Event.SelectionGained] = focus,
+		[React.Event.SelectionLost] = blur,
+	}, {
+		Corner = e("UICorner", { CornerRadius = UDim.new(0, 10) }),
+		Focus = e("UIStroke", {
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Color = GOLD,
+			Thickness = 2,
+			Enabled = focused,
+		}),
+	})
+end
+
+local function ShopApp(props: ShopProps)
+	local player = Players.LocalPlayer
+	if player == nil then
+		error("ShopApp must run on the client")
+	end
+
+	local open, setOpen = React.useState(false)
+	local coins, setCoins = React.useState(readCoins(player))
+	local textScale, setTextScale = React.useState(Accessibility.textScale())
+	local popRef = React.useRef(nil :: UIScale?)
+	local speedRef = React.useRef(nil :: TextButton?)
+
+	-- The server opens the shop for this player alone.
+	React.useEffect(function()
+		local connection = props.shopOpen.OnClientEvent:Connect(function()
+			setCoins(readCoins(player))
+			setOpen(true)
+		end)
+		return function()
+			connection:Disconnect()
+		end
+	end, {})
+
+	-- Coins live in leaderstats, which may arrive after the shop does.
+	React.useEffect(function()
+		local connection: RBXScriptConnection? = nil
+		local cancelled = false
+		task.spawn(function()
+			local stats = player:WaitForChild("leaderstats", 15)
+			local value = if stats then stats:WaitForChild("Coins", 15) else nil
+			if cancelled or value == nil or not value:IsA("IntValue") then
+				return
+			end
+			setCoins(value.Value)
+			connection = value:GetPropertyChangedSignal("Value"):Connect(function()
+				setCoins(value.Value)
+			end)
+		end)
+		return function()
+			cancelled = true
+			if connection then
+				connection:Disconnect()
+			end
+		end
+	end, {})
+
+	-- Larger text is a player option. onChanged also runs once now.
+	React.useEffect(function()
+		return Accessibility.onChanged(function()
+			setTextScale(Accessibility.textScale())
+		end)
+	end, {})
+
+	-- While the panel is open: B closes it on a gamepad, the first button
+	-- is selected, and the panel pops in unless motion is reduced.
+	React.useEffect(function()
+		if not open then
+			return nil
+		end
+		Controls.bind(
+			"CloseShop",
+			Controls.onPress(function()
+				setOpen(false)
+			end)
+		)
+		if UserInputService.GamepadEnabled then
+			GuiService.SelectedObject = speedRef.current
+		end
+		local pop = popRef.current
+		if pop ~= nil and not Accessibility.reducedMotion() then
+			pop.Scale = CLOSED_SCALE
+			local info = TweenInfo.new(props.tweenSeconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			TweenService:Create(pop, info, { Scale = 1 }):Play()
+		end
+		return function()
+			Controls.unbind("CloseShop")
+			local selected = GuiService.SelectedObject
+			if selected ~= nil and selected == speedRef.current then
+				GuiService.SelectedObject = nil
+			end
+		end
+	end, { open })
+
+	local function buy(item: ShopItem)
+		return function()
+			props.shopBuy:FireServer(item)
+		end
+	end
+
+	local prices = props.prices
+	local function textSize(base: number): number
+		return math.floor(base * textScale + 0.5)
+	end
+
+	return e("Frame", {
+		Active = true,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(400, 540),
+		BackgroundColor3 = Color3.fromRGB(14, 18, 24),
+		BackgroundTransparency = 0.12,
+		BorderSizePixel = 0,
+		Visible = open,
+	}, {
+		Corner = e("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		PopScale = e("UIScale", { Scale = 1, ref = popRef }),
+		Stroke = e("UIStroke", { Color = GOLD, Thickness = 1.5 }),
+		Padding = e("UIPadding", {
+			PaddingTop = UDim.new(0, 18),
+			PaddingBottom = UDim.new(0, 18),
+			PaddingLeft = UDim.new(0, 18),
+			PaddingRight = UDim.new(0, 18),
+		}),
+		Layout = e("UIListLayout", {
+			FillDirection = Enum.FillDirection.Vertical,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 12),
+		}),
+		Title = e("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 40),
+			FontFace = boldFont(),
+			TextSize = textSize(28),
+			TextColor3 = INK,
+			Text = "Quartermaster",
+			LayoutOrder = 1,
+		}),
+		Wallet = e("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 24),
+			FontFace = boldFont(),
+			TextSize = textSize(18),
+			TextColor3 = GOLD,
+			Text = ShopLabels.wallet(coins),
+			LayoutOrder = 2,
+		}),
+		Speed = e(ShopButton, {
+			order = 3,
+			color = Color3.fromRGB(28, 122, 78),
+			text = ShopLabels.item("Speed", prices.speed, coins, "faster for good"),
+			dim = coins < prices.speed,
+			textScale = textScale,
+			buttonRef = speedRef,
+			onActivated = buy("Speed"),
+		}),
+		Shield = e(ShopButton, {
+			order = 4,
+			color = Color3.fromRGB(36, 92, 168),
+			text = ShopLabels.item("Shield", prices.shield, coins, "blocks one drone hit"),
+			dim = coins < prices.shield,
+			textScale = textScale,
+			onActivated = buy("Shield"),
+		}),
+		CoinPack = e(ShopButton, {
+			order = 5,
+			color = if props.packReady then Color3.fromRGB(168, 112, 28) else SLATE,
+			text = ShopLabels.pack(props.packReady, prices.packCoins),
+			dim = false,
+			textScale = textScale,
+			onActivated = buy("CoinPack"),
+		}),
+		Close = e("TextButton", {
+			Size = UDim2.new(1, 0, 0, 44),
+			BackgroundColor3 = SLATE,
+			BorderSizePixel = 0,
+			AutoButtonColor = true,
+			Selectable = true,
+			FontFace = boldFont(),
+			TextSize = textSize(20),
+			TextColor3 = INK,
+			Text = "Close",
+			LayoutOrder = 6,
+			[React.Event.Activated] = function()
+				setOpen(false)
+			end,
+		}, {
+			Corner = e("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		}),
+	})
+end
+
+return ShopApp

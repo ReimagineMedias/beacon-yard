@@ -41,6 +41,9 @@ local Config = {
 	CRAWLER_REACH = 3,
 	CRAWLER_STUCK_SECONDS = 2,
 	CRAWLER_TICK_SECONDS = 0.1,
+	-- ProfileStore keeps player profiles here from m10. The m07 records
+	-- and the developer product receipts stay in DATASTORE_NAME.
+	PROFILE_STORE_NAME = "BeaconYard_v2",
 	DATASTORE_NAME = "BeaconYard_v1",
 	-- Feel. The swing spark waits for the animation's Impact marker. With
 	-- no animation id it plays this many seconds after the input instead.

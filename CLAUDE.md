@@ -27,6 +27,11 @@ The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio b
 - `CrawlerBrain` is pure (state table `Idle/Chase/Attack/Stunned`, `shouldRepath`, `agentParams`) so tests need no crawler. It matches the course's `challenges/npc-pathfinding.luau` contract. `CrawlerService` is the muscle: one loop per crawler, `PathfindingService:CreatePath`, `Humanoid:MoveTo` along waypoints, `Path.Blocked` plus a stuck timer force a re-path.
 - The crawler is a Humanoid (R15, `RequiresNeck` false, HipHeight 0.5) on a single `HumanoidRootPart` body, tagged `Crawler`, server-owned (`SetNetworkOwner(nil)`). Only an unverified-in-Studio assumption: a leg-less R15 Humanoid stands and walks. The wrench raycast includes `Drone` and `Crawler` tags; `CombatService.targetTag` routes the damage.
 - `RoundService` is untouched: `init.server` passes a `setDroneActive` that switches both enemies. `ScrapStack1/2` in `MapBuilder` are the obstacles. Test hooks: workspace `TestNoCrawler`, root attribute `TestTarget`, `CrawlerService.spawnForTest`.
+## Saving (from `m10`)
+
+- `DataService` wraps ProfileStore (`lm-loleris/profilestore@1.0.3`, server realm, so `[server-dependencies]` and `ServerPackages/`). `ServerPackages/` is git-ignored, `wally.lock` is committed; run `wally install` before `rojo build` (check-milestones and CI do). `m06` to `m09` keep the hand-rolled DataService for the before-and-after lesson.
+- Profiles live in `Config.PROFILE_STORE_NAME` (`BeaconYard_v2`), key `Player_<UserId>`. A new store name, because ProfileStore overwrites a key that holds a non-ProfileStore value. `DataMigration` imports the old `BeaconYard_v1` record once (`legacyImported`); receipts still use `BeaconYard_v1` keys `r_<purchaseId>`.
+- Without DataStore access ProfileStore switches to an in-memory mock and only prints. Tests use `ProfileStore.Mock` for load, lock and save; a second `StartSessionAsync` on a held key in one server errors with "already loaded".
 
 ## Client systems (from `m07`)
 

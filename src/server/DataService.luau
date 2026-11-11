@@ -2,46 +2,77 @@
 
 -- Coins and the speed upgrade are server facts. Leaderstats are a
 -- display copy the client may read and must not be the place that
--- decides a purchase. GetDataStore is inside pcall because Studio
--- throws when API access is off; that session keeps the table in
--- memory and warns once. Saves use UpdateAsync on leave and BindToClose.
+-- decides a purchase.
+--
+-- Up to m09 this file did the saving itself: UpdateAsync, a session lock
+-- in the record, retries, BindToClose. From m10 that work belongs to
+-- ProfileStore, a Wally package (ServerPackages/, from `wally install`).
+-- StartSessionAsync loads a profile and locks it to this server; another
+-- server that asks for the same key waits, then takes the lock over.
+-- ProfileStore saves every few minutes, on EndSession, and on shutdown.
+--
+-- The record moved to a new DataStore, Config.PROFILE_STORE_NAME. The
+-- first session for a player copies the old BeaconYard_v1 record across
+-- once (DataMigration). In a place without DataStore access ProfileStore
+-- switches to an in-memory mock by itself, and this module warns once.
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Remotes = require(script.Parent.Remotes)
+local DataMigration = require(script.Parent.DataMigration)
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
-local Types = require(Shared:WaitForChild("Types"))
 
-type Profile = Types.Profile
+type ProfileData = DataMigration.ProfileData
 
-type StoredProfile = {
-	coins: unknown,
-	speedOwned: unknown,
-	sessionJob: unknown,
-	sessionAt: unknown,
+-- The parts of ProfileStore this game uses. The package is not strict
+-- Luau, so these types describe it for the rest of this file.
+type Connection = {
+	Disconnect: (self: Connection) -> (),
+}
+type Signal = {
+	Connect: (self: Signal, listener: (...unknown) -> ()) -> Connection,
+}
+export type StoreProfile = {
+	Data: ProfileData,
+	IsActive: (self: StoreProfile) -> boolean,
+	Reconcile: (self: StoreProfile) -> (),
+	AddUserId: (self: StoreProfile, userId: number) -> (),
+	Save: (self: StoreProfile) -> (),
+	EndSession: (self: StoreProfile) -> (),
+	OnSessionEnd: Signal,
+	OnAfterSave: Signal,
+}
+export type PlayerStore = {
+	StartSessionAsync: (self: PlayerStore, key: string, params: { Cancel: () -> boolean }?) -> StoreProfile?,
+	GetAsync: (self: PlayerStore, key: string) -> StoreProfile?,
+	RemoveAsync: (self: PlayerStore, key: string) -> boolean,
+	Mock: PlayerStore,
+}
+type ProfileStoreModule = {
+	New: (storeName: string, template: ProfileData) -> PlayerStore,
+	DataStoreState: string,
 }
 
-type SavedRecord = {
-	coins: number,
-	speedOwned: boolean,
-	sessionJob: string,
-	sessionAt: number,
-}
+local packages = ServerScriptService:WaitForChild("ServerPackages")
+local ProfileStore = require(packages:WaitForChild("ProfileStore")) :: ProfileStoreModule
+
+local SAVE_WAIT_SECONDS = 10
 
 local DataService = {}
 
-local profiles: { [Player]: Profile } = {}
+local playerStore = ProfileStore.New(Config.PROFILE_STORE_NAME, DataMigration.template())
+
+local sessions: { [Player]: StoreProfile } = {}
+local memoryOnly: { [Player]: ProfileData } = {}
 local coinStats: { [Player]: IntValue } = {}
 local loading: { [Player]: boolean } = {}
-local savable: { [number]: boolean } = {}
-local store: DataStore? = nil
-local storeResolved = false
+local receiptStore: DataStore? = nil
 local warned = false
-local LOCK_SECONDS = 45
 
 local function warnOnce(message: string)
 	if warned then
@@ -51,163 +82,54 @@ local function warnOnce(message: string)
 	warn(message)
 end
 
-local function blankProfile(): Profile
-	return {
-		coins = 0,
-		speedOwned = false,
-	}
+local function profileKey(userId: number): string
+	return "Player_" .. tostring(userId)
 end
 
-local function getStore(): DataStore?
-	if storeResolved then
-		return store
+-- ProfileStore checks DataStore access in the background when the server
+-- starts. NotReady means it has not finished yet.
+local function hasAccess(): boolean
+	local deadline = os.clock() + 10
+	while ProfileStore.DataStoreState == "NotReady" and os.clock() < deadline do
+		task.wait(0.1)
 	end
-	storeResolved = true
-	local ok, result = pcall(function()
-		return DataStoreService:GetDataStore(Config.DATASTORE_NAME)
-	end)
-	if not ok then
-		store = nil
-		warnOnce("DataStore unavailable (" .. tostring(result) .. "). Profiles stay in server memory for this session.")
-		return nil
-	end
-	store = result :: DataStore
-	return store
+	return ProfileStore.DataStoreState == "Access"
 end
 
-local function sessionOwner(record: StoredProfile): string?
-	if typeof(record.sessionJob) == "string" then
-		return record.sessionJob
+local function dataOf(player: Player): ProfileData?
+	local session = sessions[player]
+	if session ~= nil then
+		return session.Data
 	end
-	return nil
-end
-
-local function sessionAge(record: StoredProfile): number?
-	if typeof(record.sessionAt) == "number" then
-		return record.sessionAt
-	end
-	return nil
-end
-
-local function lockHeld(record: StoredProfile): boolean
-	local owner = sessionOwner(record)
-	local at = sessionAge(record)
-	return owner ~= nil and owner ~= "" and owner ~= game.JobId and at ~= nil and os.time() - at < LOCK_SECONDS
-end
-
--- One UpdateAsync both loads and takes the session lock. A failed call
--- marks the key unsavable so a later leave cannot write zeros over a
--- real save. A lock younger than LOCK_SECONDS and owned by another
--- server is left untouched.
-local function claim(userId: number): (Profile, boolean)
-	local profile = blankProfile()
-	local dataStore = getStore()
-	if not dataStore then
-		return profile, false
-	end
-
-	local owned = false
-	local ok, err = pcall(function()
-		dataStore:UpdateAsync(tostring(userId), function(previous: unknown): SavedRecord?
-			-- A test sets this so the transform throws before any write.
-			-- UpdateAsync then leaves the stored record untouched.
-			if workspace:GetAttribute("TestDataStoreLoadError") == true then
-				error("TestDataStoreLoadError")
-			end
-			local coins = 0
-			local speedOwned = false
-			if typeof(previous) == "table" then
-				local record = previous :: StoredProfile
-				local loadedCoins = record.coins
-				if typeof(loadedCoins) == "number" and loadedCoins >= 0 and loadedCoins == loadedCoins then
-					coins = math.floor(loadedCoins)
-				end
-				if typeof(record.speedOwned) == "boolean" then
-					speedOwned = record.speedOwned
-				end
-				if lockHeld(record) then
-					profile = { coins = coins, speedOwned = speedOwned }
-					owned = false
-					return nil
-				end
-			end
-			profile = { coins = coins, speedOwned = speedOwned }
-			owned = true
-			return {
-				coins = coins,
-				speedOwned = speedOwned,
-				sessionJob = game.JobId,
-				sessionAt = os.time(),
-			}
-		end)
-	end)
-	if not ok then
-		warn(
-			"DataStore load failed for "
-				.. tostring(userId)
-				.. " ("
-				.. tostring(err)
-				.. "). This session will not write that key."
-		)
-		return blankProfile(), false
-	end
-	return profile, owned
+	return memoryOnly[player]
 end
 
 local function pushCoins(player: Player)
-	local profile = profiles[player]
+	local data = dataOf(player)
 	local stat = coinStats[player]
-	if profile and stat then
-		stat.Value = profile.coins
+	if data and stat then
+		stat.Value = data.coins
 	end
 end
 
-local function saveUser(userId: number, profile: Profile, releaseLock: boolean): boolean
-	if savable[userId] ~= true then
-		return false
+-- The BeaconYard_v1 record from m09 and earlier, read once per player.
+-- A failed read leaves legacyImported false and the next session tries
+-- again.
+local function importLegacy(player: Player, data: ProfileData)
+	if data.legacyImported or not hasAccess() then
+		return
 	end
-	local dataStore = getStore()
-	if not dataStore then
-		return false
+	local ok, raw = pcall(function()
+		return DataStoreService:GetDataStore(Config.DATASTORE_NAME):GetAsync(tostring(player.UserId))
+	end)
+	if not ok then
+		warn("DataStore legacy read failed for " .. tostring(player.UserId) .. " (" .. tostring(raw) .. ").")
+		return
 	end
-	local snapshot: Profile = {
-		coins = profile.coins,
-		speedOwned = profile.speedOwned,
-	}
-	for attempt = 1, 4 do
-		local ok, err = pcall(function()
-			dataStore:UpdateAsync(tostring(userId), function(previous: unknown): SavedRecord?
-				if typeof(previous) == "table" and lockHeld(previous :: StoredProfile) then
-					return nil
-				end
-				return {
-					coins = snapshot.coins,
-					speedOwned = snapshot.speedOwned,
-					sessionJob = if releaseLock then "" else game.JobId,
-					sessionAt = if releaseLock then 0 else os.time(),
-				}
-			end)
-		end)
-		if ok then
-			return true
-		end
-		warn(
-			"DataStore save failed for "
-				.. tostring(userId)
-				.. " attempt "
-				.. tostring(attempt)
-				.. " ("
-				.. tostring(err)
-				.. ")."
-		)
-		if attempt < 4 then
-			task.wait(1)
-		end
-	end
-	return false
+	DataMigration.apply(data, raw)
 end
 
-local function ensureLeaderstats(player: Player, profile: Profile)
+local function ensureLeaderstats(player: Player, data: ProfileData)
 	local existing = player:FindFirstChild("leaderstats")
 	if existing then
 		existing:Destroy()
@@ -216,23 +138,23 @@ local function ensureLeaderstats(player: Player, profile: Profile)
 	leaderstats.Name = "leaderstats"
 	local coins = Instance.new("IntValue")
 	coins.Name = "Coins"
-	coins.Value = profile.coins
+	coins.Value = data.coins
 	coins.Parent = leaderstats
 	leaderstats.Parent = player
 	coinStats[player] = coins
 end
 
 function DataService.applySpeed(player: Player)
-	local profile = profiles[player]
+	local data = dataOf(player)
 	local character = player.Character
-	if not profile or not character then
+	if not data or not character then
 		return
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not humanoid then
 		return
 	end
-	humanoid.WalkSpeed = if profile.speedOwned then Config.BOOST_SPEED else Config.WALK_SPEED
+	humanoid.WalkSpeed = if data.speedOwned then Config.BOOST_SPEED else Config.WALK_SPEED
 end
 
 local function bindCharacter(player: Player)
@@ -262,71 +184,87 @@ local function bindCharacter(player: Player)
 end
 
 local function onPlayerAdded(player: Player)
-	if profiles[player] ~= nil or loading[player] == true then
+	if dataOf(player) ~= nil or loading[player] == true then
 		return
 	end
 	loading[player] = true
-	local profile, owned = claim(player.UserId)
-	savable[player.UserId] = owned
-	-- A missing store already warned once inside getStore. This second
-	-- warning is only for a real lock that another server still holds.
-	if not owned and getStore() ~= nil then
-		warn(
-			"DataStore session for " .. tostring(player.UserId) .. " was not claimed. Coins this visit stay in memory."
+	if not hasAccess() then
+		warnOnce(
+			"DataStore unavailable (ProfileStore state "
+				.. ProfileStore.DataStoreState
+				.. "). Profiles stay in server memory for this session."
 		)
 	end
-	if player.Parent == nil then
+
+	-- Waits while another server still holds this key. Cancel stops the
+	-- wait if the player leaves first.
+	local session = playerStore:StartSessionAsync(profileKey(player.UserId), {
+		Cancel = function()
+			return player.Parent ~= Players
+		end,
+	})
+
+	if session == nil then
 		loading[player] = nil
-		if owned then
-			saveUser(player.UserId, profile, true)
+		if player.Parent ~= Players then
+			return
 		end
-		savable[player.UserId] = nil
+		-- No session means no lock, so nothing this visit may be saved.
+		warn(
+			"DataStore session for " .. tostring(player.UserId) .. " was not started. Coins this visit stay in memory."
+		)
+		local fallback = DataMigration.template()
+		memoryOnly[player] = fallback
+		ensureLeaderstats(player, fallback)
+		bindCharacter(player)
 		return
 	end
-	profiles[player] = profile
+
+	session:AddUserId(player.UserId)
+	session:Reconcile()
+	session.OnSessionEnd:Connect(function()
+		sessions[player] = nil
+		coinStats[player] = nil
+		-- Another server took the lock, or the server is closing.
+		if player.Parent == Players then
+			player:Kick("Your profile was opened on another server. Rejoin to keep playing.")
+		end
+	end)
+
+	if player.Parent ~= Players then
+		loading[player] = nil
+		session:EndSession()
+		return
+	end
+
+	importLegacy(player, session.Data)
+	sessions[player] = session
 	loading[player] = nil
-	ensureLeaderstats(player, profile)
+	ensureLeaderstats(player, session.Data)
 	bindCharacter(player)
 end
 
-local function waitProfile(player: Player): Profile?
+local function waitProfile(player: Player): ProfileData?
 	while loading[player] == true do
 		if player.Parent == nil then
 			return nil
 		end
 		task.wait()
 	end
-	return profiles[player]
+	return dataOf(player)
 end
 
 local function onPlayerRemoving(player: Player)
-	local profile = profiles[player]
-	if not profile then
-		return
-	end
-	saveUser(player.UserId, profile, true)
-	savable[player.UserId] = nil
-	profiles[player] = nil
+	local session = sessions[player]
+	sessions[player] = nil
+	memoryOnly[player] = nil
 	coinStats[player] = nil
+	if session ~= nil then
+		session:EndSession()
+	end
 end
 
 function DataService.start()
-	getStore()
-	game:BindToClose(function()
-		local pending: { { userId: number, profile: Profile } } = {}
-		for player, profile in profiles do
-			table.insert(pending, {
-				userId = player.UserId,
-				profile = {
-					coins = profile.coins,
-					speedOwned = profile.speedOwned,
-				},
-			})
-		end
-		for _, entry in pending do
-			saveUser(entry.userId, entry.profile, true)
-		end
-	end)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	for _, player in Players:GetPlayers() do
@@ -334,56 +272,99 @@ function DataService.start()
 	end
 end
 
-function DataService.get(player: Player): Profile
-	local profile = waitProfile(player)
-	if not profile then
+function DataService.get(player: Player): ProfileData
+	local data = waitProfile(player)
+	if not data then
 		error("No profile for " .. player.Name, 2)
 	end
-	return profile
+	return data
 end
 
 function DataService.addCoins(player: Player, amount: number): number
-	local profile = waitProfile(player)
-	if not profile then
+	local data = waitProfile(player)
+	if not data then
 		return 0
 	end
-	profile.coins += amount
+	data.coins += amount
 	pushCoins(player)
-	return profile.coins
+	return data.coins
 end
 
 function DataService.trySpend(player: Player, amount: number): boolean
-	local profile = waitProfile(player)
-	if not profile or amount <= 0 or profile.coins < amount then
+	local data = waitProfile(player)
+	if not data or amount <= 0 or data.coins < amount then
 		return false
 	end
-	profile.coins -= amount
+	data.coins -= amount
 	pushCoins(player)
 	return true
 end
 
-function DataService.save(player: Player): boolean
-	local profile = profiles[player]
-	if not profile then
-		return false
-	end
-	return saveUser(player.UserId, profile, false)
-end
-
-function DataService.claimUser(userId: number): (Profile, boolean)
-	return claim(userId)
-end
-
-function DataService.store(): DataStore?
-	return getStore()
-end
-
 function DataService.setSpeedOwned(player: Player, owned: boolean)
-	local profile = waitProfile(player)
-	if not profile then
+	local data = waitProfile(player)
+	if not data then
 		return
 	end
-	profile.speedOwned = owned
+	data.speedOwned = owned
+end
+
+-- Saves now and waits for ProfileStore to confirm the write. Returns
+-- false without a session, without DataStore access, or on a timeout.
+function DataService.save(player: Player): boolean
+	local session = sessions[player]
+	if session == nil or not session:IsActive() or not hasAccess() then
+		return false
+	end
+	local saved = false
+	local connection = session.OnAfterSave:Connect(function()
+		saved = true
+	end)
+	session:Save()
+	local deadline = os.clock() + SAVE_WAIT_SECONDS
+	while not saved and os.clock() < deadline do
+		task.wait(0.1)
+	end
+	connection:Disconnect()
+	return saved
+end
+
+-- The stored copy of a player's profile, read without a session. Nil
+-- when there is no DataStore access or no record.
+function DataService.readSaved(userId: number): ProfileData?
+	if not hasAccess() then
+		return nil
+	end
+	local ok, profile = pcall(function()
+		return playerStore:GetAsync(profileKey(userId))
+	end)
+	if not ok or profile == nil then
+		return nil
+	end
+	return profile.Data
+end
+
+-- Developer product receipts still live in their own keys in
+-- Config.DATASTORE_NAME. Nil without DataStore access.
+function DataService.store(): DataStore?
+	if receiptStore ~= nil then
+		return receiptStore
+	end
+	if not hasAccess() then
+		return nil
+	end
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(Config.DATASTORE_NAME)
+	end)
+	if ok then
+		receiptStore = result
+	end
+	return receiptStore
+end
+
+-- The ProfileStore object, for the tests. Its Mock field is a copy of the
+-- same store that never touches a real DataStore.
+function DataService.profileStore(): PlayerStore
+	return playerStore
 end
 
 return DataService

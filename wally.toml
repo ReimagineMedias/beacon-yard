@@ -1,5 +1,5 @@
 [package]
-name = "reimaginemedias/beacon-yard"
+name = "beacon-yard/beacon-yard"
 version = "0.1.0"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
@@ -10,3 +10,8 @@ realm = "shared"
 [dependencies]
 React = "jsdotlua/react@17.2.1"
 ReactRoblox = "jsdotlua/react-roblox@17.2.1"
+
+# ProfileStore is a server-realm package, so it goes here and installs to
+# ServerPackages/. Rojo maps that folder into ServerScriptService.
+[server-dependencies]
+ProfileStore = "lm-loleris/profilestore@1.0.3"

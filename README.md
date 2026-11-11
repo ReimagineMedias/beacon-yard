@@ -28,6 +28,10 @@ rojo serve
 
 Place files are git-ignored. Rebuild the place file when you change `default.project.json`, then reopen it.
 
+From `m09` the game uses a Wally package: [React-lua](https://github.com/jsdotlua/react-lua) (`jsdotlua/react` and `jsdotlua/react-roblox`, version 17.2.1) draws the shop. `wally.toml` names it and `wally.lock` pins the exact versions. `wally install` downloads shared packages into `Packages/` (mapped into `ReplicatedStorage`). Run `wally install` again after you check out a different tag or change `wally.toml`. Without the folder, `rojo build` stops with an error about `Packages`.
+
+`Packages/` is git-ignored, and `wally.lock` is committed. That is the usual layout for Rojo and Wally projects: the lockfile makes every install the same, and the downloaded code stays out of your history. Sleitnick's Knit and RbxUtil and jsdotlua's react-lua ignore their package folders the same way.
+
 ## Milestones
 
 | Tag | Adds |
@@ -41,8 +45,9 @@ Place files are git-ignored. Rebuild the place file when you change `default.pro
 | `m06-drone-wrench` | The drone, the wrench, raycasts, tags, saving, the shop, sound and the rest of the core loop |
 | `m07-feel` | Shop polish, a sound and particle pass, one input map for keyboard, gamepad and touch, a swing with an Impact marker, and accessibility options |
 | `m08-crawler` | A ground NPC that walks around the scrap stacks with PathfindingService, a state machine and re-pathing |
+| `m09-react-shop` | The shop screen rebuilt as React components, through the React-lua packages from Wally |
 
-Later milestones (`m09` to `m14`) build on `m08`. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
+Later milestones (`m10` to `m14`) build on `m09`. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
 
 To read or run a milestone, check out its tag. A worktree keeps your own branch untouched:
 

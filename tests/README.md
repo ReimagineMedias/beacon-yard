@@ -64,6 +64,10 @@ The suite sets these on `workspace` for the length of one run. The game never se
 | `Asset type does not match` | When a character spawns, Studio requests one of its own sounds with the wrong asset type. The game does not ask for it. |
 
 ## Crawler checks (from `m08`)
+## Shop checks (from `m09`)
+
+- `shop_labels`: every sentence on a shop button, from the pure `ShopLabels` functions.
+- `shop_react` (client): the React packages are in `ReplicatedStorage.Packages`, and the panel holds every button under the name the old shop used.
 
 - `crawler_brain`: every rule of the state table and the re-path throttle, with no crawler.
 - `crawler_path`: builds a wall in the empty north-west corner, spawns a crawler on one side and pins its target on the other. The straight line is blocked, so the crawler must enter Chase and walk around the end of the wall. Fails if it has not come within 5 studs in 25 seconds.

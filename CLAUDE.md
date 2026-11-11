@@ -17,6 +17,12 @@ The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio b
 - Uploaded meshes and textures are not in the repo. `node scripts/gen-assets.mjs` fills `assets/templates/*.rbxmx` (`{{KEY}}` placeholders) into `assets/roblox/` (mapped to `ReplicatedStorage.Assets`) and writes MaterialVariants into `assets/materials/` (mapped to `MaterialService`). Both outputs are git-ignored. A model is written only when all its mesh ids are set.
 
 ## The crawler (from `m08`)
+## The React shop (from `m09`)
+
+- Packages: `jsdotlua/react@17.2.1` and `jsdotlua/react-roblox@17.2.1` (community React-lua, latest on Wally 2026-11-23; Roblox also publishes `roblox/react@17.3.13`, not used). Shared realm, so `Packages/` is mapped to `ReplicatedStorage.Packages`. `ReactRoblox.act` does not exist in 17.2.1, so tests poll.
+- `ShopGui.start` makes the ScreenGui (with `UiScale`) and mounts `ShopApp` through `createPortal` into it from a detached Folder root, because a React root clears its container's children on first render. React names each Instance after its nearest keyed ancestor, so every child is in a keyed table (`Panel`, `Speed`, `SpeedPass`...); an unkeyed child inherits the parent's name.
+- Button text is pure (`src/shared/ShopLabels.luau`) and tested without UI. `Accessibility.onChanged` now returns a disconnect for effects.
+- The pop-in tween and the B-to-close binding live in effects keyed on `open`; the out-tween from m07 was dropped.
 
 - `CrawlerBrain` is pure (state table `Idle/Chase/Attack/Stunned`, `shouldRepath`, `agentParams`) so tests need no crawler. It matches the course's `challenges/npc-pathfinding.luau` contract. `CrawlerService` is the muscle: one loop per crawler, `PathfindingService:CreatePath`, `Humanoid:MoveTo` along waypoints, `Path.Blocked` plus a stuck timer force a re-path.
 - The crawler is a Humanoid (R15, `RequiresNeck` false, HipHeight 0.5) on a single `HumanoidRootPart` body, tagged `Crawler`, server-owned (`SetNetworkOwner(nil)`). Only an unverified-in-Studio assumption: a leg-less R15 Humanoid stands and walks. The wrench raycast includes `Drone` and `Crawler` tags; `CombatService.targetTag` routes the damage.

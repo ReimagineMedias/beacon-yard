@@ -108,6 +108,34 @@ local function run()
 		end
 	end
 
+	-- The shop is a React tree. React names each Instance after its key,
+	-- so the panel and every button must be there under their old names.
+	local shop = playerGui:FindFirstChild("BeaconShop")
+	local shopPanel = shop and shop:FindFirstChild("Panel")
+	local missing: { string } = {}
+	for _, childName in { "Title", "Wallet", "Speed", "Shield", "CoinPack", "Close" } do
+		if shopPanel == nil or shopPanel:FindFirstChild(childName) == nil then
+			table.insert(missing, childName)
+		end
+	end
+	local packages = ReplicatedStorage:FindFirstChild("Packages")
+	local hasReact = packages ~= nil
+		and packages:FindFirstChild("React") ~= nil
+		and packages:FindFirstChild("ReactRoblox") ~= nil
+	if hasReact and shopPanel ~= nil and shopPanel:IsA("Frame") and #missing == 0 then
+		pass("shop_react")
+	else
+		fail(
+			"shop_react",
+			string.format(
+				"packages=%s panel=%s missing=%s",
+				tostring(hasReact),
+				tostring(shopPanel),
+				table.concat(missing, ",")
+			)
+		)
+	end
+
 	checkAction("swing_action", "WrenchSwing", Enum.KeyCode.F, Enum.KeyCode.ButtonR2)
 	checkAction("zoom_action", "CameraFieldOfView", Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
 	checkAction("settings_action", "OpenSettings", Enum.KeyCode.P, Enum.KeyCode.DPadUp)

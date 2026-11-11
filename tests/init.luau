@@ -560,6 +560,23 @@ local function run()
 	workspace:SetAttribute("TestCoinRespawnSeconds", nil)
 	workspace:SetAttribute("TestNoCrawler", nil)
 
+	-- The shop's words are plain functions, so every sentence is checked
+	-- here with no UI at all.
+	local ShopLabels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopLabels")) :: {
+		item: (name: string, price: number, coins: number, detail: string) -> string,
+		wallet: (coins: number) -> string,
+		pack: (ready: boolean, packCoins: number) -> string,
+	}
+	expect(
+		"shop_labels",
+		ShopLabels.item("Speed", 25, 10, "faster for good") == "Speed\n25 coins, need 15 more"
+			and ShopLabels.item("Speed", 25, 25, "faster for good") == "Speed\n25 coins, faster for good"
+			and ShopLabels.wallet(7) == "You have 7 coins"
+			and string.find(ShopLabels.pack(false, 50), "COIN_PACK_PRODUCT_ID", 1, true) ~= nil
+			and ShopLabels.pack(true, 50) == "Coin Pack\n50 coins",
+		"a ShopLabels sentence changed"
+	)
+
 	-- The crawler's decisions, with no crawler needed.
 	local function brain(state: string, stunned: boolean, distance: number?, failed: boolean): string
 		return CrawlerBrain.nextState(state, { stunned = stunned, targetDistance = distance, pathFailed = failed })

@@ -41,7 +41,20 @@ local Config = {
 	CRAWLER_REACH = 3,
 	CRAWLER_STUCK_SECONDS = 2,
 	CRAWLER_TICK_SECONDS = 0.1,
-	-- ProfileStore keeps player profiles here from m10. The m07 records
+	-- Two places (m11): the lobby queue, the match and the leaderboard.
+	MATCH_SIZE = 2,
+	MATCH_WAIT_SECONDS = 20,
+	MATCH_TICK_SECONDS = 5,
+	MATCH_TOPIC = "BeaconMatch",
+	MATCH_JOIN_WAIT_SECONDS = 30,
+	MATCH_RETURN_SECONDS = 6,
+	QUEUE_NAME = "BeaconMatchQueue",
+	QUEUE_HIDE_SECONDS = 10,
+	QUEUE_ITEM_SECONDS = 120,
+	LEADERBOARD_STORE_NAME = "BeaconYard_BestMatch",
+	LEADERBOARD_SIZE = 10,
+	LEADERBOARD_REFRESH_SECONDS = 60,
+	-- ProfileStore keeps player profiles here from m13. The m12 records
 	-- and the developer product receipts stay in DATASTORE_NAME.
 	PROFILE_STORE_NAME = "BeaconYard_v2",
 	DATASTORE_NAME = "BeaconYard_v1",

@@ -12,11 +12,17 @@
 -- too, to build the mesh models and material variants.
 
 local Ids = {
-	-- Your experience (universe) id and its start place id, from the
-	-- Creator Hub page for the place. Nothing in the game reads them yet.
-	-- They live here so every account number sits in one file.
+	-- Your experience (universe) id. Nothing in the game reads it yet. It
+	-- lives here so every account number sits in one file.
 	UNIVERSE_ID = 0,
+
+	-- The two places of the experience (from m11). PLACE_ID is the start
+	-- place and becomes the Lobby; YARD_PLACE_ID is the second place, where
+	-- a match runs. Both run the same code and PlaceRole picks the half
+	-- from game.PlaceId. With either at 0 the game is one place, with no
+	-- queue and no teleports, and the queue prompt says so.
 	PLACE_ID = 0,
+	YARD_PLACE_ID = 0,
 
 	-- The Coin Pack developer product (Creator Hub > Monetization >
 	-- Developer Products). It grants Config.COIN_PACK_COINS. At 0 the shop

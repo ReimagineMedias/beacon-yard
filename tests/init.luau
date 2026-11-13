@@ -39,13 +39,35 @@ local Ids = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ids")
 -- The server creates these in Remotes.init before any client asks.
 local EXPECTED_REMOTES = { "RoundState", "Feedback", "ShopOpen", "ShopBuy", "Swing", "SetSetting" }
 
+type ProfileData = {
+	coins: number,
+	speedOwned: boolean,
+	legacyImported: boolean,
+}
+type MockProfile = {
+	Data: ProfileData,
+	IsActive: (self: MockProfile) -> boolean,
+	EndSession: (self: MockProfile) -> (),
+	OnAfterSave: { Connect: (self: unknown, listener: () -> ()) -> RBXScriptConnection },
+}
+type MockStore = {
+	StartSessionAsync: (self: MockStore, key: string) -> MockProfile?,
+	GetAsync: (self: MockStore, key: string) -> MockProfile?,
+	RemoveAsync: (self: MockStore, key: string) -> boolean,
+}
 type DataApi = {
 	addCoins: (player: Player, amount: number) -> number,
-	get: (player: Player) -> { coins: number, speedOwned: boolean },
+	get: (player: Player) -> ProfileData,
 	save: (player: Player) -> boolean,
-	claimUser: (userId: number) -> ({ coins: number, speedOwned: boolean }, boolean),
+	readSaved: (userId: number) -> ProfileData?,
+	store: () -> DataStore?,
+	profileStore: () -> { Mock: MockStore },
 	setSpeedOwned: (player: Player, owned: boolean) -> (),
 	applySpeed: (player: Player) -> (),
+}
+type MigrationApi = {
+	template: () -> ProfileData,
+	apply: (data: ProfileData, raw: unknown) -> boolean,
 }
 type MonetizationApi = {
 	process: (raw: unknown) -> Enum.ProductPurchaseDecision,
@@ -82,6 +104,7 @@ local function serverModule(name: string): ModuleScript
 end
 
 local DataService = require(serverModule("DataService")) :: DataApi
+local DataMigration = require(serverModule("DataMigration")) :: MigrationApi
 local MonetizationService = require(serverModule("MonetizationService")) :: MonetizationApi
 local ShopService = require(serverModule("ShopService")) :: ShopApi
 local RoundService = require(serverModule("RoundService")) :: RoundApi
@@ -200,7 +223,6 @@ local function warningAllowed(message: string): boolean
 	local allowed = {
 		"[Ids]",
 		"DataStore unavailable",
-		"DataStore load failed",
 		"DataStore session",
 		"Asset type does not match",
 	}
@@ -692,53 +714,123 @@ local function run()
 	end
 	place(player, CFrame.new(-40, 8, -40))
 
-	local DataStoreService = game:GetService("DataStoreService")
 	local HttpService = game:GetService("HttpService")
-	local storeOk, storeOrErr = pcall(function()
-		return DataStoreService:GetDataStore(Config.DATASTORE_NAME)
-	end)
-	local dataStore: DataStore? = if storeOk then storeOrErr :: DataStore else nil
+
+	-- The m09 record shape becomes a ProfileStore profile. DataMigration is
+	-- pure, so this runs in any place.
+	local fresh = DataMigration.template()
+	local imported = DataMigration.apply(fresh, { coins = 120.7, speedOwned = true, sessionJob = "old", sessionAt = 1 })
+	local again = DataMigration.apply(fresh, { coins = 999, speedOwned = false })
+	local earned = DataMigration.template()
+	earned.coins = 15
+	DataMigration.apply(earned, { coins = 30, speedOwned = false })
+	local junk = DataMigration.template()
+	local junkImported = DataMigration.apply(junk, { coins = -5, speedOwned = "yes" })
+	local none = DataMigration.template()
+	local noneImported = DataMigration.apply(none, nil)
+	expect(
+		"legacy_migrate",
+		imported
+			and fresh.coins == 120
+			and fresh.speedOwned
+			and fresh.legacyImported
+			and not again
+			and earned.coins == 45
+			and junkImported
+			and junk.coins == 0
+			and not junk.speedOwned
+			and not noneImported
+			and none.legacyImported,
+		string.format(
+			"fresh=%s earned=%d junk=%s none=%s again=%s",
+			HttpService:JSONEncode(fresh),
+			earned.coins,
+			HttpService:JSONEncode(junk),
+			HttpService:JSONEncode(none),
+			tostring(again)
+		)
+	)
+
+	-- ProfileStore's Mock is the same store kept in server memory, so
+	-- load, lock and save are testable without DataStore access.
+	local mock = DataService.profileStore().Mock
+	local mockKey = "Test_" .. string.gsub(HttpService:GenerateGUID(false), "-", "")
+	local session = mock:StartSessionAsync(mockKey)
+	if session == nil then
+		fail("profile_load", "Mock:StartSessionAsync returned nil")
+		skip("profile_session_lock", "no mock session")
+		skip("profile_save", "no mock session")
+	else
+		local data = session.Data
+		expect(
+			"profile_load",
+			data.coins == 0 and data.speedOwned == false and data.legacyImported == false,
+			"template was " .. HttpService:JSONEncode(data)
+		)
+
+		-- A second session for a key this server already holds is refused.
+		-- Across servers the same lock makes the second server wait.
+		local secondOk, secondErr = pcall(function()
+			return mock:StartSessionAsync(mockKey)
+		end)
+		expect(
+			"profile_session_lock",
+			not secondOk and string.find(tostring(secondErr), "already loaded", 1, true) ~= nil,
+			"second session: " .. tostring(secondErr)
+		)
+
+		data.coins = 42
+		data.speedOwned = true
+		local savedLast = false
+		local afterSave = session.OnAfterSave:Connect(function()
+			savedLast = true
+		end)
+		session:EndSession()
+		waitFor(5, function()
+			return savedLast
+		end)
+		afterSave:Disconnect()
+		local reread = mock:GetAsync(mockKey)
+		expect(
+			"profile_save",
+			savedLast
+				and not session:IsActive()
+				and reread ~= nil
+				and reread.Data.coins == 42
+				and reread.Data.speedOwned == true,
+			string.format(
+				"saved=%s active=%s reread=%s",
+				tostring(savedLast),
+				tostring(session:IsActive()),
+				if reread then HttpService:JSONEncode(reread.Data) else "nil"
+			)
+		)
+		mock:RemoveAsync(mockKey)
+	end
+
+	local dataStore = DataService.store()
 	if dataStore == nil then
 		-- DataStores only open in a published place with Studio access to
 		-- API services turned on. That is the place, not the code.
-		local reason = "DataStores are unavailable in this place (" .. tostring(storeOrErr) .. ")"
+		local reason = "DataStores are unavailable in this place"
 		skip("datastore_roundtrip", reason)
-		skip("datastore_load_error", reason)
 		skip("receipt_idempotent", reason)
 	else
 		local saved = DataService.save(player)
 		local profile = DataService.get(player)
-		local readOk, raw = pcall(function()
-			return dataStore:GetAsync(tostring(player.UserId))
-		end)
-		local record = if readOk and typeof(raw) == "table" then raw :: { [string]: unknown } else nil
+		local stored = DataService.readSaved(player.UserId)
 		expect(
 			"datastore_roundtrip",
 			saved
-				and record ~= nil
-				and record.coins == profile.coins
-				and record.speedOwned == profile.speedOwned
-				and typeof(record.sessionJob) == "string"
-				and typeof(record.sessionAt) == "number",
+				and stored ~= nil
+				and stored.coins == profile.coins
+				and stored.speedOwned == profile.speedOwned
+				and stored.legacyImported == true,
 			string.format(
-				"saved=%s raw=%s",
+				"saved=%s stored=%s",
 				tostring(saved),
-				if record then HttpService:JSONEncode(record) else tostring(raw)
+				if stored then HttpService:JSONEncode(stored) else "nil"
 			)
-		)
-
-		local beforeJson = if record then HttpService:JSONEncode(record) else "nil"
-		workspace:SetAttribute("TestDataStoreLoadError", true)
-		local _, owned = DataService.claimUser(player.UserId)
-		workspace:SetAttribute("TestDataStoreLoadError", nil)
-		local afterOk, afterRaw = pcall(function()
-			return dataStore:GetAsync(tostring(player.UserId))
-		end)
-		local afterJson = if afterOk and afterRaw ~= nil then HttpService:JSONEncode(afterRaw) else "nil"
-		expect(
-			"datastore_load_error",
-			owned == false and beforeJson == afterJson and beforeJson ~= "nil",
-			string.format("owned=%s before=%s after=%s", tostring(owned), beforeJson, afterJson)
 		)
 
 		if Ids.COIN_PACK_PRODUCT_ID <= 0 then

@@ -2,7 +2,7 @@
 
 Each challenge is a small change to the game, a test that fails until you make it, and a written solution in `solutions/`. Try the change before you read the solution. Challenges are not part of the default suite: `RunGameTests` never runs them.
 
-Every challenge starts from a milestone tag. Check that tag out (or any later one) before you begin. The module's header and its `milestone` field name the tag too.
+Every challenge starts from a milestone tag. Check that tag out (or any later one) before you begin. One exception: `m10-memory` replaces the hand-rolled DataService with ProfileStore, so `datastores` and `ui`, which call its `claimUser`, need `m06-drone-wrench` or any tag up to `m09-react-shop`. The module's header and its `milestone` field name the tag too.
 
 | Challenge | Starts from | What you change |
 |---|---|---|
@@ -46,6 +46,8 @@ Every challenge starts from a milestone tag. Check that tag out (or any later on
 | `crawler-backoff` | `m08-crawler` | Exponential backoff after failed paths, in `crawler_backoff_work.luau` |
 | `react-pluralize` | `m09-react-shop` | "1 coin" instead of "1 coins", in the pure label functions |
 | `react-title` | `m09-react-shop` | A component whose text follows its props, in `work/react_title.luau` |
+| `profilestore` | `m10-memory` | A new saved field that `Reconcile` adds to old profiles |
+| `migration` | `m10-memory` | Legacy coins that were saved as text |
 | `capstone_daily`, `capstone_drone`, `capstone_leaderboard`, `capstone_mobile`, `capstone_pass`, `capstone_receipt` | `m06-drone-wrench` | Capstone projects. You edit the matching file in `work/` |
 | `blender-basics`, `blender-to-roblox`, `textures-and-ai`, `ci` | `m06-drone-wrench` | Checklists with no Luau test, only a solution |
 

@@ -48,7 +48,6 @@ The suite sets these on `workspace` for the length of one run. The game never se
 | `TestRoundSeconds` | Length of the Active phase. The real value is `Config.ROUND_SECONDS` (40). |
 | `TestCooldownSeconds` | Length of the Cooldown phase. The real value is `Config.COOLDOWN_SECONDS` (8). |
 | `TestCoinRespawnSeconds` | Delay before the next coin spawns. The real value is `Config.COIN_RESPAWN_SECONDS` (4). |
-| `TestDataStoreLoadError` | Makes the next profile load throw inside `UpdateAsync`, so `datastore_load_error` can check that a failed load writes nothing. |
 | `TestNoCrawler` | While true, starting a round does not spawn the scrap crawler. |
 
 ## Output must stay clean
@@ -58,16 +57,11 @@ The suite sets these on `workspace` for the length of one run. The game never se
 | Needle | Why it is allowed |
 |---|---|
 | `[Ids]` | A feature whose id in `Ids.luau` is 0 switched itself off. That is the expected state of a fresh clone. |
-| `DataStore unavailable` | `DataService` warns once when `GetDataStore` throws, which happens in an unpublished place or when Studio API access is off. The session keeps profiles in memory and does not write. |
-| `DataStore load failed` | `claim` warns when `UpdateAsync` throws, including when `TestDataStoreLoadError` is true. The transform errors before it returns a record, so the stored value is left as it was. |
-| `DataStore session` | Another server still holds the session lock. This server does not take the key and does not write zeros over it. |
+| `DataStore unavailable` | `DataService` warns once when ProfileStore has no DataStore access, which happens in an unpublished place or when Studio API access is off. ProfileStore then keeps profiles in an in-memory mock and does not write. |
+| `DataStore session` | `StartSessionAsync` returned nil (it gave up waiting for another server's lock). This server keeps the player's coins in memory and does not write the key. |
 | `Asset type does not match` | When a character spawns, Studio requests one of its own sounds with the wrong asset type. The game does not ask for it. |
 
 ## Crawler checks (from `m08`)
-## Shop checks (from `m09`)
-
-- `shop_labels`: every sentence on a shop button, from the pure `ShopLabels` functions.
-- `shop_react` (client): the React packages are in `ReplicatedStorage.Packages`, and the panel holds every button under the name the old shop used.
 
 - `crawler_brain`: every rule of the state table and the re-path throttle, with no crawler.
 - `crawler_path`: builds a wall in the empty north-west corner, spawns a crawler on one side and pins its target on the other. The straight line is blocked, so the crawler must enter Chase and walk around the end of the wall. Fails if it has not come within 5 studs in 25 seconds.
@@ -75,6 +69,18 @@ The suite sets these on `workspace` for the length of one run. The game never se
 
 The round runs with `workspace.TestNoCrawler` set, so a crawler cannot bite the player and spoil the exact health numbers in the drone checks. A test crawler pins its target with a `TestTarget` Vector3 attribute on its root part. The game never sets either.
 
+## Shop checks (from `m12`)
+
+- `shop_labels`: every sentence on a shop button, from the pure `ShopLabels` functions.
+- `shop_react` (client): the React packages are in `ReplicatedStorage.Packages`, and the panel holds every button under the name the old shop used.
+
+## Saving checks (from `m13`)
+
+These run after the Output watch.
+
+- `legacy_migrate` feeds `DataMigration.apply` old `BeaconYard_v1` records: a normal one, a second import (ignored), one on top of coins already earned (they add up), a broken one (coins become 0) and none at all.
+- `profile_load`, `profile_session_lock` and `profile_save` use ProfileStore's `Mock`, the same store kept in server memory, so they run in any place. They check the template, that a second session for a held key is refused, and that `EndSession` saves what was changed.
+
 ## Checks that can skip
 
-`datastore_roundtrip`, `datastore_load_error` and `receipt_idempotent` run after the Output watch. They need a published place with Studio access to API services, and they print `TEST SKIP` when `GetDataStore` throws. `receipt_idempotent` also needs `COIN_PACK_PRODUCT_ID` in your `Ids.local.luau`. It calls `MonetizationService.process` directly with a made-up purchase id, so no Robux are spent.
+`datastore_roundtrip` and `receipt_idempotent` need a published place with Studio access to API services, and they print `TEST SKIP` when ProfileStore has no DataStore access. `datastore_roundtrip` saves the live profile, reads it back with `ProfileStore:GetAsync`, and checks that the legacy import ran. `receipt_idempotent` also needs `COIN_PACK_PRODUCT_ID` in your `Ids.local.luau`. It calls `MonetizationService.process` directly with a made-up purchase id, so no Robux are spent.

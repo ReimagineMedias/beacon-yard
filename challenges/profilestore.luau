@@ -1,0 +1,84 @@
+--!strict
+
+-- Starts from m10-memory.
+-- Level 3 for the ProfileStore chapter: a new saved field, dronesDowned.
+-- Run it from a bindable in the server script's require cache (see the
+-- challenges README), because it reads the live DataService.
+-- The template must hold dronesDowned = 0, and Reconcile() must add it to
+-- a profile saved before the field existed. Uses ProfileStore's Mock, so
+-- no DataStore access is needed. Not part of the default suite.
+
+local HttpService = game:GetService("HttpService")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local NAME = "profilestore_new_field"
+
+type Data = { [string]: unknown }
+type MockProfile = {
+	Data: Data,
+	Reconcile: (self: MockProfile) -> (),
+	EndSession: (self: MockProfile) -> (),
+}
+type MockStore = {
+	StartSessionAsync: (self: MockStore, key: string) -> MockProfile?,
+	RemoveAsync: (self: MockStore, key: string) -> boolean,
+}
+
+local function pass(name: string)
+	print("TEST PASS " .. name)
+end
+
+local function fail(name: string, reason: string)
+	print("TEST FAIL " .. name .. ": " .. reason)
+end
+
+local function serverModule(name: string): ModuleScript?
+	local server = ServerScriptService:FindFirstChild("Server")
+	local child = server and server:FindFirstChild(name)
+	if child ~= nil and child:IsA("ModuleScript") then
+		return child
+	end
+	return nil
+end
+
+local function run(_ctx: unknown)
+	local migrationModule = serverModule("DataMigration")
+	local dataModule = serverModule("DataService")
+	if migrationModule == nil or dataModule == nil then
+		fail(NAME, "DataMigration or DataService is missing")
+		return
+	end
+	local DataMigration = require(migrationModule) :: { template: () -> Data }
+	local DataService = require(dataModule) :: { profileStore: () -> { Mock: MockStore } }
+
+	local template = DataMigration.template()
+	if template.dronesDowned ~= 0 then
+		fail(NAME, "DataMigration.template() has no dronesDowned = 0")
+		return
+	end
+
+	local mock = DataService.profileStore().Mock
+	local key = "Challenge_" .. string.gsub(HttpService:GenerateGUID(false), "-", "")
+	local profile = mock:StartSessionAsync(key)
+	if profile == nil then
+		fail(NAME, "Mock:StartSessionAsync returned nil")
+		return
+	end
+	-- Pretend this profile was saved by m10, before the field existed.
+	profile.Data.dronesDowned = nil
+	profile:Reconcile()
+	local filled = profile.Data.dronesDowned
+	profile:EndSession()
+	mock:RemoveAsync(key)
+	if filled == 0 then
+		pass(NAME)
+	else
+		fail(NAME, "after Reconcile dronesDowned is " .. tostring(filled))
+	end
+end
+
+return {
+	name = "profilestore",
+	milestone = "m10-memory",
+	run = run,
+}

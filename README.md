@@ -31,7 +31,7 @@ Place files are git-ignored. Rebuild the place file when you change `default.pro
 
 ## Packages
 
-From `m12` the game uses Wally packages. [React-lua](https://github.com/jsdotlua/react-lua) (`jsdotlua/react` and `jsdotlua/react-roblox`, version 17.2.1) draws the shop. From `m13`, [ProfileStore](https://github.com/MadStudioRoblox/ProfileStore) (`lm-loleris/profilestore`) does the saving. `wally.toml` names them and `wally.lock` pins the exact versions. `wally install` downloads server packages into `ServerPackages/` (mapped into `ServerScriptService`) and shared packages into `Packages/` (mapped into `ReplicatedStorage`). Run `wally install` again after you check out a different tag or change `wally.toml`. Without the folders, `rojo build` stops with an error about `Packages` or `ServerPackages`.
+From `m09` the game uses Wally packages. [React-lua](https://github.com/jsdotlua/react-lua) (`jsdotlua/react` and `jsdotlua/react-roblox`, version 17.2.1) draws the shop. From `m10`, [ProfileStore](https://github.com/MadStudioRoblox/ProfileStore) (`lm-loleris/profilestore`) does the saving. `wally.toml` names them and `wally.lock` pins the exact versions. `wally install` downloads server packages into `ServerPackages/` (mapped into `ServerScriptService`) and shared packages into `Packages/` (mapped into `ReplicatedStorage`). Run `wally install` again after you check out a different tag or change `wally.toml`. Without the folders, `rojo build` stops with an error about `Packages` or `ServerPackages`.
 
 `ServerPackages/` and `Packages/` are git-ignored, and `wally.lock` is committed. That is the usual layout for Rojo and Wally projects: the lockfile makes every install the same, and the downloaded code stays out of your history. Sleitnick's Knit and RbxUtil and jsdotlua's react-lua ignore their package folders the same way.
 
@@ -49,9 +49,10 @@ From `m12` the game uses Wally packages. [React-lua](https://github.com/jsdotlua
 | `m07-feel` | Shop polish, a sound and particle pass, one input map for keyboard, gamepad and touch, a swing with an Impact marker, and accessibility options |
 | `m08-crawler` | A ground NPC that walks around the scrap stacks with PathfindingService, a state machine and re-pathing |
 | `m09-react-shop` | The shop screen rebuilt as React components, through the React-lua packages from Wally |
-| `m13-memory` | ProfileStore through Wally replaces the hand-rolled DataService, with session locks and a one-time import of the old records |
+| `m10-memory` | ProfileStore through Wally replaces the hand-rolled DataService, with session locks and a one-time import of the old records |
+| `m11-two-places` | A lobby and the yard as two places of one experience: a MemoryStore queue, MessagingService, reserved-server teleports and a leaderboard |
 
-Later milestones (`m08` to `m14`) build on `m13`. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
+Later milestones (`m12` to `m14`) build on `m11`. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
 
 To read or run a milestone, check out its tag. A worktree keeps your own branch untouched:
 

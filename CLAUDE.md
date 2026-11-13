@@ -17,6 +17,11 @@ The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio b
 - Uploaded meshes and textures are not in the repo. `node scripts/gen-assets.mjs` fills `assets/templates/*.rbxmx` (`{{KEY}}` placeholders) into `assets/roblox/` (mapped to `ReplicatedStorage.Assets`) and writes MaterialVariants into `assets/materials/` (mapped to `MaterialService`). Both outputs are git-ignored. A model is written only when all its mesh ids are set.
 
 ## The crawler (from `m08`)
+
+- `CrawlerBrain` is pure (state table `Idle/Chase/Attack/Stunned`, `shouldRepath`, `agentParams`) so tests need no crawler. It matches the course's `challenges/npc-pathfinding.luau` contract. `CrawlerService` is the muscle: one loop per crawler, `PathfindingService:CreatePath`, `Humanoid:MoveTo` along waypoints, `Path.Blocked` plus a stuck timer force a re-path.
+- The crawler is a Humanoid (R15, `RequiresNeck` false, HipHeight 0.5) on a single `HumanoidRootPart` body, tagged `Crawler`, server-owned (`SetNetworkOwner(nil)`). Only an unverified-in-Studio assumption: a leg-less R15 Humanoid stands and walks. The wrench raycast includes `Drone` and `Crawler` tags; `CombatService.targetTag` routes the damage.
+- `RoundService` is untouched: `init.server` passes a `setDroneActive` that switches both enemies. `ScrapStack1/2` in `MapBuilder` are the obstacles. Test hooks: workspace `TestNoCrawler`, root attribute `TestTarget`, `CrawlerService.spawnForTest`.
+
 ## The React shop (from `m09`)
 
 - Packages: `jsdotlua/react@17.2.1` and `jsdotlua/react-roblox@17.2.1` (community React-lua, latest on Wally 2026-11-23; Roblox also publishes `roblox/react@17.3.13`, not used). Shared realm, so `Packages/` is mapped to `ReplicatedStorage.Packages`. `ReactRoblox.act` does not exist in 17.2.1, so tests poll.
@@ -24,14 +29,18 @@ The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio b
 - Button text is pure (`src/shared/ShopLabels.luau`) and tested without UI. `Accessibility.onChanged` now returns a disconnect for effects.
 - The pop-in tween and the B-to-close binding live in effects keyed on `open`; the out-tween from m07 was dropped.
 
-- `CrawlerBrain` is pure (state table `Idle/Chase/Attack/Stunned`, `shouldRepath`, `agentParams`) so tests need no crawler. It matches the course's `challenges/npc-pathfinding.luau` contract. `CrawlerService` is the muscle: one loop per crawler, `PathfindingService:CreatePath`, `Humanoid:MoveTo` along waypoints, `Path.Blocked` plus a stuck timer force a re-path.
-- The crawler is a Humanoid (R15, `RequiresNeck` false, HipHeight 0.5) on a single `HumanoidRootPart` body, tagged `Crawler`, server-owned (`SetNetworkOwner(nil)`). Only an unverified-in-Studio assumption: a leg-less R15 Humanoid stands and walks. The wrench raycast includes `Drone` and `Crawler` tags; `CombatService.targetTag` routes the damage.
-- `RoundService` is untouched: `init.server` passes a `setDroneActive` that switches both enemies. `ScrapStack1/2` in `MapBuilder` are the obstacles. Test hooks: workspace `TestNoCrawler`, root attribute `TestTarget`, `CrawlerService.spawnForTest`.
 ## Saving (from `m10`)
 
 - `DataService` wraps ProfileStore (`lm-loleris/profilestore@1.0.3`, server realm, so `[server-dependencies]` and `ServerPackages/`). `ServerPackages/` is git-ignored, `wally.lock` is committed; run `wally install` before `rojo build` (check-milestones and CI do). `m06` to `m09` keep the hand-rolled DataService for the before-and-after lesson.
 - Profiles live in `Config.PROFILE_STORE_NAME` (`BeaconYard_v2`), key `Player_<UserId>`. A new store name, because ProfileStore overwrites a key that holds a non-ProfileStore value. `DataMigration` imports the old `BeaconYard_v1` record once (`legacyImported`); receipts still use `BeaconYard_v1` keys `r_<purchaseId>`.
 - Without DataStore access ProfileStore switches to an in-memory mock and only prints. Tests use `ProfileStore.Mock` for load, lock and save; a second `StartSessionAsync` on a held key in one server errors with "already loaded".
+
+## Two places (from `m11`)
+
+- One experience, two places, one codebase. `PlaceRole` (shared) maps `game.PlaceId` to `Lobby` (`Ids.PLACE_ID`, the start place), `Match` (`Ids.YARD_PLACE_ID`) or `Solo` (default, ids at 0, every test run). `init.server` branches on it; Solo is the old boot order. Both published places get the same built `.rbxlx`.
+- Matchmaking: `QueueService` (lobby) uses a `MemoryStoreQueue` (`ReadAsync` hides items until `RemoveAsync`, so every server may run the loop), `MessagingService` to broadcast `{serverId, userIds}`, and `TeleportService:TeleportAsync` with `TeleportOptions.ReservedServerId` (a GUID). `ReserveServerAsync` and access codes are deprecated as of 2026-11, do not use them. `MatchRules` is the pure part (validation, group readiness).
+- `MatchService` (match place) waits for `expected` players from teleport data, requests the round, records coin haul to `LeaderboardService` (`OrderedDataStore`, keep best via `UpdateAsync` returning nil), and teleports back. ProfileStore's session lock carries the profile across places.
+- Not playtested in Studio: teleports, the queue and messaging need a published place with two places. `tests/` covers only the pure rules and the Solo path.
 
 ## Client systems (from `m07`)
 

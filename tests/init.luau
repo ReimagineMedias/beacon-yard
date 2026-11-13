@@ -81,6 +81,29 @@ type RoundApi = {
 type CombatApi = {
 	trySwing: (player: Player, origin: unknown, direction: unknown) -> string,
 }
+type RoleApi = {
+	resolve: (placeId: number, lobbyId: number, yardId: number) -> string,
+	current: () -> string,
+	configured: () -> boolean,
+}
+type RulesApi = {
+	readItem: (raw: unknown) -> { userId: number, at: number }?,
+	plan: (items: { { userId: number, at: number } }, now: number, size: number, waitSeconds: number) -> { number }?,
+	readMessage: (raw: unknown) -> { serverId: string, userIds: { number } }?,
+	expectedPlayers: (teleportData: unknown) -> number,
+	formatBoard: (rows: { { name: string, score: number } }, limit: number) -> string,
+}
+type LobbyApi = {
+	build: () -> { folder: Folder, spawn: SpawnLocation, queuePrompt: ProximityPrompt, board: TextLabel },
+}
+type QueueApi = {
+	join: (player: Player) -> string,
+}
+type BoardApi = {
+	record: (player: Player, score: number) -> boolean,
+	rows: () -> { { name: string, score: number } }?,
+	useStore: (name: string?) -> (),
+}
 type CrawlerFacts = { stunned: boolean, targetDistance: number?, pathFailed: boolean }
 type BrainApi = {
 	nextState: (state: string, facts: CrawlerFacts) -> string,
@@ -111,6 +134,11 @@ local RoundService = require(serverModule("RoundService")) :: RoundApi
 local CombatService = require(serverModule("CombatService")) :: CombatApi
 local SettingsService = require(serverModule("SettingsService")) :: SettingsApi
 local CrawlerBrain = require(serverModule("CrawlerBrain")) :: BrainApi
+local MatchRules = require(serverModule("MatchRules")) :: RulesApi
+local LobbyBuilder = require(serverModule("LobbyBuilder")) :: LobbyApi
+local QueueService = require(serverModule("QueueService")) :: QueueApi
+local LeaderboardService = require(serverModule("LeaderboardService")) :: BoardApi
+local PlaceRole = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlaceRole")) :: RoleApi
 local CrawlerService = require(serverModule("CrawlerService")) :: CrawlerApi
 
 local function pass(name: string)
@@ -234,10 +262,42 @@ local function warningAllowed(message: string): boolean
 	return false
 end
 
+-- The Lobby place has no yard, so it has its own short suite.
+local function runLobby(player: Player)
+	local lobby = workspace:FindFirstChild("Lobby")
+	local pad = lobby and lobby:FindFirstChild("QueuePad")
+	local prompt = pad and pad:FindFirstChildOfClass("ProximityPrompt")
+	local board = lobby and lobby:FindFirstChild("Board")
+	local scores = board and board:FindFirstChild("Scores", true)
+	expect(
+		"lobby_built",
+		lobby ~= nil
+			and lobby:FindFirstChild("LobbySpawn") ~= nil
+			and prompt ~= nil
+			and scores ~= nil
+			and scores:IsA("TextLabel")
+			and scores.Text ~= "",
+		"the lobby is missing its spawn, queue pad or board"
+	)
+	local profileReady = waitFor(10, function()
+		return coinValue(player) >= 0
+	end)
+	expect("lobby_profile", profileReady, "leaderstats never arrived in the lobby")
+	print("TEST SUITE DONE")
+end
+
 local function run()
 	local player = Players:GetPlayers()[1]
 	if player == nil then
 		fail("suite", "no player in the server")
+		return
+	end
+	local role = PlaceRole.current()
+	if role == "Lobby" then
+		runLobby(player)
+		return
+	elseif role == "Match" then
+		skip("suite", "a match server starts its own round, so run the suite in Solo (the place ids at 0)")
 		return
 	end
 
@@ -581,6 +641,101 @@ local function run()
 	workspace:SetAttribute("TestCooldownSeconds", nil)
 	workspace:SetAttribute("TestCoinRespawnSeconds", nil)
 	workspace:SetAttribute("TestNoCrawler", nil)
+
+	-- Two places. The role comes from the place id, so every case is a
+	-- plain function call.
+	expect(
+		"place_role",
+		PlaceRole.resolve(11, 11, 22) == "Lobby"
+			and PlaceRole.resolve(22, 11, 22) == "Match"
+			and PlaceRole.resolve(33, 11, 22) == "Solo"
+			and PlaceRole.resolve(11, 0, 22) == "Solo"
+			and PlaceRole.resolve(22, 11, 0) == "Solo"
+			and PlaceRole.resolve(0, 0, 0) == "Solo",
+		"PlaceRole.resolve gave a wrong role"
+	)
+
+	-- Matchmaking rules, and the checks on everything that comes from
+	-- outside the server.
+	local full = { { userId = 1, at = 100 }, { userId = 2, at = 101 }, { userId = 3, at = 102 } }
+	local group = MatchRules.plan(full, 101, 2, 20)
+	local lonely = MatchRules.plan({ { userId = 1, at = 100 } }, 105, 2, 20)
+	local patient = MatchRules.plan({ { userId = 1, at = 100 } }, 125, 2, 20)
+	local twice = MatchRules.plan({ { userId = 1, at = 100 }, { userId = 1, at = 101 } }, 101, 2, 20)
+	local message = MatchRules.readMessage({ serverId = "abc", userIds = { 5, 6 } })
+	local board = { { name = "Ana", score = 90 }, { name = "Bo", score = 40 } }
+	expect(
+		"match_rules",
+		group ~= nil
+			and #group == 2
+			and group[1] == 1
+			and lonely == nil
+			and patient ~= nil
+			and #patient == 1
+			and twice == nil
+			and MatchRules.readItem({ userId = 7, at = 5 }) ~= nil
+			and MatchRules.readItem({ userId = "7", at = 5 }) == nil
+			and MatchRules.readItem({ userId = -1, at = 5 }) == nil
+			and MatchRules.readItem("nope") == nil
+			and message ~= nil
+			and #message.userIds == 2
+			and MatchRules.readMessage({ serverId = "", userIds = { 1 } }) == nil
+			and MatchRules.readMessage({ serverId = "abc", userIds = { 1, "x" } }) == nil
+			and MatchRules.readMessage({ serverId = "abc", userIds = {} }) == nil
+			and MatchRules.expectedPlayers({ expected = 3 }) == 3
+			and MatchRules.expectedPlayers({ expected = 500 }) == 50
+			and MatchRules.expectedPlayers(nil) == 1
+			and MatchRules.formatBoard({}, 10) == "No scores yet"
+			and MatchRules.formatBoard(board, 1) == "1. Ana  90",
+		"a MatchRules answer was wrong"
+	)
+
+	-- The lobby builds without a place of its own, so build it, read it,
+	-- and remove it again.
+	local lobbyHandles = LobbyBuilder.build()
+	local lobbyOk = lobbyHandles.spawn:IsA("SpawnLocation")
+		and lobbyHandles.queuePrompt.Parent ~= nil
+		and lobbyHandles.board.Text ~= ""
+		and workspace:FindFirstChild("Lobby") == lobbyHandles.folder
+	lobbyHandles.folder:Destroy()
+	expect("lobby_build", lobbyOk, "LobbyBuilder.build did not return a complete lobby")
+
+	-- Without both place ids the queue refuses instead of touching a
+	-- MemoryStore. With them set, joining would queue you for real.
+	if PlaceRole.configured() then
+		skip("queue_off", "PLACE_ID and YARD_PLACE_ID are set, and joining would use the real queue")
+	else
+		expect("queue_off", QueueService.join(player) == "off", "the queue did not refuse with the place ids at 0")
+	end
+
+	-- The leaderboard keeps the best score. It runs against a throwaway
+	-- store, never the real one, and skips where DataStores are closed.
+	local testStore = "BeaconYard_Test_" .. string.gsub(game:GetService("HttpService"):GenerateGUID(false), "-", "")
+	LeaderboardService.useStore(testStore)
+	local boardRows = LeaderboardService.rows()
+	if boardRows == nil then
+		skip("leaderboard_best", "DataStores are unavailable in this place")
+	else
+		local first = LeaderboardService.record(player, 42)
+		local second = LeaderboardService.record(player, 7)
+		local after = LeaderboardService.rows()
+		local top = if after then after[1] else nil
+		expect(
+			"leaderboard_best",
+			first and second and after ~= nil and #after == 1 and top ~= nil and top.score == 42,
+			string.format(
+				"first=%s second=%s rows=%d top=%s",
+				tostring(first),
+				tostring(second),
+				if after then #after else -1,
+				if top then tostring(top.score) else "nil"
+			)
+		)
+		pcall(function()
+			game:GetService("DataStoreService"):GetOrderedDataStore(testStore):RemoveAsync(tostring(player.UserId))
+		end)
+	end
+	LeaderboardService.useStore(nil)
 
 	-- The shop's words are plain functions, so every sentence is checked
 	-- here with no UI at all.

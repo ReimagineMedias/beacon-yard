@@ -69,12 +69,21 @@ The suite sets these on `workspace` for the length of one run. The game never se
 
 The round runs with `workspace.TestNoCrawler` set, so a crawler cannot bite the player and spoil the exact health numbers in the drone checks. A test crawler pins its target with a `TestTarget` Vector3 attribute on its root part. The game never sets either.
 
-## Shop checks (from `m12`)
+## Shop checks (from `m09`)
 
 - `shop_labels`: every sentence on a shop button, from the pure `ShopLabels` functions.
 - `shop_react` (client): the React packages are in `ReplicatedStorage.Packages`, and the panel holds every button under the name the old shop used.
 
-## Saving checks (from `m13`)
+## Two-place checks (from `m11`)
+
+- `place_role`, `match_rules`: every answer of `PlaceRole.resolve` and `MatchRules` (queue entries, message validation, when a group is ready, the board text) as plain function calls.
+- `lobby_build`: `LobbyBuilder.build` returns a complete lobby. The check builds it and removes it again.
+- `queue_off`: with the two place ids at 0 the queue refuses instead of touching a MemoryStore. SKIP when both ids are set, because joining would use the real queue.
+- `leaderboard_best`: records 42 and then 7 against a throwaway OrderedDataStore and expects 42 to stay. SKIP when DataStores are unavailable. It never writes to the real leaderboard.
+
+A Lobby server runs a short suite instead (`lobby_built`, `lobby_profile`). A Match server skips the suite, because it starts its own round; run the suite in Solo.
+
+## Saving checks (from `m10`)
 
 These run after the Output watch.
 

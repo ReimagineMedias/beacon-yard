@@ -54,7 +54,7 @@ local Config = {
 	LEADERBOARD_STORE_NAME = "BeaconYard_BestMatch",
 	LEADERBOARD_SIZE = 10,
 	LEADERBOARD_REFRESH_SECONDS = 60,
-	-- ProfileStore keeps player profiles here from m13. The m12 records
+	-- ProfileStore keeps player profiles here from m10. The m09 records
 	-- and the developer product receipts stay in DATASTORE_NAME.
 	PROFILE_STORE_NAME = "BeaconYard_v2",
 	DATASTORE_NAME = "BeaconYard_v1",

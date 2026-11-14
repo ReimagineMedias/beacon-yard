@@ -12,7 +12,7 @@ export type Profile = {
 	speedOwned: boolean,
 }
 
-export type ShopItem = "Speed" | "Shield" | "CoinPack"
+export type ShopItem = "Speed" | "Shield" | "CoinPack" | "SpeedPass"
 
 export type SettingName = "ReducedMotion" | "LargeText"
 

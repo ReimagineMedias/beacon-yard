@@ -427,8 +427,14 @@ function CrawlerService.damageFromWrench(player: Player, hit: Instance, amount: 
 		return false
 	end
 	remove(crawler)
-	DataService.addCoins(player, Config.CRAWLER_BOUNTY)
-	Analytics.log(player, "coin_collected", Config.CRAWLER_BOUNTY)
+	local balance = DataService.addCoins(player, Config.CRAWLER_BOUNTY)
+	Analytics.coinSource(
+		player,
+		Config.CRAWLER_BOUNTY,
+		balance,
+		Enum.AnalyticsEconomyTransactionType.Gameplay.Name,
+		"CrawlerBounty"
+	)
 	feedback(player, "toast", string.format("+%d crawler bounty", Config.CRAWLER_BOUNTY))
 	if active then
 		scheduleRespawn()

@@ -36,7 +36,10 @@ local Remotes = require(childModule(serverFolder, "Remotes")) :: {
 	get: (name: string) -> RemoteEvent,
 }
 local DroneService = require(childModule(serverFolder, "DroneService")) :: {
-	damageFromWrench: (amount: number) -> (),
+	damageFromWrench: (amount: number) -> boolean,
+}
+local BadgeAwards = require(childModule(serverFolder, "BadgeAwards")) :: {
+	award: (player: Player, key: "FIRST_DRILL" | "DRONE_DOWN") -> string,
 }
 local CrawlerService = require(childModule(serverFolder, "CrawlerService")) :: {
 	damageFromWrench: (player: Player, hit: Instance, amount: number) -> boolean,
@@ -197,11 +200,15 @@ function CombatService.trySwing(player: Player, origin: unknown, direction: unkn
 
 	feedback(player, "hit", nil)
 	if tag == CRAWLER_TAG then
-		-- The crawler pays its own bounty.
+		-- The crawler pays its own bounty, so there is no badge here.
 		CrawlerService.damageFromWrench(player, result.Instance, Config.WRENCH_DAMAGE)
 		return "hit"
 	end
-	DroneService.damageFromWrench(Config.WRENCH_DAMAGE)
+	local destroyed = DroneService.damageFromWrench(Config.WRENCH_DAMAGE)
+	if destroyed then
+		-- The swing that finishes the drone earns DRONE_DOWN.
+		BadgeAwards.award(player, "DRONE_DOWN")
+	end
 	return "hit"
 end
 

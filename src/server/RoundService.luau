@@ -6,7 +6,9 @@
 -- that any script can read, and on the RoundState remote so the HUD can
 -- count down. While the drill is active the gates slide open on X with a
 -- one-second Quad Out tween, the lighting jumps to a later, redder clock,
--- and the drone is switched on. Clients only watch.
+-- and the drone is switched on. Clients only watch. A player still alive
+-- when the drill ends gets the survival bonus, the SurvivedDrill funnel
+-- step and the FIRST_DRILL badge.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -39,6 +41,12 @@ local Remotes = require(childModule(serverFolder, "Remotes")) :: {
 }
 local Analytics = require(childModule(serverFolder, "Analytics")) :: {
 	log: (player: Player, eventName: string, value: number?) -> (),
+	onboarding: (player: Player, step: "StartedDrill" | "SurvivedDrill" | "FirstPurchase") -> boolean,
+	coinSource: (player: Player, amount: number, balance: number, transactionType: string, sku: string) -> (),
+	coinSink: (player: Player, amount: number, balance: number, transactionType: string, sku: string) -> (),
+}
+local BadgeAwards = require(childModule(serverFolder, "BadgeAwards")) :: {
+	award: (player: Player, key: "FIRST_DRILL" | "DRONE_DOWN") -> string,
 }
 local DataService = require(childModule(serverFolder, "DataService")) :: {
 	addCoins: (player: Player, amount: number) -> number,
@@ -97,7 +105,16 @@ local function awardSurvival()
 			humanoid = character:FindFirstChildOfClass("Humanoid")
 		end
 		if humanoid and humanoid.Health > 0 then
-			DataService.addCoins(player, Config.SURVIVAL_BONUS)
+			local balance = DataService.addCoins(player, Config.SURVIVAL_BONUS)
+			Analytics.coinSource(
+				player,
+				Config.SURVIVAL_BONUS,
+				balance,
+				Enum.AnalyticsEconomyTransactionType.Gameplay.Name,
+				"SurvivalBonus"
+			)
+			Analytics.onboarding(player, "SurvivedDrill")
+			BadgeAwards.award(player, "FIRST_DRILL")
 		end
 	end
 end
@@ -152,6 +169,7 @@ function RoundService.start(options: RoundOptions)
 		publish(phase, activeEnds)
 		for _, player in Players:GetPlayers() do
 			Analytics.log(player, "round_started", activeSeconds)
+			Analytics.onboarding(player, "StartedDrill")
 		end
 		Remotes.get("Feedback"):FireAllClients("start", "Drill started")
 		pcall(AnnounceService.say, "Drill started")

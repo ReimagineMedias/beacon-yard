@@ -37,6 +37,9 @@ local Ids = require(childModule(sharedFolder, "Ids")) :: {
 local Remotes = require(childModule(serverFolder, "Remotes"))
 local Analytics = require(childModule(serverFolder, "Analytics")) :: {
 	log: (player: Player, eventName: string, value: number?) -> (),
+	onboarding: (player: Player, step: "StartedDrill" | "SurvivedDrill" | "FirstPurchase") -> boolean,
+	coinSource: (player: Player, amount: number, balance: number, transactionType: string, sku: string) -> (),
+	coinSink: (player: Player, amount: number, balance: number, transactionType: string, sku: string) -> (),
 }
 local DataService = require(childModule(serverFolder, "DataService")) :: {
 	addCoins: (player: Player, amount: number) -> number,
@@ -182,7 +185,15 @@ function MonetizationService.process(raw: unknown): Enum.ProductPurchaseDecision
 		DataService.addCoins(player, -Config.COIN_PACK_COINS)
 		DataService.save(player)
 	else
-		Analytics.log(player, "item_bought", Config.COIN_PACK_COINS)
+		local balance = DataService.addCoins(player, 0)
+		Analytics.coinSource(
+			player,
+			Config.COIN_PACK_COINS,
+			balance,
+			Enum.AnalyticsEconomyTransactionType.IAP.Name,
+			"CoinPack"
+		)
+		Analytics.onboarding(player, "FirstPurchase")
 		Remotes.fireClient("Feedback", player, "buy", "Coin Pack")
 	end
 

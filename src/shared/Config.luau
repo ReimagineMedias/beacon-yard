@@ -54,6 +54,8 @@ local Config = {
 	LEADERBOARD_STORE_NAME = "BeaconYard_BestMatch",
 	LEADERBOARD_SIZE = 10,
 	LEADERBOARD_REFRESH_SECONDS = 60,
+	-- Walk speed the Speed Pass adds on top of WALK_SPEED or BOOST_SPEED.
+	PASS_SPEED_BONUS = 4,
 	-- ProfileStore keeps player profiles here from m10. The m09 records
 	-- and the developer product receipts stay in DATASTORE_NAME.
 	PROFILE_STORE_NAME = "BeaconYard_v2",

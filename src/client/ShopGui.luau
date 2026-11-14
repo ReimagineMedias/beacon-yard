@@ -6,9 +6,10 @@
 -- pop-in, is the ShopApp component.
 --
 -- A button is a request, not a purchase. It fires ShopBuy and the server
--- checks the item and the price from Config. The Coin Pack costs Robux,
--- so its button asks the server to open the Roblox prompt. Until
--- COIN_PACK_PRODUCT_ID is set in Ids.luau, that button says so.
+-- checks the item, the price from Config and the saved profile. The
+-- Coin Pack and the Speed Pass cost Robux, so their buttons ask the
+-- server to open the Roblox prompt. Until COIN_PACK_PRODUCT_ID and
+-- SPEED_PASS_ID are set in Ids.luau, those buttons say so.
 --
 -- The ScreenGui is made here and the panel goes into it through a portal.
 -- A React root empties its container when it first renders, so the
@@ -25,11 +26,13 @@ local UiScale = require(sharedFolder:WaitForChild("UiScale")) :: {
 }
 local Ids = require(sharedFolder:WaitForChild("Ids")) :: {
 	COIN_PACK_PRODUCT_ID: number,
+	SPEED_PASS_ID: number,
 }
 local Config = require(sharedFolder:WaitForChild("Config")) :: {
 	SPEED_PRICE: number,
 	SHIELD_PRICE: number,
 	COIN_PACK_COINS: number,
+	PASS_SPEED_BONUS: number,
 	UI_TWEEN_SECONDS: number,
 }
 
@@ -69,8 +72,10 @@ function ShopGui.start()
 			speed = Config.SPEED_PRICE,
 			shield = Config.SHIELD_PRICE,
 			packCoins = Config.COIN_PACK_COINS,
+			passBonus = Config.PASS_SPEED_BONUS,
 		},
 		packReady = Ids.COIN_PACK_PRODUCT_ID > 0,
+		passReady = Ids.SPEED_PASS_ID > 0,
 		tweenSeconds = Config.UI_TWEEN_SECONDS,
 		shopOpen = remoteEvent("ShopOpen"),
 		shopBuy = remoteEvent("ShopBuy"),

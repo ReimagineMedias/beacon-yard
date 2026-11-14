@@ -34,4 +34,15 @@ function ShopLabels.pack(ready: boolean, packCoins: number): string
 	return "Coin Pack\nset COIN_PACK_PRODUCT_ID"
 end
 
+-- The Speed Pass is a game pass: owned for good, or bought with Robux.
+function ShopLabels.pass(ready: boolean, owned: boolean, bonus: number): string
+	if not ready then
+		return "Speed Pass\nset SPEED_PASS_ID"
+	end
+	if owned then
+		return "Speed Pass\nowned"
+	end
+	return string.format("Speed Pass\n+%d speed for good, Robux", bonus)
+end
+
 return ShopLabels

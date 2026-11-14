@@ -17,6 +17,8 @@ export type ProfileData = {
 	-- True once this profile has looked for a BeaconYard_v1 record, found
 	-- or not. A failed read leaves it false, so the next session retries.
 	legacyImported: boolean,
+	-- The furthest onboarding funnel step logged for this player (m12).
+	onboardingStep: number,
 }
 
 export type LegacyRecord = {
@@ -34,6 +36,7 @@ function DataMigration.template(): ProfileData
 		coins = 0,
 		speedOwned = false,
 		legacyImported = false,
+		onboardingStep = 0,
 	}
 end
 

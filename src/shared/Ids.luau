@@ -29,6 +29,17 @@ local Ids = {
 	-- button says so and the server refuses the purchase prompt.
 	COIN_PACK_PRODUCT_ID = 0,
 
+	-- The Speed Pass game pass (Creator Hub > Monetization > Passes). Owning
+	-- it adds Config.PASS_SPEED_BONUS to walk speed for good. At 0 the shop
+	-- button says so and the server refuses the prompt.
+	SPEED_PASS_ID = 0,
+
+	-- Badges (Creator Hub > Engagement > Badges). FIRST_DRILL is awarded
+	-- for surviving a drill, DRONE_DOWN for the wrench swing that destroys
+	-- the drone. A badge at 0 is never awarded.
+	BADGE_FIRST_DRILL = 0,
+	BADGE_DRONE_DOWN = 0,
+
 	-- The wrench swing Animation asset, re-authored in the Animation Editor
 	-- with a KeyframeMarker named Impact on the contact frame. It must be
 	-- owned by you, or by the group that owns the experience. At 0 the

@@ -6,15 +6,15 @@
 -- differ, so nothing here creates, parents or destroys an Instance by
 -- hand. Compare ShopGui at m07-feel, which did all of that line by line.
 --
--- State comes from two places the server already owns: the Coins value
--- in leaderstats and the ShopOpen remote. Each
+-- State comes from three places the server already owns: the Coins value
+-- in leaderstats, the SpeedPass attribute, and the ShopOpen remote. Each
 -- is read in a hook (useState holds the value, useEffect subscribes and
 -- cleans up). Buttons are still requests: pressing one fires ShopBuy and
 -- the server decides.
 --
 -- React-lua names an Instance after the key it was given, so every child
 -- below sits in a table under the name the tests and the HUD expect
--- (Panel, Speed, Close...).
+-- (Panel, Speed, SpeedPass, Close...).
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -38,11 +38,12 @@ local WHITE = Color3.fromRGB(255, 255, 255)
 local SLATE = Color3.fromRGB(48, 52, 60)
 local CLOSED_SCALE = 0.92
 
-export type ShopItem = "Speed" | "Shield" | "CoinPack"
+export type ShopItem = "Speed" | "Shield" | "CoinPack" | "SpeedPass"
 
 export type ShopProps = {
-	prices: { speed: number, shield: number, packCoins: number },
+	prices: { speed: number, shield: number, packCoins: number, passBonus: number },
 	packReady: boolean,
+	passReady: boolean,
 	tweenSeconds: number,
 	shopOpen: RemoteEvent,
 	shopBuy: RemoteEvent,
@@ -119,6 +120,7 @@ local function ShopApp(props: ShopProps)
 
 	local open, setOpen = React.useState(false)
 	local coins, setCoins = React.useState(readCoins(player))
+	local owned, setOwned = React.useState(player:GetAttribute("SpeedPass") == true)
 	local textScale, setTextScale = React.useState(Accessibility.textScale())
 	local popRef = React.useRef(nil :: UIScale?)
 	local speedRef = React.useRef(nil :: TextButton?)
@@ -154,6 +156,15 @@ local function ShopApp(props: ShopProps)
 			if connection then
 				connection:Disconnect()
 			end
+		end
+	end, {})
+
+	React.useEffect(function()
+		local connection = player:GetAttributeChangedSignal("SpeedPass"):Connect(function()
+			setOwned(player:GetAttribute("SpeedPass") == true)
+		end)
+		return function()
+			connection:Disconnect()
 		end
 	end, {})
 
@@ -209,7 +220,7 @@ local function ShopApp(props: ShopProps)
 		Active = true,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(400, 540),
+		Size = UDim2.fromOffset(400, 636),
 		BackgroundColor3 = Color3.fromRGB(14, 18, 24),
 		BackgroundTransparency = 0.12,
 		BorderSizePixel = 0,
@@ -275,6 +286,14 @@ local function ShopApp(props: ShopProps)
 			textScale = textScale,
 			onActivated = buy("CoinPack"),
 		}),
+		SpeedPass = e(ShopButton, {
+			order = 6,
+			color = if props.passReady then Color3.fromRGB(112, 56, 168) else SLATE,
+			text = ShopLabels.pass(props.passReady, owned, prices.passBonus),
+			dim = false,
+			textScale = textScale,
+			onActivated = buy("SpeedPass"),
+		}),
 		Close = e("TextButton", {
 			Size = UDim2.new(1, 0, 0, 44),
 			BackgroundColor3 = SLATE,
@@ -285,7 +304,7 @@ local function ShopApp(props: ShopProps)
 			TextSize = textSize(20),
 			TextColor3 = INK,
 			Text = "Close",
-			LayoutOrder = 6,
+			LayoutOrder = 7,
 			[React.Event.Activated] = function()
 				setOpen(false)
 			end,

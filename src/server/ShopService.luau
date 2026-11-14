@@ -2,7 +2,10 @@
 -- ProximityPrompt.Triggered tells the server which player is at the
 -- quartermaster. That player alone receives ShopOpen. ShopBuy is a request:
 -- the server checks the item, the price from Config, and the saved profile
--- before it spends coins, sets speed, or sets ShieldCharges to 1.
+-- before it spends coins, sets speed, or sets ShieldCharges to 1. Every
+-- coin spent is an economy sink event, and the first purchase is the last
+-- onboarding step. CoinPack and SpeedPass cost Robux, so they only open
+-- the Roblox purchase prompt.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -31,8 +34,14 @@ local Remotes = require(childModule(serverFolder, "Remotes")) :: {
 }
 local Analytics = require(childModule(serverFolder, "Analytics")) :: {
 	log: (player: Player, eventName: string, value: number?) -> (),
+	onboarding: (player: Player, step: "StartedDrill" | "SurvivedDrill" | "FirstPurchase") -> boolean,
+	coinSource: (player: Player, amount: number, balance: number, transactionType: string, sku: string) -> (),
+	coinSink: (player: Player, amount: number, balance: number, transactionType: string, sku: string) -> (),
 }
 local MonetizationService = require(childModule(serverFolder, "MonetizationService")) :: {
+	prompt: (player: Player) -> (),
+}
+local PassService = require(childModule(serverFolder, "PassService")) :: {
 	prompt: (player: Player) -> (),
 }
 local DataService = require(childModule(serverFolder, "DataService")) :: {
@@ -77,7 +86,9 @@ local function buySpeed(player: Player)
 	end
 	DataService.setSpeedOwned(player, true)
 	DataService.applySpeed(player)
-	Analytics.log(player, "item_bought", Config.SPEED_PRICE)
+	local balance = DataService.get(player).coins
+	Analytics.coinSink(player, Config.SPEED_PRICE, balance, Enum.AnalyticsEconomyTransactionType.Shop.Name, "Speed")
+	Analytics.onboarding(player, "FirstPurchase")
 	feedback(player, "buy", "Speed")
 end
 
@@ -91,7 +102,9 @@ local function buyShield(player: Player)
 		return
 	end
 	player:SetAttribute("ShieldCharges", 1)
-	Analytics.log(player, "item_bought", Config.SHIELD_PRICE)
+	local balance = DataService.get(player).coins
+	Analytics.coinSink(player, Config.SHIELD_PRICE, balance, Enum.AnalyticsEconomyTransactionType.Shop.Name, "Shield")
+	Analytics.onboarding(player, "FirstPurchase")
 	feedback(player, "buy", "Shield")
 end
 
@@ -121,6 +134,10 @@ function ShopService.purchase(player: Player, item: unknown)
 	end
 	if item == "CoinPack" then
 		MonetizationService.prompt(player)
+		return
+	end
+	if item == "SpeedPass" then
+		PassService.prompt(player)
 		return
 	end
 	feedback(player, "deny", "Unknown item")

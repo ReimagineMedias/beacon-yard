@@ -343,10 +343,11 @@ local function destroyAndMaybeRespawn()
 	end)
 end
 
-local function applyDamage(amount: number)
+-- Returns true when this hit destroyed the drone.
+local function applyDamage(amount: number): boolean
 	local drone = current
 	if drone == nil or drone.model.Parent == nil then
-		return
+		return false
 	end
 
 	stun(drone)
@@ -354,15 +355,17 @@ local function applyDamage(amount: number)
 	drone.root:SetAttribute("Health", health)
 	if health <= 0 then
 		destroyAndMaybeRespawn()
+		return true
 	end
+	return false
 end
 
-function DroneService.damageFromWrench(amount: number)
-	applyDamage(amount)
+function DroneService.damageFromWrench(amount: number): boolean
+	return applyDamage(amount)
 end
 
-function DroneService.damage(amount: number)
-	applyDamage(amount)
+function DroneService.damage(amount: number): boolean
+	return applyDamage(amount)
 end
 
 local function moveDrone(drone: Drone, dt: number)

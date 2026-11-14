@@ -131,8 +131,9 @@ local function spawnCoin(pad: BasePart)
 
 		local value = coin:GetAttribute("CoinValue")
 		local amount = if typeof(value) == "number" then value else Config.COIN_VALUE
-		DataService.addCoins(player, amount)
-		Analytics.log(player, "coin_collected", amount)
+		local balance = DataService.addCoins(player, amount)
+		Analytics.coinSource(player, amount, balance, Enum.AnalyticsEconomyTransactionType.Gameplay.Name, "CoinPickup")
+		Analytics.onboarding(player, "FirstCoin")
 		Remotes.fireClient("Feedback", player, "coin", string.format("+%d", amount))
 		coin:Destroy()
 

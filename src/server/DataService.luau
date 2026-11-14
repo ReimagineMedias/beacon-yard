@@ -154,7 +154,9 @@ function DataService.applySpeed(player: Player)
 	if not humanoid then
 		return
 	end
-	humanoid.WalkSpeed = if data.speedOwned then Config.BOOST_SPEED else Config.WALK_SPEED
+	-- PassService sets SpeedPass on the server after it checks ownership.
+	local passBonus = if player:GetAttribute("SpeedPass") == true then Config.PASS_SPEED_BONUS else 0
+	humanoid.WalkSpeed = (if data.speedOwned then Config.BOOST_SPEED else Config.WALK_SPEED) + passBonus
 end
 
 local function bindCharacter(player: Player)

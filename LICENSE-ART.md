@@ -8,4 +8,6 @@ You may share and adapt this material for any purpose, including commercially, a
 
 Code (Luau, JavaScript, shell, and configuration files) is under the MIT licence in `LICENSE`.
 
-Not covered: Roblox's own built-in assets that the game references by their built-in paths (Studio sounds, fonts and particle textures). They belong to Roblox.
+Not covered: the textures in `assets/textures/`, which come from ambientCG under CC0 1.0 (see `assets/textures/CREDITS.md`). They stay CC0.
+
+Also not covered: Roblox's own built-in assets that the game references by their built-in paths (Studio sounds, fonts and particle textures). They belong to Roblox.

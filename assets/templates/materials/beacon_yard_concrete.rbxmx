@@ -1,0 +1,12 @@
+<roblox version="4">
+<Item class="MaterialVariant" referent="RBX0">
+<Properties>
+<string name="Name">beacon_yard_concrete</string>
+<token name="BaseMaterial">816</token>
+<Content name="ColorMap"><url>{{CONCRETE_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{CONCRETE_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{CONCRETE_ROUGHNESS_MAP_ID}}</url></Content>
+<float name="StudsPerTile">10</float>
+</Properties>
+</Item>
+</roblox>

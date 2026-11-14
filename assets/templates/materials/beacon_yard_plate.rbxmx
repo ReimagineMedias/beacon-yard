@@ -1,0 +1,13 @@
+<roblox version="4">
+<Item class="MaterialVariant" referent="RBX0">
+<Properties>
+<string name="Name">beacon_yard_plate</string>
+<token name="BaseMaterial">1088</token>
+<Content name="ColorMap"><url>{{METAL_PLATE_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{METAL_PLATE_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{METAL_PLATE_ROUGHNESS_MAP_ID}}</url></Content>
+<Content name="MetalnessMap"><url>{{METAL_PLATE_METALNESS_MAP_ID}}</url></Content>
+<float name="StudsPerTile">8</float>
+</Properties>
+</Item>
+</roblox>

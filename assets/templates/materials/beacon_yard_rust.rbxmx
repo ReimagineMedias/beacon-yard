@@ -1,0 +1,13 @@
+<roblox version="4">
+<Item class="MaterialVariant" referent="RBX0">
+<Properties>
+<string name="Name">beacon_yard_rust</string>
+<token name="BaseMaterial">1056</token>
+<Content name="ColorMap"><url>{{RUST_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{RUST_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{RUST_ROUGHNESS_MAP_ID}}</url></Content>
+<Content name="MetalnessMap"><url>{{RUST_METALNESS_MAP_ID}}</url></Content>
+<float name="StudsPerTile">10</float>
+</Properties>
+</Item>
+</roblox>

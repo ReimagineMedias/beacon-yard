@@ -7,7 +7,9 @@
 -- place file: scripts/gen-assets.mjs writes them from your texture ids
 -- and Rojo maps them into MaterialService. MapBuilder only names a slot.
 -- A missing variant keeps the plain base material, so the yard still
--- reads without any upload.
+-- reads without any upload. From m13 every variant is built from a CC0
+-- texture set in assets/textures (ambientCG): rusted iron on the walls,
+-- concrete on the floor and the shop, and metal plates on the walkway.
 
 local Lighting = game:GetService("Lighting")
 local MaterialService = game:GetService("MaterialService")
@@ -20,7 +22,9 @@ type SlotStyle = {
 }
 
 -- Each slot is a base material plus the MaterialVariant that textures it.
--- The plate variant tiles every 8 studs on Yard.Walkway.
+-- A variant applies only to parts of its own BaseMaterial, which is why
+-- the floor gets its own variant of the concrete maps on Asphalt. The
+-- templates are in assets/templates/materials.
 local SLOTS: { [Slot]: SlotStyle } = {
 	concrete = {
 		material = Enum.Material.Concrete,
@@ -28,15 +32,15 @@ local SLOTS: { [Slot]: SlotStyle } = {
 	},
 	steel = {
 		material = Enum.Material.DiamondPlate,
-		variant = "beacon_yard_steel",
+		variant = "beacon_yard_rust",
 	},
 	asphalt = {
 		material = Enum.Material.Asphalt,
-		variant = "beacon_yard_asphalt",
+		variant = "beacon_yard_floor",
 	},
 	plate = {
 		material = Enum.Material.Metal,
-		variant = "YardSteelPlate",
+		variant = "beacon_yard_plate",
 	},
 }
 

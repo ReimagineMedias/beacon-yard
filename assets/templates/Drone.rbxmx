@@ -23,10 +23,10 @@
 <Item class="SurfaceAppearance" referent="BODYS">
 <Properties>
 <string name="Name">SurfaceAppearance</string>
-<Content name="ColorMap"><url>{{PLATE_COLOR_MAP_ID}}</url></Content>
-<Content name="NormalMap"><url>{{PLATE_NORMAL_MAP_ID}}</url></Content>
-<Content name="RoughnessMap"><url>{{PLATE_ROUGHNESS_MAP_ID}}</url></Content>
-<Content name="MetalnessMap"><url>{{PLATE_METALNESS_MAP_ID}}</url></Content>
+<Content name="ColorMap"><url>{{PAINTED_METAL_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{PAINTED_METAL_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{PAINTED_METAL_ROUGHNESS_MAP_ID}}</url></Content>
+<Content name="MetalnessMap"><url>{{PAINTED_METAL_METALNESS_MAP_ID}}</url></Content>
 </Properties>
 </Item>
 <Item class="MeshPart" referent="EYE">
@@ -44,6 +44,13 @@
 <token name="RenderFidelity">2</token>
 <token name="Material">288</token>
 <Color3 name="Color"><R>0.470588</R><G>0.862745</G><B>1.0</B></Color3>
+</Properties>
+</Item>
+<Item class="WeldConstraint" referent="WEYE">
+<Properties>
+<string name="Name">AssetWeld</string>
+<Ref name="Part0">BODY</Ref>
+<Ref name="Part1">EYE</Ref>
 </Properties>
 </Item>
 <Item class="MeshPart" referent="RFL">
@@ -65,18 +72,20 @@
 <Item class="SurfaceAppearance" referent="RFLS">
 <Properties>
 <string name="Name">SurfaceAppearance</string>
-<Content name="ColorMap"><url>{{PLATE_COLOR_MAP_ID}}</url></Content>
-<Content name="NormalMap"><url>{{PLATE_NORMAL_MAP_ID}}</url></Content>
-<Content name="RoughnessMap"><url>{{PLATE_ROUGHNESS_MAP_ID}}</url></Content>
-<Content name="MetalnessMap"><url>{{PLATE_METALNESS_MAP_ID}}</url></Content>
+<Content name="ColorMap"><url>{{METAL_PLATE_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{METAL_PLATE_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{METAL_PLATE_ROUGHNESS_MAP_ID}}</url></Content>
+<Content name="MetalnessMap"><url>{{METAL_PLATE_METALNESS_MAP_ID}}</url></Content>
 </Properties>
 </Item>
 </Item>
-<Item class="WeldConstraint" referent="WRFL">
+<Item class="Motor6D" referent="MRFL">
 <Properties>
-<string name="Name">AssetWeld</string>
+<string name="Name">RotorFLMotor</string>
 <Ref name="Part0">BODY</Ref>
 <Ref name="Part1">RFL</Ref>
+<CoordinateFrame name="C0"><X>1.0735</X><Y>0.696</Y><Z>-0.791</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<CoordinateFrame name="C1"><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 </Properties>
 </Item>
 <Item class="MeshPart" referent="RFR">
@@ -98,18 +107,20 @@
 <Item class="SurfaceAppearance" referent="RFRS">
 <Properties>
 <string name="Name">SurfaceAppearance</string>
-<Content name="ColorMap"><url>{{PLATE_COLOR_MAP_ID}}</url></Content>
-<Content name="NormalMap"><url>{{PLATE_NORMAL_MAP_ID}}</url></Content>
-<Content name="RoughnessMap"><url>{{PLATE_ROUGHNESS_MAP_ID}}</url></Content>
-<Content name="MetalnessMap"><url>{{PLATE_METALNESS_MAP_ID}}</url></Content>
+<Content name="ColorMap"><url>{{METAL_PLATE_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{METAL_PLATE_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{METAL_PLATE_ROUGHNESS_MAP_ID}}</url></Content>
+<Content name="MetalnessMap"><url>{{METAL_PLATE_METALNESS_MAP_ID}}</url></Content>
 </Properties>
 </Item>
 </Item>
-<Item class="WeldConstraint" referent="WRFR">
+<Item class="Motor6D" referent="MRFR">
 <Properties>
-<string name="Name">AssetWeld</string>
+<string name="Name">RotorFRMotor</string>
 <Ref name="Part0">BODY</Ref>
 <Ref name="Part1">RFR</Ref>
+<CoordinateFrame name="C0"><X>-1.0735</X><Y>0.696</Y><Z>-0.791</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<CoordinateFrame name="C1"><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 </Properties>
 </Item>
 <Item class="MeshPart" referent="RBL">
@@ -131,18 +142,20 @@
 <Item class="SurfaceAppearance" referent="RBLS">
 <Properties>
 <string name="Name">SurfaceAppearance</string>
-<Content name="ColorMap"><url>{{PLATE_COLOR_MAP_ID}}</url></Content>
-<Content name="NormalMap"><url>{{PLATE_NORMAL_MAP_ID}}</url></Content>
-<Content name="RoughnessMap"><url>{{PLATE_ROUGHNESS_MAP_ID}}</url></Content>
-<Content name="MetalnessMap"><url>{{PLATE_METALNESS_MAP_ID}}</url></Content>
+<Content name="ColorMap"><url>{{METAL_PLATE_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{METAL_PLATE_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{METAL_PLATE_ROUGHNESS_MAP_ID}}</url></Content>
+<Content name="MetalnessMap"><url>{{METAL_PLATE_METALNESS_MAP_ID}}</url></Content>
 </Properties>
 </Item>
 </Item>
-<Item class="WeldConstraint" referent="WRBL">
+<Item class="Motor6D" referent="MRBL">
 <Properties>
-<string name="Name">AssetWeld</string>
+<string name="Name">RotorBLMotor</string>
 <Ref name="Part0">BODY</Ref>
 <Ref name="Part1">RBL</Ref>
+<CoordinateFrame name="C0"><X>1.0735</X><Y>0.696</Y><Z>0.791</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<CoordinateFrame name="C1"><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 </Properties>
 </Item>
 <Item class="MeshPart" referent="RBR">
@@ -164,18 +177,20 @@
 <Item class="SurfaceAppearance" referent="RBRS">
 <Properties>
 <string name="Name">SurfaceAppearance</string>
-<Content name="ColorMap"><url>{{PLATE_COLOR_MAP_ID}}</url></Content>
-<Content name="NormalMap"><url>{{PLATE_NORMAL_MAP_ID}}</url></Content>
-<Content name="RoughnessMap"><url>{{PLATE_ROUGHNESS_MAP_ID}}</url></Content>
-<Content name="MetalnessMap"><url>{{PLATE_METALNESS_MAP_ID}}</url></Content>
+<Content name="ColorMap"><url>{{METAL_PLATE_COLOR_MAP_ID}}</url></Content>
+<Content name="NormalMap"><url>{{METAL_PLATE_NORMAL_MAP_ID}}</url></Content>
+<Content name="RoughnessMap"><url>{{METAL_PLATE_ROUGHNESS_MAP_ID}}</url></Content>
+<Content name="MetalnessMap"><url>{{METAL_PLATE_METALNESS_MAP_ID}}</url></Content>
 </Properties>
 </Item>
 </Item>
-<Item class="WeldConstraint" referent="WRBR">
+<Item class="Motor6D" referent="MRBR">
 <Properties>
-<string name="Name">AssetWeld</string>
+<string name="Name">RotorBRMotor</string>
 <Ref name="Part0">BODY</Ref>
 <Ref name="Part1">RBR</Ref>
+<CoordinateFrame name="C0"><X>-1.0735</X><Y>0.696</Y><Z>0.791</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<CoordinateFrame name="C1"><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 </Properties>
 </Item>
 </Item>

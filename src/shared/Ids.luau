@@ -62,32 +62,27 @@ local Ids = {
 	WRENCH_HANDLE_MESH_ID = 0,
 	WRENCH_JAW_MESH_ID = 0,
 
-	-- Uploaded texture maps (Image assets). Each set becomes a
-	-- MaterialVariant through scripts/gen-assets.mjs, and the PLATE and
-	-- COIN_GOLD sets also paint the meshes. A set whose colour map is 0 is
-	-- skipped, and those surfaces keep their plain Roblox material.
+	-- Uploaded texture maps (Image assets), one set per CC0 texture from
+	-- ambientCG in assets/textures (see CREDITS.md there). gen-assets.mjs
+	-- fills the MaterialVariant templates in assets/templates/materials
+	-- and the SurfaceAppearances on the meshes with them. A set whose
+	-- colour map is 0 is skipped, and those surfaces keep their plain
+	-- Roblox material. Concrete has no metalness map.
+	METAL_PLATE_COLOR_MAP_ID = 0,
+	METAL_PLATE_NORMAL_MAP_ID = 0,
+	METAL_PLATE_ROUGHNESS_MAP_ID = 0,
+	METAL_PLATE_METALNESS_MAP_ID = 0,
 	CONCRETE_COLOR_MAP_ID = 0,
-	CONCRETE_METALNESS_MAP_ID = 0,
 	CONCRETE_NORMAL_MAP_ID = 0,
 	CONCRETE_ROUGHNESS_MAP_ID = 0,
-	STEEL_COLOR_MAP_ID = 0,
-	STEEL_METALNESS_MAP_ID = 0,
-	STEEL_NORMAL_MAP_ID = 0,
-	STEEL_ROUGHNESS_MAP_ID = 0,
-	ASPHALT_COLOR_MAP_ID = 0,
-	ASPHALT_METALNESS_MAP_ID = 0,
-	ASPHALT_NORMAL_MAP_ID = 0,
-	ASPHALT_ROUGHNESS_MAP_ID = 0,
-	PLATE_COLOR_MAP_ID = 0,
-	PLATE_METALNESS_MAP_ID = 0,
-	PLATE_NORMAL_MAP_ID = 0,
-	PLATE_ROUGHNESS_MAP_ID = 0,
-	COIN_GOLD_COLOR_MAP_ID = 0,
-	COIN_GOLD_METALNESS_MAP_ID = 0,
-	COIN_GOLD_NORMAL_MAP_ID = 0,
-	COIN_GOLD_ROUGHNESS_MAP_ID = 0,
-	-- The seamless steel plate on the walkway. It has a colour map only.
-	STEEL_PLATE_COLOR_MAP_ID = 0,
+	PAINTED_METAL_COLOR_MAP_ID = 0,
+	PAINTED_METAL_NORMAL_MAP_ID = 0,
+	PAINTED_METAL_ROUGHNESS_MAP_ID = 0,
+	PAINTED_METAL_METALNESS_MAP_ID = 0,
+	RUST_COLOR_MAP_ID = 0,
+	RUST_NORMAL_MAP_ID = 0,
+	RUST_ROUGHNESS_MAP_ID = 0,
+	RUST_METALNESS_MAP_ID = 0,
 }
 
 -- Ids.local.luau returns a table with the same keys. A key this file

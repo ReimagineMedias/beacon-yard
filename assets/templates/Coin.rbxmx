@@ -21,15 +21,6 @@
 <Color3 name="Color"><R>0.639216</R><G>0.635294</G><B>0.647059</B></Color3>
 <bool name="DoubleSided">true</bool>
 </Properties>
-<Item class="SurfaceAppearance" referent="COINS">
-<Properties>
-<string name="Name">SurfaceAppearance</string>
-<Content name="ColorMap"><url>{{COIN_GOLD_COLOR_MAP_ID}}</url></Content>
-<Content name="NormalMap"><url>{{COIN_GOLD_NORMAL_MAP_ID}}</url></Content>
-<Content name="RoughnessMap"><url>{{COIN_GOLD_ROUGHNESS_MAP_ID}}</url></Content>
-<Content name="MetalnessMap"><url>{{COIN_GOLD_METALNESS_MAP_ID}}</url></Content>
-</Properties>
-</Item>
 </Item>
 </Item>
 </roblox>

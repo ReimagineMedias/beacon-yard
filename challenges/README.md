@@ -47,6 +47,8 @@ Every challenge starts from a milestone tag. Check that tag out (or any later on
 | `react-pluralize` | `m09-react-shop` | "1 coin" instead of "1 coins", in the pure label functions |
 | `react-title` | `m09-react-shop` | A component whose text follows its props, in `work/react_title.luau` |
 | `place-role` | `m11-two-places` | A third place, Practice, added to `PlaceRole.resolve` |
+| `analytics-funnel` | `m12-money` | An OpenedShop onboarding step between SurvivedDrill and FirstPurchase |
+| `badges` | `m12-money` | A Shield Save badge that reuses the award rules |
 | `match-priority` | `m11-two-places` | Queue priority for failed-teleport retries and pass owners, in `match_priority_work.luau` |
 | `profilestore` | `m10-memory` | A new saved field that `Reconcile` adds to old profiles |
 | `migration` | `m10-memory` | Legacy coins that were saved as text |

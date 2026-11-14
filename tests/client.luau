@@ -113,7 +113,7 @@ local function run()
 	local shop = playerGui:FindFirstChild("BeaconShop")
 	local shopPanel = shop and shop:FindFirstChild("Panel")
 	local missing: { string } = {}
-	for _, childName in { "Title", "Wallet", "Speed", "Shield", "CoinPack", "Close" } do
+	for _, childName in { "Title", "Wallet", "Speed", "Shield", "CoinPack", "SpeedPass", "Close" } do
 		if shopPanel == nil or shopPanel:FindFirstChild(childName) == nil then
 			table.insert(missing, childName)
 		end
@@ -134,6 +134,19 @@ local function run()
 				table.concat(missing, ",")
 			)
 		)
+	end
+
+	-- The pass button names its id until one is set, then its state.
+	local passButton = shopPanel and shopPanel:FindFirstChild("SpeedPass")
+	local passText = if passButton and passButton:IsA("TextButton") then passButton.Text else ""
+	if
+		string.find(passText, "SPEED_PASS_ID", 1, true)
+		or string.find(passText, "owned", 1, true)
+		or string.find(passText, "Robux", 1, true)
+	then
+		pass("shop_speed_pass")
+	else
+		fail("shop_speed_pass", "SpeedPass button text was '" .. passText .. "'")
 	end
 
 	checkAction("swing_action", "WrenchSwing", Enum.KeyCode.F, Enum.KeyCode.ButtonR2)

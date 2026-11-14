@@ -29,11 +29,15 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 	BOOST_SPEED: number,
 	CRAWLER_MAX_HEALTH: number,
 	CRAWLER_BOUNTY: number,
+	PASS_SPEED_BONUS: number,
 	COIN_PACK_COINS: number,
 	DATASTORE_NAME: string,
 }
 local Ids = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ids")) :: {
 	COIN_PACK_PRODUCT_ID: number,
+	SPEED_PASS_ID: number,
+	BADGE_FIRST_DRILL: number,
+	BADGE_DRONE_DOWN: number,
 }
 
 -- The server creates these in Remotes.init before any client asks.
@@ -43,6 +47,7 @@ type ProfileData = {
 	coins: number,
 	speedOwned: boolean,
 	legacyImported: boolean,
+	onboardingStep: number,
 }
 type MockProfile = {
 	Data: ProfileData,
@@ -113,6 +118,16 @@ type BrainApi = {
 type CrawlerApi = {
 	spawnForTest: (position: Vector3, target: Vector3) -> Model,
 }
+type PassApi = {
+	owns: (player: Player) -> boolean,
+}
+type BadgeApi = {
+	award: (player: Player, key: "FIRST_DRILL" | "DRONE_DOWN") -> string,
+}
+type AnalyticsApi = {
+	onboarding: (player: Player, step: "Joined" | "FirstCoin" | "FirstPurchase") -> boolean,
+	onboardingIndex: (step: "Joined" | "FirstCoin" | "FirstPurchase") -> number,
+}
 type SettingsApi = {
 	set: (player: Player, name: unknown, value: unknown) -> boolean,
 }
@@ -140,6 +155,9 @@ local QueueService = require(serverModule("QueueService")) :: QueueApi
 local LeaderboardService = require(serverModule("LeaderboardService")) :: BoardApi
 local PlaceRole = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlaceRole")) :: RoleApi
 local CrawlerService = require(serverModule("CrawlerService")) :: CrawlerApi
+local PassService = require(serverModule("PassService")) :: PassApi
+local BadgeAwards = require(serverModule("BadgeAwards")) :: BadgeApi
+local Analytics = require(serverModule("Analytics")) :: AnalyticsApi
 
 local function pass(name: string)
 	print("TEST PASS " .. name)
@@ -416,7 +434,9 @@ local function run()
 	local beforeSpeed = coinValue(player)
 	ShopService.purchase(player, "Speed")
 	local humanoid = humanoidOf(player)
-	local speedOk = humanoid ~= nil and humanoid.WalkSpeed == Config.BOOST_SPEED
+	-- The Speed Pass stacks on top of the coin upgrade.
+	local passBonus = if PassService.owns(player) then Config.PASS_SPEED_BONUS else 0
+	local speedOk = humanoid ~= nil and humanoid.WalkSpeed == Config.BOOST_SPEED + passBonus
 	expect(
 		"shop_speed",
 		speedOk and coinValue(player) == beforeSpeed - Config.SPEED_PRICE,
@@ -743,6 +763,7 @@ local function run()
 		item: (name: string, price: number, coins: number, detail: string) -> string,
 		wallet: (coins: number) -> string,
 		pack: (ready: boolean, packCoins: number) -> string,
+		pass: (ready: boolean, owned: boolean, bonus: number) -> string,
 	}
 	expect(
 		"shop_labels",
@@ -750,7 +771,10 @@ local function run()
 			and ShopLabels.item("Speed", 25, 25, "faster for good") == "Speed\n25 coins, faster for good"
 			and ShopLabels.wallet(7) == "You have 7 coins"
 			and string.find(ShopLabels.pack(false, 50), "COIN_PACK_PRODUCT_ID", 1, true) ~= nil
-			and ShopLabels.pack(true, 50) == "Coin Pack\n50 coins",
+			and ShopLabels.pack(true, 50) == "Coin Pack\n50 coins"
+			and string.find(ShopLabels.pass(false, false, 4), "SPEED_PASS_ID", 1, true) ~= nil
+			and ShopLabels.pass(true, true, 4) == "Speed Pass\nowned"
+			and string.find(ShopLabels.pass(true, false, 4), "+4 speed", 1, true) ~= nil,
 		"a ShopLabels sentence changed"
 	)
 
@@ -962,6 +986,65 @@ local function run()
 		)
 		mock:RemoveAsync(mockKey)
 	end
+
+	-- The pass: off at 0, and with an id the attribute must match Roblox.
+	if Ids.SPEED_PASS_ID <= 0 then
+		expect("speed_pass", not PassService.owns(player), "SpeedPass is true with SPEED_PASS_ID at 0")
+	else
+		local MarketplaceService = game:GetService("MarketplaceService")
+		local askOk, owned = pcall(function()
+			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, Ids.SPEED_PASS_ID)
+		end)
+		if not askOk then
+			skip("speed_pass", "UserOwnsGamePassAsync failed: " .. tostring(owned))
+		else
+			expect(
+				"speed_pass",
+				PassService.owns(player) == (owned == true),
+				string.format("attribute %s, Roblox says %s", tostring(PassService.owns(player)), tostring(owned))
+			)
+		end
+	end
+
+	-- Badge rules: off at 0, and at most one try per badge per session.
+	-- With a real id this can award you the badge, which is the point.
+	local badgeNotes: { string } = {}
+	local badgesOk = true
+	for _, entry in
+		{ { key = "FIRST_DRILL", id = Ids.BADGE_FIRST_DRILL }, { key = "DRONE_DOWN", id = Ids.BADGE_DRONE_DOWN } }
+	do
+		local key = entry.key :: "FIRST_DRILL" | "DRONE_DOWN"
+		local first = BadgeAwards.award(player, key)
+		local second = BadgeAwards.award(player, key)
+		local ok = if entry.id <= 0
+			then first == "off" and second == "off"
+			else (first == "queued" or first == "already") and second == "already"
+		badgesOk = badgesOk and ok
+		table.insert(badgeNotes, string.format("%s %s,%s", key, first, second))
+	end
+	expect("badge_rules", badgesOk, table.concat(badgeNotes, " "))
+
+	-- The onboarding funnel logs each step once, in order, and never an
+	-- earlier step after a later one. The furthest step is in the profile.
+	local profileNow = DataService.get(player)
+	local savedStep = profileNow.onboardingStep
+	profileNow.onboardingStep = 1
+	local firstCoin = Analytics.onboarding(player, "FirstCoin")
+	local repeated = Analytics.onboarding(player, "FirstCoin")
+	local earlier = Analytics.onboarding(player, "Joined")
+	local stepNow = profileNow.onboardingStep
+	profileNow.onboardingStep = math.max(savedStep, stepNow)
+	expect(
+		"onboarding_once",
+		firstCoin and not repeated and not earlier and stepNow == 2 and Analytics.onboardingIndex("FirstPurchase") == 5,
+		string.format(
+			"first=%s repeat=%s earlier=%s step=%d",
+			tostring(firstCoin),
+			tostring(repeated),
+			tostring(earlier),
+			stepNow
+		)
+	)
 
 	local dataStore = DataService.store()
 	if dataStore == nil then

@@ -83,6 +83,14 @@ The round runs with `workspace.TestNoCrawler` set, so a crawler cannot bite the 
 
 A Lobby server runs a short suite instead (`lobby_built`, `lobby_profile`). A Match server skips the suite, because it starts its own round; run the suite in Solo.
 
+## Money checks (from `m12`)
+
+
+- `speed_pass`: at `SPEED_PASS_ID` 0 nobody owns the pass. With an id, the `SpeedPass` attribute must match `UserOwnsGamePassAsync` (SKIP if that call fails). `shop_speed` expects the pass bonus on top of the coin upgrade when the pass is owned.
+- `badge_rules`: each badge returns `off` at 0. With an id, the first call is `queued` (or `already`, if the round already earned it) and the second is `already`. With a real id this can award you the badge.
+- `onboarding_once`: a funnel step logs once, and an earlier step after a later one logs nothing. It puts the saved step back.
+- `shop_speed_pass` (client): the Speed Pass button names `SPEED_PASS_ID` until it is set.
+
 ## Saving checks (from `m10`)
 
 These run after the Output watch.

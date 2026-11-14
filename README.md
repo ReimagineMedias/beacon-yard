@@ -51,8 +51,9 @@ From `m09` the game uses Wally packages. [React-lua](https://github.com/jsdotlua
 | `m09-react-shop` | The shop screen rebuilt as React components, through the React-lua packages from Wally |
 | `m10-memory` | ProfileStore through Wally replaces the hand-rolled DataService, with session locks and a one-time import of the old records |
 | `m11-two-places` | A lobby and the yard as two places of one experience: a MemoryStore queue, MessagingService, reserved-server teleports and a leaderboard |
+| `m12-money` | A Speed Pass game pass, two badges with safe award rules, an onboarding funnel and coin economy events |
 
-Later milestones (`m12` to `m14`) build on `m11`. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
+Later milestones (`m13` to `m14`) build on `m12`. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
 
 To read or run a milestone, check out its tag. A worktree keeps your own branch untouched:
 

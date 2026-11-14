@@ -42,6 +42,12 @@ The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio b
 - `MatchService` (match place) waits for `expected` players from teleport data, requests the round, records coin haul to `LeaderboardService` (`OrderedDataStore`, keep best via `UpdateAsync` returning nil), and teleports back. ProfileStore's session lock carries the profile across places.
 - Not playtested in Studio: teleports, the queue and messaging need a published place with two places. `tests/` covers only the pure rules and the Solo path.
 
+## Money and analytics (from `m12`)
+
+- `PassService` owns the Speed Pass: `UserOwnsGamePassAsync` on join and after `PromptGamePassPurchaseFinished` (server), result in the `SpeedPass` player attribute; `DataService.applySpeed` adds `Config.PASS_SPEED_BONUS`.
+- `BadgeAwards.award(player, key)` returns `off`/`already`/`queued` and never yields: one try per badge per session, `GetBadgeInfoAsync().IsEnabled`, `UserHasBadgeAsync`, then `AwardBadgeAsync` (the non-deprecated name), all in pcall on a spawned thread. Failures print `[Badges]` (not warn) so a Studio refusal does not fail `no_output_errors`.
+- `Analytics`: `log` (custom), `onboarding` (LogOnboardingFunnelStepEvent; furthest step saved in the profile as `onboardingStep`), `coinSource`/`coinSink` (LogEconomyEvent with `Enum.AnalyticsEconomyFlowType` and an `Enum.AnalyticsEconomyTransactionType` name). Events only send from a published game's server.
+
 ## Client systems (from `m07`)
 
 - Every input binding is in `src/client/Controls.luau` (action name, keyboard key, gamepad button, touch button). Modules call `Controls.bind`, never `ContextActionService:BindAction` directly. Gamepad ButtonX is taken by ProximityPrompts, so Settings uses DPadUp.

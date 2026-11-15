@@ -31,12 +31,17 @@ local Analytics = {}
 local warned = false
 
 local function safely(call: () -> ())
-	local ok, err = pcall(call)
+	local failure = ""
+	-- xpcall, not pcall: a function that returns nothing gives pcall no
+	-- second value to read the error from.
+	local ok = xpcall(call, function(message: unknown)
+		failure = tostring(message)
+	end)
 	if ok or warned then
 		return
 	end
 	warned = true
-	warn("AnalyticsService is unavailable (" .. tostring(err) .. "). Analytics events were skipped.")
+	warn("AnalyticsService is unavailable (" .. failure .. "). Analytics events were skipped.")
 end
 
 function Analytics.log(player: Player, eventName: string, value: number?)

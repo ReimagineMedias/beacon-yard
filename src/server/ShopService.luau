@@ -24,7 +24,7 @@ local function childModule(parent: Instance, name: string): ModuleScript
 	return child
 end
 
-local Types = require(childModule(sharedFolder, "Types"))
+local Types = require(sharedFolder:WaitForChild("Types"))
 local Config = require(childModule(sharedFolder, "Config")) :: {
 	SPEED_PRICE: number,
 	SHIELD_PRICE: number,

@@ -98,8 +98,14 @@ local function step(dt: number)
 				-- Every other rotor turns the opposite way, like a real quad.
 				local direction = if index % 2 == 0 then -1 else 1
 				local turn = CFrame.Angles(0, rig.angle * direction, 0)
-				-- Motor6D and Bone both have Transform, so one line serves both.
-				joint.Transform = turn
+				-- Motor6D and Bone both have Transform, but the type checker
+				-- cannot write to a union of two classes in one line.
+				if joint:IsA("Motor6D") then
+					joint.Transform = turn
+				else
+					-- selene: allow(if_same_then_else)
+					joint.Transform = turn
+				end
 			end
 		end
 	end

@@ -116,6 +116,8 @@ rojo build -o beacon-yard.rbxlx
 
 `bash scripts/check-milestones.sh` runs all four on every milestone tag, each in a temporary worktree.
 
+From `m14`, CI also type-checks `src/` and `tests/` with `luau-lsp`: run `bash scripts/typecheck.sh` after `wally install`. The older tags are not held to it, because they were written before it existed.
+
 ## Licence
 
 The code is under the [MIT licence](LICENSE). Art and written content (meshes, textures, images, and the prose in the docs) are under [CC BY 4.0](LICENSE-ART.md). Studio's built-in sounds, fonts and particle textures belong to Roblox and are not covered by either licence.

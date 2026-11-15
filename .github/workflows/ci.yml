@@ -27,6 +27,19 @@ jobs:
       - name: selene src tests
         run: selene src tests
 
+  types:
+    name: type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: CompeyDev/setup-rokit@v0.2.1
+        with:
+          version: v1.2.0
+      - name: wally install
+        run: wally install
+      - name: scripts/typecheck.sh
+        run: bash scripts/typecheck.sh
+
   ids:
     name: id guard
     runs-on: ubuntu-latest

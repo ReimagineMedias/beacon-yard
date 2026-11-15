@@ -729,6 +729,8 @@ local function run()
 	local twice = MatchRules.plan({ { userId = 1, at = 100 }, { userId = 1, at = 101 } }, 101, 2, 20)
 	local message = MatchRules.readMessage({ serverId = "abc", userIds = { 5, 6 } })
 	local board = { { name = "Ana", score = 90 }, { name = "Bo", score = 40 } }
+	-- A message that mixes numbers and text, as one from outside could.
+	local mixedIds: { unknown } = { 1, "x" }
 	expect(
 		"match_rules",
 		group ~= nil
@@ -745,7 +747,7 @@ local function run()
 			and message ~= nil
 			and #message.userIds == 2
 			and MatchRules.readMessage({ serverId = "", userIds = { 1 } }) == nil
-			and MatchRules.readMessage({ serverId = "abc", userIds = { 1, "x" } }) == nil
+			and MatchRules.readMessage({ serverId = "abc", userIds = mixedIds }) == nil
 			and MatchRules.readMessage({ serverId = "abc", userIds = {} }) == nil
 			and MatchRules.expectedPlayers({ expected = 3 }) == 3
 			and MatchRules.expectedPlayers({ expected = 500 }) == 50
@@ -1055,18 +1057,17 @@ local function run()
 	-- With a real id this can award you the badge, which is the point.
 	local badgeNotes: { string } = {}
 	local badgesOk = true
-	for _, entry in
-		{ { key = "FIRST_DRILL", id = Ids.BADGE_FIRST_DRILL }, { key = "DRONE_DOWN", id = Ids.BADGE_DRONE_DOWN } }
-	do
-		local key = entry.key :: "FIRST_DRILL" | "DRONE_DOWN"
+	local function checkBadge(key: "FIRST_DRILL" | "DRONE_DOWN", id: number)
 		local first = BadgeAwards.award(player, key)
 		local second = BadgeAwards.award(player, key)
-		local ok = if entry.id <= 0
+		local ok = if id <= 0
 			then first == "off" and second == "off"
 			else (first == "queued" or first == "already") and second == "already"
 		badgesOk = badgesOk and ok
 		table.insert(badgeNotes, string.format("%s %s,%s", key, first, second))
 	end
+	checkBadge("FIRST_DRILL", Ids.BADGE_FIRST_DRILL)
+	checkBadge("DRONE_DOWN", Ids.BADGE_DRONE_DOWN)
 	expect("badge_rules", badgesOk, table.concat(badgeNotes, " "))
 
 	-- The onboarding funnel logs each step once, in order, and never an

@@ -5,6 +5,9 @@ build/
 *.rbxl.lock
 sourcemap.json
 
+# Roblox global types for luau-lsp, downloaded by scripts/typecheck.sh
+.luau-types/
+
 # Your own Roblox ids. See src/shared/Ids.luau.
 src/shared/Ids.local.luau
 

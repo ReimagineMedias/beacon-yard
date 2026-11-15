@@ -13,11 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
 local sharedFolder = ReplicatedStorage:WaitForChild("Shared")
-local typesModule = sharedFolder:WaitForChild("Types")
-if not typesModule:IsA("ModuleScript") then
-	error("Shared.Types is not a ModuleScript")
-end
-local Types = require(typesModule)
+local Types = require(sharedFolder:WaitForChild("Types"))
 
 type FeedbackKind = Types.FeedbackKind
 
@@ -146,7 +142,7 @@ function SoundClient.start()
 
 	feedback.OnClientEvent:Connect(function(...: unknown)
 		local values: { unknown } = { ... }
-		local kind = parseKind(values[1])
+		local kind: FeedbackKind? = parseKind(values[1])
 		if kind == nil then
 			return
 		end

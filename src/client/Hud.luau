@@ -23,11 +23,7 @@ local Accessibility = require(script.Parent.Accessibility)
 
 local MAX_TOASTS = 4
 
-local typesModule = sharedFolder:WaitForChild("Types")
-if not typesModule:IsA("ModuleScript") then
-	error("Shared.Types is not a ModuleScript")
-end
-local Types = require(typesModule)
+local Types = require(sharedFolder:WaitForChild("Types"))
 
 type RoundPhase = Types.RoundPhase
 
@@ -271,7 +267,7 @@ function Hud.start()
 	local roundState = remoteEvent("RoundState")
 	roundState.OnClientEvent:Connect(function(...: unknown)
 		local values: { unknown } = { ... }
-		local nextPhase = parsePhase(values[1])
+		local nextPhase: RoundPhase? = parsePhase(values[1])
 		local nextEndsAt = values[2]
 		if nextPhase == nil or typeof(nextEndsAt) ~= "number" then
 			return

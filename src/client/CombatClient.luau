@@ -154,7 +154,7 @@ function CombatClient.start()
 		if animator == nil then
 			return nil
 		end
-		local existing = tracks[animator]
+		local existing: AnimationTrack? = tracks[animator]
 		if existing ~= nil then
 			return existing
 		end

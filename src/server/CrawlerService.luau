@@ -242,7 +242,7 @@ end
 
 local function follow(crawler: Crawler, target: Vector3)
 	local root = crawler.root
-	local waypoint = crawler.waypoints[crawler.nextIndex]
+	local waypoint: PathWaypoint? = crawler.waypoints[crawler.nextIndex]
 	if waypoint ~= nil and flatDistance(waypoint.Position, root.Position) < Config.CRAWLER_REACH then
 		crawler.nextIndex += 1
 		waypoint = crawler.waypoints[crawler.nextIndex]
@@ -323,7 +323,7 @@ local function tick(crawler: Crawler)
 		crawler.pathFailed = false
 	end
 	local target, distance = findTarget(crawler.root)
-	local nextState = CrawlerBrain.nextState(crawler.state, {
+	local nextState: CrawlerBrain.State = CrawlerBrain.nextState(crawler.state, {
 		stunned = isStunned(crawler.root),
 		targetDistance = distance,
 		pathFailed = crawler.pathFailed,

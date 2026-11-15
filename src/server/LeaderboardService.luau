@@ -58,9 +58,10 @@ function LeaderboardService.useStore(name: string?)
 	store = nil
 end
 
--- Keeps the best score. UpdateAsync returns nil to leave the old value,
--- so a worse match never overwrites a better one. Returns true when the
--- call went through, whether or not the value changed.
+-- Keeps the best score. The update function hands back the old value when
+-- the new score is no better, so a worse match never overwrites a better
+-- one. Returns true when the call went through, whether or not the value
+-- changed.
 function LeaderboardService.record(player: Player, score: number): boolean
 	local ordered = getStore()
 	local whole = math.floor(score)
@@ -68,9 +69,9 @@ function LeaderboardService.record(player: Player, score: number): boolean
 		return false
 	end
 	local ok, err = pcall(function()
-		ordered:UpdateAsync(tostring(player.UserId), function(previous: unknown): number?
-			if typeof(previous) == "number" and previous >= whole then
-				return nil
+		ordered:UpdateAsync(tostring(player.UserId), function(previous: number?): number
+			if previous ~= nil and previous >= whole then
+				return previous
 			end
 			return whole
 		end)

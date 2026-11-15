@@ -63,7 +63,8 @@ function Accessibility.textScale(): number
 end
 
 local function applyText(entry: SizedText)
-	entry.object.TextSize = math.floor(entry.baseSize * Accessibility.textScale() + 0.5)
+	-- A TextButton has the same TextSize as a TextLabel.
+	(entry.object :: TextLabel).TextSize = math.floor(entry.baseSize * Accessibility.textScale() + 0.5)
 end
 
 -- Registers a label or button. Its TextSize becomes baseSize, scaled up

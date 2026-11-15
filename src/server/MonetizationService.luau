@@ -34,7 +34,7 @@ local Config = require(childModule(sharedFolder, "Config")) :: {
 local Ids = require(childModule(sharedFolder, "Ids")) :: {
 	COIN_PACK_PRODUCT_ID: number,
 }
-local Remotes = require(childModule(serverFolder, "Remotes"))
+local Remotes = require(script.Parent.Remotes)
 local Analytics = require(childModule(serverFolder, "Analytics")) :: {
 	log: (player: Player, eventName: string, value: number?) -> (),
 	onboarding: (player: Player, step: "StartedDrill" | "SurvivedDrill" | "FirstPurchase") -> boolean,

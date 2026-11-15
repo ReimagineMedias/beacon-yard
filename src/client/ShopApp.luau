@@ -177,7 +177,7 @@ local function ShopApp(props: ShopProps)
 
 	-- While the panel is open: B closes it on a gamepad, the first button
 	-- is selected, and the panel pops in unless motion is reduced.
-	React.useEffect(function()
+	React.useEffect(function(): (() -> ())?
 		if not open then
 			return nil
 		end

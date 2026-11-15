@@ -200,6 +200,43 @@ local function run()
 			)
 		end
 	end
+	-- RotorClient spins any tagged drone rig in the workspace. Build a
+	-- tiny one on this client only, wait a few frames, and read the joint.
+	local CollectionService = game:GetService("CollectionService")
+	local rig = Instance.new("Model")
+	rig.Name = "RotorSpinTest"
+	local hub = Instance.new("Part")
+	hub.Name = "Root"
+	hub.Anchored = true
+	hub.CanCollide = false
+	hub.Transparency = 1
+	hub.CFrame = CFrame.new(0, 300, 0)
+	hub:SetAttribute("StunnedUntil", 0)
+	hub.Parent = rig
+	local blade = Instance.new("Part")
+	blade.Name = "RotorTest"
+	blade.Anchored = false
+	blade.CanCollide = false
+	blade.Massless = true
+	blade.Transparency = 1
+	blade.Size = Vector3.new(1, 0.1, 0.2)
+	blade.CFrame = hub.CFrame
+	blade.Parent = rig
+	local motor = Instance.new("Motor6D")
+	motor.Part0 = hub
+	motor.Part1 = blade
+	motor.Parent = hub
+	CollectionService:AddTag(hub, "Drone")
+	rig.Parent = workspace
+	task.wait(0.3)
+	local _, turned, _ = motor.Transform:ToEulerAnglesYXZ()
+	rig:Destroy()
+	if math.abs(turned) > 1e-3 then
+		pass("rotor_spin")
+	else
+		fail("rotor_spin", "Motor6D.Transform did not turn")
+	end
+
 	print("TEST CLIENT DONE")
 end
 

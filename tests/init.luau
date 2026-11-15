@@ -372,6 +372,27 @@ local function run()
 		)
 	)
 
+	-- From m13 the walkway's variant is the CC0 metal plate. Without the
+	-- generated variant it keeps plain Metal and no variant name.
+	local yardFolder = workspace:FindFirstChild("Yard")
+	local walkway = yardFolder and yardFolder:FindFirstChild("Walkway")
+	local plateVariant = game:GetService("MaterialService"):FindFirstChild("beacon_yard_plate")
+	if walkway == nil or not walkway:IsA("BasePart") then
+		fail("walkway_variant", "Yard.Walkway is missing")
+	else
+		local wanted = if plateVariant ~= nil and plateVariant:IsA("MaterialVariant") then "beacon_yard_plate" else ""
+		expect(
+			"walkway_variant",
+			walkway.Material == Enum.Material.Metal and walkway.MaterialVariant == wanted,
+			string.format(
+				"material %s variant '%s', wanted '%s'",
+				walkway.Material.Name,
+				walkway.MaterialVariant,
+				wanted
+			)
+		)
+	end
+
 	local pads = workspace:FindFirstChild("Yard")
 	local coinPads = pads and pads:FindFirstChild("CoinPads")
 	local pad1 = coinPads and coinPads:FindFirstChild("Pad1")
@@ -508,6 +529,30 @@ local function run()
 		return phase() == "Active" and droneRoot() ~= nil
 	end)
 	expect("round_active", becameActive, "phase stayed " .. phase())
+
+	-- The drone is a rig: four rotors on Motor6D joints, free to turn. The
+	-- code-only stand-in and the uploaded model share this layout.
+	local rigRoot = droneRoot()
+	local rigModel = if rigRoot then rigRoot.Parent else nil
+	local motors = 0
+	local freeRotors = 0
+	if rigModel ~= nil then
+		for _, descendant in rigModel:GetDescendants() do
+			if descendant:IsA("Motor6D") and descendant.Part1 ~= nil and descendant.Part0 ~= nil then
+				if string.sub(descendant.Part1.Name, 1, 5) == "Rotor" then
+					motors += 1
+					if not descendant.Part1.Anchored then
+						freeRotors += 1
+					end
+				end
+			end
+		end
+	end
+	expect(
+		"drone_rig",
+		motors == 4 and freeRotors == 4,
+		string.format("rotor motors %d, unanchored rotors %d", motors, freeRotors)
+	)
 
 	local root = droneRoot()
 	local humanoidNow = humanoidOf(player)

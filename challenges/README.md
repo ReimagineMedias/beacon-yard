@@ -49,6 +49,8 @@ Every challenge starts from a milestone tag. Check that tag out (or any later on
 | `place-role` | `m11-two-places` | A third place, Practice, added to `PlaceRole.resolve` |
 | `analytics-funnel` | `m12-money` | An OpenedShop onboarding step between SurvivedDrill and FirstPurchase |
 | `badges` | `m12-money` | A Shield Save badge that reuses the award rules |
+| `rotor-spin` | `m13-art-pass` | Drone rotors that spin faster as the drone is hurt |
+| `pbr-textures` | `m13-art-pass` | A fifth CC0 MaterialVariant, with its source recorded (checklist, no Luau test) |
 | `match-priority` | `m11-two-places` | Queue priority for failed-teleport retries and pass owners, in `match_priority_work.luau` |
 | `profilestore` | `m10-memory` | A new saved field that `Reconcile` adds to old profiles |
 | `migration` | `m10-memory` | Legacy coins that were saved as text |

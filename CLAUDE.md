@@ -48,6 +48,12 @@ The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio b
 - `BadgeAwards.award(player, key)` returns `off`/`already`/`queued` and never yields: one try per badge per session, `GetBadgeInfoAsync().IsEnabled`, `UserHasBadgeAsync`, then `AwardBadgeAsync` (the non-deprecated name), all in pcall on a spawned thread. Failures print `[Badges]` (not warn) so a Studio refusal does not fail `no_output_errors`.
 - `Analytics`: `log` (custom), `onboarding` (LogOnboardingFunnelStepEvent; furthest step saved in the profile as `onboardingStep`), `coinSource`/`coinSink` (LogEconomyEvent with `Enum.AnalyticsEconomyFlowType` and an `Enum.AnalyticsEconomyTransactionType` name). Events only send from a published game's server.
 
+## Art (from `m13`)
+
+- Textures are four ambientCG CC0 sets in `assets/textures/` (MetalPlates014, Concrete030, PaintedMetal016, Metal041B; 1K JPG, Color/NormalGL/Roughness/Metalness). Sources and licence in `assets/textures/CREDITS.md`; they are the CC0 exception to LICENSE-ART. Roblox wants OpenGL normal maps. No ComfyUI/SDXL-Turbo or Studio-generated texture is used from `m13`.
+- MaterialVariant templates live in `assets/templates/materials/*.rbxmx` with `{{KEY}}` placeholders; `gen-assets` fills them and deletes stale `assets/materials/*.rbxmx`. Variants: `beacon_yard_plate` (Metal, walkway), `beacon_yard_concrete` (Concrete, shop), `beacon_yard_floor` (Asphalt, floor), `beacon_yard_rust` (DiamondPlate, walls).
+- The drone is a Motor6D rig (body + RotorFL/FR/BL/BR, joints `Rotor<XX>Motor`) in both the uploaded template and the MeshForge stand-in. Bones were not used because skin weights must come from a modelling tool. `RotorClient` sets `Transform` on `PreSimulation` per client; `DroneService.attachUploaded` does not weld or anchor Motor6D-driven parts.
+
 ## Client systems (from `m07`)
 
 - Every input binding is in `src/client/Controls.luau` (action name, keyboard key, gamepad button, touch button). Modules call `Controls.bind`, never `ContextActionService:BindAction` directly. Gamepad ButtonX is taken by ProximityPrompts, so Settings uses DPadUp.
@@ -60,7 +66,7 @@ The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio b
 - Rojo turns `src/server` into one Script whose siblings are child ModuleScripts. `init.server.luau` requires them with `require(script.X)`; sibling modules use `script.Parent.X`.
 - The Studio command bar has its own `require` cache. Requiring services from it gives empty copies. Run the suite with `game.ServerScriptService.RunGameTests:Invoke()` (server), then `require(game.ReplicatedStorage.GameTests.client)()` (client).
 - `PivotTo` on an anchored part does not fire `Touched`. The drone hurts players by a server distance check, not a touch.
-- A running server script cannot set `MaterialVariant.BaseMaterial`, so variants must be in the place file. Scripts also cannot set `MeshPart.MeshId` at runtime, so meshes come from the generated rbxmx models.
+- A running server script cannot set `MaterialVariant.BaseMaterial`, so variants must be in the place file. A variant only shows on parts whose Material equals its BaseMaterial. Scripts also cannot set `MeshPart.MeshId` at runtime, so meshes come from the generated rbxmx models.
 - Rojo live sync cannot set `MeshPart.MeshId` either (write security is `NotAccessibleSecurity`). `rojo serve` leaves synced MeshParts empty. Meshes appear only after `rojo build` plus opening that place file, or by `MeshPart:ApplyMesh(source)` in Studio.
 - Rojo 7.5.1 rejects binary `.rbxm` with `MeshPart.Tags`. Keep models as `.rbxmx`.
 - A CFrame in `default.project.json` needs the explicit form `{ "CFrame": { "position": [...], "orientation": [[row0], [row1], [row2]] } }`.

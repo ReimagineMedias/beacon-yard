@@ -91,6 +91,12 @@ A Lobby server runs a short suite instead (`lobby_built`, `lobby_profile`). A Ma
 - `onboarding_once`: a funnel step logs once, and an earlier step after a later one logs nothing. It puts the saved step back.
 - `shop_speed_pass` (client): the Speed Pass button names `SPEED_PASS_ID` until it is set.
 
+## Art checks (from `m13`)
+
+- `walkway_variant`: the walkway is Metal, with `beacon_yard_plate` when that variant exists and no variant otherwise.
+- `drone_rig` (during the round): the drone has four rotor parts on Motor6D joints, none anchored.
+- `rotor_spin` (client): builds a one-rotor rig tagged `Drone` on the client, waits, and checks that `RotorClient` turned its `Motor6D.Transform`.
+
 ## Saving checks (from `m10`)
 
 These run after the Output watch.

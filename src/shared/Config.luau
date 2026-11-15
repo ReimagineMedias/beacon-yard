@@ -73,6 +73,10 @@ local Config = {
 	VFX_IMPACT_SPARKS = 10,
 	-- Reduced motion keeps this share of every particle burst.
 	VFX_REDUCED_SHARE = 0.3,
+	-- Drone rotor spin, in radians per second (m13).
+	ROTOR_SPIN_SPEED = 40,
+	ROTOR_STUNNED_SPEED = 3,
+	ROTOR_REDUCED_SPEED = 8,
 	-- Built-in files that ship in Studio's content/sounds folder, so they
 	-- need no id. Each kind has a file, a base pitch and a volume.
 	SOUNDS = {

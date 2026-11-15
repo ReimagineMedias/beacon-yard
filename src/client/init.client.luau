@@ -17,6 +17,7 @@ local SoundClient = require(script.SoundClient) :: ClientModule
 local CameraClient = require(script.CameraClient) :: ClientModule
 local VfxClient = require(script.VfxClient) :: ClientModule
 local SettingsGui = require(script.SettingsGui) :: ClientModule
+local RotorClient = require(script.RotorClient) :: ClientModule
 
 -- Accessibility first, so every other module reads the right options.
 Accessibility.start()
@@ -27,3 +28,4 @@ SoundClient.start()
 CameraClient.start()
 VfxClient.start()
 SettingsGui.start()
+RotorClient.start()

@@ -3,6 +3,8 @@
 -- Heartbeat. Clients do not submit a position. Stun, health, shield charges,
 -- and touch damage are server state. A wrench can only hurt the drone
 -- through damageFromWrench after CombatService has accepted the swing.
+-- The rotors are Motor6D joints on the server and spin on each client
+-- (RotorClient), because spinning is a look, not a game rule.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -239,17 +241,28 @@ local function attachUploaded(parent: BasePart, assetName: string): boolean
 			descendant.CFrame = delta * descendant.CFrame
 		end
 	end
+	-- Rotors hang on Motor6D joints so RotorClient can spin them. A weld to
+	-- the root would hold them still, so only the other parts are welded,
+	-- and nothing is anchored: the anchored root carries the whole rig.
+	local driven: { [BasePart]: boolean } = {}
+	for _, descendant in visual:GetDescendants() do
+		if descendant:IsA("Motor6D") and descendant.Part1 ~= nil then
+			driven[descendant.Part1] = true
+		end
+	end
 	for _, descendant in visual:GetDescendants() do
 		if descendant:IsA("BasePart") then
-			descendant.Anchored = parent.Anchored
+			descendant.Anchored = false
 			descendant.CanCollide = false
 			descendant.CanTouch = false
 			descendant.CanQuery = false
 			descendant.Massless = true
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = parent
-			weld.Part1 = descendant
-			weld.Parent = descendant
+			if not driven[descendant] then
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = parent
+				weld.Part1 = descendant
+				weld.Parent = descendant
+			end
 		end
 	end
 	return true

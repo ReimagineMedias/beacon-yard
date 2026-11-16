@@ -7,6 +7,11 @@ realm = "shared"
 # React-lua, the Luau port of React 17. React holds components and hooks;
 # ReactRoblox turns them into Instances. Both are shared-realm packages,
 # so they install to Packages/ and Rojo maps that into ReplicatedStorage.
+# Where Wally says the shared packages sit in the DataModel. It needs this
+# to link the Jest dev packages, which depend on shared ones.
+[place]
+shared-packages = "game.ReplicatedStorage.Packages"
+
 [dependencies]
 React = "jsdotlua/react@17.2.1"
 ReactRoblox = "jsdotlua/react-roblox@17.2.1"
@@ -15,3 +20,9 @@ ReactRoblox = "jsdotlua/react-roblox@17.2.1"
 # ServerPackages/. Rojo maps that folder into ServerScriptService.
 [server-dependencies]
 ProfileStore = "lm-loleris/profilestore@1.0.3"
+
+# Jest-Lua runs the specs in unit/. Dev packages install to DevPackages/
+# and only test.project.json maps them, so they never ship in the game.
+[dev-dependencies]
+Jest = "jsdotlua/jest@3.10.0"
+JestGlobals = "jsdotlua/jest-globals@3.10.0"

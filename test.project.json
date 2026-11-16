@@ -1,0 +1,31 @@
+{
+  "name": "beacon-yard-tests",
+  "globIgnorePaths": ["**/*.md", "**/*.example.luau"],
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "Packages": {
+        "$path": "Packages"
+      },
+      "DevPackages": {
+        "$path": "DevPackages"
+      },
+      "UnitTests": {
+        "$path": "unit/specs"
+      }
+    },
+    "ServerStorage": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "ServerScriptService": {
+      "RunUnitTests": {
+        "$path": "unit/run.server.luau"
+      }
+    }
+  }
+}

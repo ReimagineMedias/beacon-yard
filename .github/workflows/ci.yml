@@ -26,6 +26,8 @@ jobs:
           version: v1.2.0
       - name: selene src tests
         run: selene src tests
+      - name: selene unit
+        run: selene unit
 
   types:
     name: type check
@@ -62,6 +64,8 @@ jobs:
         run: |
           mkdir -p build
           rojo build default.project.json -o build/beacon-yard.rbxlx
+      - name: rojo build the unit-test place
+        run: rojo build test.project.json -o build/beacon-yard-tests.rbxlx
       - uses: actions/upload-artifact@v4
         with:
           name: beacon-yard-rbxlx

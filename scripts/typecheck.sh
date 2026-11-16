@@ -9,6 +9,9 @@
 # .luau-types/ (git-ignored) at the same version as the luau-lsp pinned in
 # rokit.toml. Run `wally install` first, so the packages are in the map.
 #
+# The Jest specs in unit/ are checked against a second sourcemap, the one
+# test.project.json makes, because they need the Jest dev packages.
+#
 # Usage: scripts/typecheck.sh
 #   LUAU_LSP=/path/to/luau-lsp  to use a binary that is not on PATH
 #
@@ -40,4 +43,12 @@ rojo sourcemap default.project.json -o sourcemap.json
 	--base-luaurc .luaurc \
 	src tests
 
-echo "typecheck: src and tests are clean"
+rojo sourcemap test.project.json -o sourcemap.json
+
+"$lsp" analyze \
+	--sourcemap sourcemap.json \
+	--definitions="$types" \
+	--base-luaurc .luaurc \
+	unit
+
+echo "typecheck: src, tests and unit are clean"

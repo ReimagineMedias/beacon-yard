@@ -75,6 +75,18 @@ game.ServerScriptService.RunGameTests:Invoke()
 
 Output shows `TEST PASS <name>` or `TEST FAIL <name>: <reason>` for each check. The command bar keeps its own `require` cache, so requiring the services from it would give you a second, empty copy. The bindable runs the suite inside the server script's cache instead. [tests/README.md](tests/README.md) has the client half and the details.
 
+## Unit tests
+
+`tests/` is a playtest: it runs inside a Play session with the real services. `unit/` is the other half, fast tests of the plain-function modules (`MatchRules`, `CrawlerBrain`, `ShopLabels`, `PlaceRole`, `DataMigration`) written with [Jest-Lua](https://github.com/jsdotlua/jest-lua). Jest-Lua only runs inside Roblox, so the specs live in a separate test place:
+
+```sh
+rojo build test.project.json -o beacon-yard-tests.rbxlx
+```
+
+Open `beacon-yard-tests.rbxlx` in Studio and press Play. The `RunUnitTests` script runs every `*.spec` module in `unit/specs/` and prints `UNIT SUITE DONE: <n> tests passed`, or `UNIT SUITE FAILED` with the failing names above it. The test place maps `src/server` into `ServerStorage`, where scripts do not run, so no game boots in it. The Jest packages are `dev-dependencies` in `wally.toml`, so `wally install` fetches them into `DevPackages/`, and only `test.project.json` maps that folder. They never ship in the game.
+
+CI builds the test place and type-checks the specs, but does not run them, because running Roblox code needs Roblox. Running them from CI would need Open Cloud's Luau execution, which this repo does not use yet.
+
 ## Challenges
 
 [challenges/](challenges/README.md) holds practice challenges with a test and a written solution each. Every challenge names the milestone it starts from.

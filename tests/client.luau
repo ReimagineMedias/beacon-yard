@@ -108,6 +108,22 @@ local function run()
 		end
 	end
 
+	-- Instance streaming sends each client only the parts near it, which is
+	-- what keeps a big world playable on a phone. The yard is about 100
+	-- studs across, so the minimum radius must cover all of it.
+	if workspace.StreamingEnabled and workspace.StreamingMinRadius >= 100 then
+		pass("streaming_on")
+	else
+		fail(
+			"streaming_on",
+			string.format(
+				"StreamingEnabled=%s StreamingMinRadius=%d",
+				tostring(workspace.StreamingEnabled),
+				workspace.StreamingMinRadius
+			)
+		)
+	end
+
 	-- The shop is a React tree. React names each Instance after its key,
 	-- so the panel and every button must be there under their old names.
 	local shop = playerGui:FindFirstChild("BeaconShop")

@@ -1,0 +1,52 @@
+name: event
+
+# Switches the Scrap Rush event on or off, with no new version of the game.
+# It changes two Experience Config values through Open Cloud and publishes
+# them; running servers pick them up in about a minute (FlagService).
+# Start it from the Actions tab.
+#
+# It needs, in the "production" environment (see "Deploying" in the README):
+#   secret ROBLOX_API_KEY       an Open Cloud key with the universe:write scope
+#   secret ROBLOX_UNIVERSE_ID   the experience id
+
+on:
+  workflow_dispatch:
+    inputs:
+      enabled:
+        description: Event on?
+        type: boolean
+        default: true
+      multiplier:
+        description: How many times a coin pickup pays (1 to 5)
+        type: number
+        default: 2
+      message:
+        description: Note for the config History on the Creator Hub
+        type: string
+        default: Scrap Rush
+
+concurrency:
+  group: event
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  event:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the event flag
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          ROBLOX_UNIVERSE_ID: ${{ secrets.ROBLOX_UNIVERSE_ID }}
+          ENABLED: ${{ inputs.enabled }}
+          MULTIPLIER: ${{ inputs.multiplier }}
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          node scripts/set-config.mjs \
+            "scrap_rush=$ENABLED" \
+            "scrap_rush_multiplier=$MULTIPLIER" \
+            --message "$MESSAGE"

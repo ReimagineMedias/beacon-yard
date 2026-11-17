@@ -1,0 +1,71 @@
+name: deploy
+
+# Publishes the game to Roblox with Open Cloud. It never runs by itself on a
+# push. You start it from the Actions tab, or publish a GitHub Release.
+#
+# It needs three things you create once (see "Deploying" in the README):
+#   a repository environment named "production", ideally with required
+#     reviewers, so a person approves every deploy
+#   secret ROBLOX_API_KEY    an Open Cloud key for your experience
+#   secret IDS_LOCAL_LUAU    the whole text of your src/shared/Ids.local.luau
+# Secrets belong to the environment, so only a job that runs in production
+# can read them, and a pull request from a fork never can.
+
+on:
+  workflow_dispatch:
+    inputs:
+      places:
+        description: Which place to publish
+        type: choice
+        options:
+          - both
+          - lobby
+          - yard
+        default: both
+  release:
+    types: [published]
+
+# One deploy at a time, and a running deploy is never cancelled halfway.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: CompeyDev/setup-rokit@v0.2.1
+        with:
+          version: v1.2.0
+      - name: wally install
+        run: wally install
+      - name: Write the ids file
+        env:
+          IDS_LOCAL_LUAU: ${{ secrets.IDS_LOCAL_LUAU }}
+        run: |
+          if [ -z "$IDS_LOCAL_LUAU" ]; then
+            echo "Set the IDS_LOCAL_LUAU secret to the text of your Ids.local.luau" >&2
+            exit 1
+          fi
+          printf '%s\n' "$IDS_LOCAL_LUAU" > src/shared/Ids.local.luau
+      - name: Build the art from your ids
+        run: node scripts/gen-assets.mjs
+      - name: Check
+        run: |
+          stylua --check .
+          selene src tests unit
+          bash scripts/typecheck.sh
+      - name: rojo build
+        run: |
+          mkdir -p build
+          rojo build default.project.json -o build/beacon-yard.rbxlx
+      - name: Publish
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          PLACES: ${{ inputs.places || 'both' }}
+        run: node scripts/publish-place.mjs "$PLACES" build/beacon-yard.rbxlx

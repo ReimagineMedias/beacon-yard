@@ -41,6 +41,10 @@ local Config = {
 	CRAWLER_REACH = 3,
 	CRAWLER_STUCK_SECONDS = 2,
 	CRAWLER_TICK_SECONDS = 0.1,
+	-- The Scrap Rush event (m14). The flag itself lives in Experience
+	-- Configs; these are the limits no config value may pass.
+	EVENT_DEFAULT_MULTIPLIER = 2,
+	EVENT_MAX_MULTIPLIER = 5,
 	-- Two places (m11): the lobby queue, the match and the leaderboard.
 	MATCH_SIZE = 2,
 	MATCH_WAIT_SECONDS = 20,

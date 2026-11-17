@@ -20,6 +20,7 @@ local AssetModels = require(Shared:WaitForChild("AssetModels"))
 local MeshForge = require(Shared:WaitForChild("MeshForge"))
 
 local Analytics = require(script.Parent.Analytics)
+local FlagService = require(script.Parent.FlagService)
 local DataService = require(script.Parent.DataService)
 local Remotes = require(script.Parent.Remotes)
 
@@ -130,7 +131,9 @@ local function spawnCoin(pad: BasePart)
 		claimed = true
 
 		local value = coin:GetAttribute("CoinValue")
-		local amount = if typeof(value) == "number" then value else Config.COIN_VALUE
+		local base = if typeof(value) == "number" then value else Config.COIN_VALUE
+		-- The Scrap Rush event multiplies every pickup. It is 1 when off.
+		local amount = math.floor(base * FlagService.coinMultiplier() + 0.5)
 		local balance = DataService.addCoins(player, amount)
 		Analytics.coinSource(player, amount, balance, Enum.AnalyticsEconomyTransactionType.Gameplay.Name, "CoinPickup")
 		Analytics.onboarding(player, "FirstCoin")

@@ -22,6 +22,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isSet as keySet, loadIds } from "./lib/ids.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const shared = path.join(root, "src", "shared");
@@ -33,30 +34,13 @@ const materialsOut = path.join(root, "assets", "materials");
 // Built in two pieces so the id guard does not flag this file.
 const ASSET_URL = "rbxasset" + "id://";
 
-// Ids files are plain "KEY = number," lines. Anything else is ignored.
-function readIds(file) {
-	const ids = {};
-	if (!existsSync(file)) {
-		return ids;
-	}
-	for (const line of readFileSync(file, "utf8").split("\n")) {
-		const match = /^\s*([A-Z][A-Z0-9_]*)\s*=\s*(\d+)\s*,?\s*(--.*)?$/.exec(line);
-		if (match) {
-			ids[match[1]] = match[2];
-		}
-	}
-	return ids;
-}
-
-const defaults = readIds(path.join(shared, "Ids.luau"));
-const local = readIds(path.join(shared, "Ids.local.luau"));
+const { defaults, local, ids } = loadIds(root);
 for (const key of Object.keys(local)) {
 	if (!(key in defaults)) {
 		console.warn(`warning: Ids.local.luau sets ${key}, which Ids.luau does not list`);
 	}
 }
-const ids = { ...defaults, ...local };
-const isSet = (key) => ids[key] !== undefined && ids[key] !== "0";
+const isSet = (key) => keySet(ids, key);
 
 mkdirSync(modelsOut, { recursive: true });
 mkdirSync(materialsOut, { recursive: true });

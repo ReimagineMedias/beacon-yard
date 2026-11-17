@@ -30,6 +30,8 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 	CRAWLER_MAX_HEALTH: number,
 	CRAWLER_BOUNTY: number,
 	PASS_SPEED_BONUS: number,
+	EVENT_DEFAULT_MULTIPLIER: number,
+	EVENT_MAX_MULTIPLIER: number,
 	COIN_PACK_COINS: number,
 	DATASTORE_NAME: string,
 }
@@ -85,6 +87,12 @@ type RoundApi = {
 }
 type CombatApi = {
 	trySwing: (player: Player, origin: unknown, direction: unknown) -> string,
+}
+type FlagApi = {
+	multiplier: (enabled: unknown, value: unknown) -> number,
+	available: () -> boolean,
+	coinMultiplier: () -> number,
+	refresh: () -> (),
 }
 type RoleApi = {
 	resolve: (placeId: number, lobbyId: number, yardId: number) -> string,
@@ -150,6 +158,7 @@ local CombatService = require(serverModule("CombatService")) :: CombatApi
 local SettingsService = require(serverModule("SettingsService")) :: SettingsApi
 local CrawlerBrain = require(serverModule("CrawlerBrain")) :: BrainApi
 local MatchRules = require(serverModule("MatchRules")) :: RulesApi
+local FlagService = require(serverModule("FlagService")) :: FlagApi
 local LobbyBuilder = require(serverModule("LobbyBuilder")) :: LobbyApi
 local QueueService = require(serverModule("QueueService")) :: QueueApi
 local LeaderboardService = require(serverModule("LeaderboardService")) :: BoardApi
@@ -865,6 +874,40 @@ local function run()
 				frenchPrice,
 				spanishWallet
 			)
+		)
+	end
+
+	-- The event flag. The rules are pure. The live check turns the flag on
+	-- with a testing value, which only this server sees, and skips where
+	-- Experience Configs did not load.
+	expect(
+		"event_flag_rules",
+		FlagService.multiplier(nil, nil) == 1
+			and FlagService.multiplier(false, 3) == 1
+			and FlagService.multiplier("yes", 3) == 1
+			and FlagService.multiplier(true, 3) == 3
+			and FlagService.multiplier(true, "x") == Config.EVENT_DEFAULT_MULTIPLIER
+			and FlagService.multiplier(true, 99) == Config.EVENT_MAX_MULTIPLIER
+			and FlagService.multiplier(true, 0.2) == 1,
+		"a FlagService rule gave the wrong multiplier"
+	)
+	if not FlagService.available() then
+		skip("event_flag_live", "Experience Configs did not load in this place")
+	else
+		local ConfigService = game:GetService("ConfigService")
+		local before = FlagService.coinMultiplier()
+		ConfigService:SetTestingValue("scrap_rush", true)
+		ConfigService:SetTestingValue("scrap_rush_multiplier", 3)
+		FlagService.refresh()
+		local during = FlagService.coinMultiplier()
+		ConfigService:ClearTestingValue("scrap_rush")
+		ConfigService:ClearTestingValue("scrap_rush_multiplier")
+		FlagService.refresh()
+		local after = FlagService.coinMultiplier()
+		expect(
+			"event_flag_live",
+			before == after and during == 3,
+			string.format("before=%g during=%g after=%g", before, during, after)
 		)
 	end
 

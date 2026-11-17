@@ -115,6 +115,66 @@ Textures and MaterialVariants are ordinary properties, so live sync updates them
 
 `node scripts/check-ids.mjs` fails if a 9-digit number or an asset URL appears outside the Ids files, so a real id cannot slip into a commit. CI runs it on every push.
 
+## Two places
+
+From `m11` the experience has two places, and both run this same code. `PlaceRole` reads `game.PlaceId` and boots the right half:
+
+| Place | Role | What runs |
+|---|---|---|
+| Start place (`PLACE_ID`) | Lobby | A small lobby built in code, the match queue and the best-drills board |
+| Second place (`YARD_PLACE_ID`) | Match | The yard, and a match that starts itself when the group has arrived |
+| Anything else, or an id at 0 | Solo | The game as it was up to `m09`: one place, no queue, no teleports |
+
+Solo is what you get from a fresh clone, so everything works without a second place. To use the lobby and the match you create the second place yourself:
+
+1. Build the place file and open it: `rojo build -o beacon-yard.rbxlx`.
+2. In Studio, `File` > `Publish to Roblox` to publish it as your experience's start place. That is the lobby.
+3. With the same file still open, `File` > `Publish As`, click your experience's tile, choose `Add as a new place`, and click `Create`. That is the yard.
+4. Copy both place ids from the places' pages on the Creator Hub. Put them in `src/shared/Ids.local.luau`: the start place as `PLACE_ID`, the new one as `YARD_PLACE_ID`.
+5. Rebuild the place file and publish it again to **both** places (steps 2 and 3, choosing the existing place each time). The code is the same in both. Only the ids in the built file tell each one what it is.
+6. Join the lobby with two accounts or two test clients, step on the gold pad, and wait. With fewer players than `MATCH_SIZE` the match starts after `MATCH_WAIT_SECONDS`.
+
+How a match gets made:
+
+1. Stepping on the pad adds you to a `MemoryStoreQueue`. The queue's name is global to the experience, so every lobby server shares one line.
+2. Each lobby server asks the queue for a group on a timer. The server that gets one publishes a message with `MessagingService` that carries a new GUID and the player ids.
+3. Every lobby server receives the message and teleports its own players, with `TeleportService:TeleportAsync` and `TeleportOptions.ReservedServerId` set to that GUID. The first teleport creates the reserved server and the rest join it.
+4. The match server waits for the group, runs one round, saves each player's coin haul to an `OrderedDataStore`, and teleports everyone back to the lobby, where the board shows the best hauls.
+
+Your profile crosses the teleport through ProfileStore's session lock: the lobby server ends its session as you leave, and the yard server's session waits for it. Teleport access is fine at its defaults, because both places are in one experience and the teleports are started by the server.
+
+MemoryStore, MessagingService and the leaderboard only work in a published place (or in Studio with access to API services turned on). Elsewhere each prints one warning and the lobby shows that scores are not available.
+
+## Deploying
+
+You can publish from Studio (`File` > `Publish to Roblox`). From `m14` you can also publish from the command line, or from GitHub, with Open Cloud.
+
+**Publish a build yourself.** Make an API key on the Creator Hub (`Creations` > `API Keys` > `Create API Key`). Add the Assets API to it, choose your experience, and give it Read and Write. Set it as an environment variable and publish:
+
+```sh
+export ROBLOX_API_KEY=<your key>
+rojo build -o beacon-yard.rbxlx
+node scripts/publish-place.mjs both beacon-yard.rbxlx
+```
+
+`both` publishes the same file to the lobby (`PLACE_ID`) and the yard (`YARD_PLACE_ID`); `lobby` and `yard` do one. Add `--dry-run` to see the request without sending it. The script waits until Roblox reports the new version as published.
+
+**Publish from GitHub.** `.github/workflows/deploy.yml` does the same on request. It runs only from the Actions tab or when you publish a GitHub Release, never on a push. Set it up once:
+
+1. In the repository's `Settings` > `Environments`, create an environment named `production`. Add yourself as a required reviewer, so every deploy waits for your approval.
+2. In that environment, add the secrets `ROBLOX_API_KEY` (the key above) and `IDS_LOCAL_LUAU` (the whole text of your `src/shared/Ids.local.luau`). The workflow writes the file, builds the art from your ids, checks the code, builds the place and publishes it.
+
+Secrets in an environment are readable only by a job that runs in it, so a pull request from a fork cannot get them, and the key never appears in a log. Scope the key to one experience. GitHub's runners have no fixed address, so leave the key's IP restriction off and set an expiry you will remember to renew.
+
+**Switch an event on without publishing.** Experience Configs are values the running game reads (`FlagService` reads `scrap_rush` and `scrap_rush_multiplier`). Change them on the Creator Hub's `Configs` page, or with a script:
+
+```sh
+export ROBLOX_API_KEY=<a key with the universe:write scope>
+node scripts/set-config.mjs scrap_rush=true scrap_rush_multiplier=2 --universe <experience id>
+```
+
+Servers pick the change up in about a minute. `.github/workflows/event.yml` runs the same script from the Actions tab, with `ROBLOX_API_KEY` and `ROBLOX_UNIVERSE_ID` as secrets in the `production` environment, so someone who is not a developer can start the weekend event with a checkbox.
+
 ## Checks
 
 CI runs the same four commands you can run locally, after `wally install`:

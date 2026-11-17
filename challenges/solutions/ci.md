@@ -30,3 +30,14 @@ return SeleneProbe
 Delete `src/server/SeleneProbe.luau`. Push again. Lint should print 0 errors, 0 warnings, 0 parse errors, and the workflow conclusion should be success.
 
 Do not change `COIN_VALUE`. Do not publish the experience. Do not force-push.
+
+## Four ways to turn CI red (the m13 lesson's level 3)
+
+Starts from `m13-art-pass`. The lint job above is one of four checks; the lesson asks you to break each one on purpose, read the message and fix it. The grader is each command's exit code. Do them one at a time and clean up after each.
+
+1. **Format.** Create `src/shared/Messy.luau` with `local  x   =  1` and `return   x`. `stylua --check .` prints a diff and exits 1. Run `stylua src/shared/Messy.luau`, check again (exit 0), then delete the file.
+2. **Lint.** The Selene probe above. `selene src tests` prints `warning[unused_variable]` and exits 1. Delete the probe.
+3. **Id guard.** A new file under `src/shared` that assigns a nine-digit number to a local (the digits one to nine in order will do). `node scripts/check-ids.mjs` names the file, the line and the number, and exits 1. Delete the file. This page does not spell the number out, because the guard also scans Markdown.
+4. **Build.** In `default.project.json`, change `src/loading` to a folder that does not exist. `rojo build default.project.json -o build/beacon-yard.rbxlx` (after `mkdir -p build`) says the `$path` could not be turned into an Instance, and exits 1. Restore the file with `git checkout default.project.json`.
+
+At the end, all four commands exit 0 and `git status` shows nothing to commit. Do not commit any probe, and do not force-push.

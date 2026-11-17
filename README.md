@@ -53,8 +53,9 @@ From `m09` the game uses Wally packages. [React-lua](https://github.com/jsdotlua
 | `m11-two-places` | A lobby and the yard as two places of one experience: a MemoryStore queue, MessagingService, reserved-server teleports and a leaderboard |
 | `m12-money` | A Speed Pass game pass, two badges with safe award rules, an onboarding funnel and coin economy events |
 | `m13-art-pass` | A rigged drone whose rotors spin on Motor6D joints, and MaterialVariants from four CC0 texture sets |
+| `m14-ship` | Type check in CI, Jest-Lua specs, streaming, a French and Spanish shop, an event flag from Experience Configs, and Open Cloud deploys |
 
-Later milestones (`m14` to `m14`) build on `m13`. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
+The core loop stops growing at `m06`, and every later tag adds one idea on top of it. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
 
 To read or run a milestone, check out its tag. A worktree keeps your own branch untouched:
 
@@ -123,7 +124,7 @@ From `m11` the experience has two places, and both run this same code. `PlaceRol
 |---|---|---|
 | Start place (`PLACE_ID`) | Lobby | A small lobby built in code, the match queue and the best-drills board |
 | Second place (`YARD_PLACE_ID`) | Match | The yard, and a match that starts itself when the group has arrived |
-| Anything else, or an id at 0 | Solo | The game as it was up to `m09`: one place, no queue, no teleports |
+| Anything else, or an id at 0 | Solo | The game as it was up to `m10`: one place, no queue, no teleports |
 
 Solo is what you get from a fresh clone, so everything works without a second place. To use the lobby and the match you create the second place yourself:
 

@@ -52,6 +52,9 @@ Every challenge starts from a milestone tag. Check that tag out (or any later on
 | `rotor-spin` | `m13-art-pass` | Drone rotors that spin faster as the drone is hurt |
 | `pbr-textures` | `m13-art-pass` | A fifth CC0 MaterialVariant, with its source recorded (checklist, no Luau test) |
 | `match-priority` | `m11-two-places` | Queue priority for failed-teleport retries and pass owners, in `match_priority_work.luau` |
+| `flag-schedule` | `m14-ship` | A start and end time for the event flag, in `flag_schedule_work.luau` |
+| `localize-german` | `m14-ship` | A German column in `Strings.csv` |
+| `typecheck` | `m14-ship` | Break the type check on purpose and read each error (checklist, no Luau test) |
 | `profilestore` | `m10-memory` | A new saved field that `Reconcile` adds to old profiles |
 | `migration` | `m10-memory` | Legacy coins that were saved as text |
 | `capstone_daily`, `capstone_drone`, `capstone_leaderboard`, `capstone_mobile`, `capstone_pass`, `capstone_receipt` | `m06-drone-wrench` | Capstone projects. You edit the matching file in `work/` |

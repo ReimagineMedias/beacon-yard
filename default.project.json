@@ -58,6 +58,15 @@
         "OutdoorAmbient": [0.5490196078431373, 0.3764705882352941, 0.2823529411764706]
       }
     },
+    "LocalizationService": {
+      "$className": "LocalizationService",
+      "BeaconStrings": {
+        "$path": "src/locale/Strings.csv",
+        "$properties": {
+          "SourceLocaleId": "en"
+        }
+      }
+    },
     "MaterialService": {
       "$className": "MaterialService",
       "$path": "assets/materials"

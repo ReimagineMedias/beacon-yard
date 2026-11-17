@@ -1,0 +1,16 @@
+Key,Source,Context,Example,en,fr,es
+shop.title,Quartermaster,Heading of the shop panel. The quartermaster is the character who sells gear.,,Quartermaster,Intendant,Intendente
+shop.close,Close,Button that closes the shop.,,Close,Fermer,Cerrar
+shop.speed,Speed,Name of the permanent speed upgrade bought with coins.,,Speed,Vitesse,Velocidad
+shop.speed.detail,faster for good,What the Speed upgrade does. Follows the price on the button.,,faster for good,plus rapide pour toujours,más rápido para siempre
+shop.shield,Shield,Name of the one-hit shield bought with coins.,,Shield,Bouclier,Escudo
+shop.shield.detail,blocks one drone hit,What the Shield does. Follows the price on the button.,,blocks one drone hit,bloque une attaque du drone,bloquea un golpe del dron
+shop.price,{n} coins,A price in coins. {n} is a whole number.,5 coins,{n} coins,{n} pièces,{n} monedas
+shop.item.short,"{price}, need {short} more",Shown instead of the detail when the player cannot afford the item. {price} is a price like 25 coins and {short} is how many more coins they need.,"25 coins, need 15 more","{price}, need {short} more","{price}, il en manque {short}","{price}, faltan {short}"
+shop.item.ok,"{price}, {detail}",Price and detail on an item the player can afford.,"25 coins, faster for good","{price}, {detail}","{price}, {detail}","{price}, {detail}"
+shop.wallet,You have {n} coins,The player's coin total at the top of the shop.,You have 7 coins,You have {n} coins,Vous avez {n} pièces,Tienes {n} monedas
+shop.pack,Coin Pack,Name of a pack of coins bought with Robux.,,Coin Pack,Pack de pièces,Paquete de monedas
+shop.pack.ready,{n} coins,How many coins the pack gives. {n} is a whole number.,50 coins,{n} coins,{n} pièces,{n} monedas
+shop.pass,Speed Pass,Name of the permanent speed boost bought once with Robux.,,Speed Pass,Passe de vitesse,Pase de velocidad
+shop.pass.owned,owned,Shown on the Speed Pass once the player has bought it.,,owned,acquis,adquirido
+shop.pass.sale,"+{bonus} speed for good, Robux","What the Speed Pass sells. {bonus} is a whole number, and Robux is the currency name, so keep it.","+4 speed for good, Robux","+{bonus} speed for good, Robux","+{bonus} de vitesse pour toujours, Robux","+{bonus} de velocidad para siempre, Robux"

@@ -108,6 +108,10 @@ These run after the Output watch.
 
 `streaming_on` (client) checks that `Workspace.StreamingEnabled` is on and the minimum radius covers the whole yard (at least 100 studs). Client code must never assume a part is there: the HUD, the sparks and the rotors look parts up by tag or with `FindFirstChild`, and do nothing when they are missing.
 
+## Localisation check (from `m14`)
+
+`localization_table` compares `LocalizationService.BeaconStrings` (built from `src/locale/Strings.csv`) with the English templates in `ShopLabels`: the same keys and the same Source text. It also asks a French and a Spanish Translator for three sentences, so a column that is empty or misaligned fails. Adding a string means adding it to both places, and this check is what catches forgetting one.
+
 ## Checks that can skip
 
 `datastore_roundtrip` and `receipt_idempotent` need a published place with Studio access to API services, and they print `TEST SKIP` when ProfileStore has no DataStore access. `datastore_roundtrip` saves the live profile, reads it back with `ProfileStore:GetAsync`, and checks that the legacy import ran. `receipt_idempotent` also needs `COIN_PACK_PRODUCT_ID` in your `Ids.local.luau`. It calls `MonetizationService.process` directly with a made-up purchase id, so no Robux are spent.

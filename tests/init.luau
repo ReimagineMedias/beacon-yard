@@ -811,6 +811,7 @@ local function run()
 		wallet: (coins: number) -> string,
 		pack: (ready: boolean, packCoins: number) -> string,
 		pass: (ready: boolean, owned: boolean, bonus: number) -> string,
+		source: () -> { [string]: string },
 	}
 	expect(
 		"shop_labels",
@@ -824,6 +825,48 @@ local function run()
 			and string.find(ShopLabels.pass(true, false, 4), "+4 speed", 1, true) ~= nil,
 		"a ShopLabels sentence changed"
 	)
+
+	-- The CSV is the other half of ShopLabels: the same keys, the same
+	-- English, and a French and a Spanish column that a Translator reads.
+	local strings = game:GetService("LocalizationService"):FindFirstChild("BeaconStrings")
+	if strings == nil or not strings:IsA("LocalizationTable") then
+		fail("localization_table", "LocalizationService.BeaconStrings is missing")
+	else
+		local source = ShopLabels.source()
+		local entries = strings:GetEntries() :: { { Key: string, Source: string } }
+		local sourceCount = 0
+		for _ in source do
+			sourceCount += 1
+		end
+		local drift: { string } = {}
+		for _, entry in entries do
+			if source[entry.Key] ~= entry.Source then
+				table.insert(drift, entry.Key)
+			end
+		end
+		local french = strings:GetTranslator("fr")
+		local spanish = strings:GetTranslator("es")
+		local frenchClose = french:FormatByKey("shop.close")
+		local frenchPrice = french:FormatByKey("shop.price", { n = 5 })
+		local spanishWallet = spanish:FormatByKey("shop.wallet", { n = 7 })
+		expect(
+			"localization_table",
+			#entries == sourceCount
+				and #drift == 0
+				and frenchClose == "Fermer"
+				and frenchPrice == "5 pièces"
+				and spanishWallet == "Tienes 7 monedas",
+			string.format(
+				"entries=%d keys=%d drift=%s fr=%s,%s es=%s",
+				#entries,
+				sourceCount,
+				table.concat(drift, ","),
+				frenchClose,
+				frenchPrice,
+				spanishWallet
+			)
+		)
+	end
 
 	-- The crawler's decisions, with no crawler needed.
 	local function brain(state: string, stunned: boolean, distance: number?, failed: boolean): string

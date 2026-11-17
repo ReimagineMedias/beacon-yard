@@ -12,6 +12,44 @@ local describe = JestGlobals.describe
 local it = JestGlobals.it
 local expect = JestGlobals.expect
 
+describe("ShopLabels.english", function()
+	it("fills each placeholder from the arguments", function()
+		local args: ShopLabels.Args = { n = 25 }
+		expect(ShopLabels.english("shop.price", args)).toBe("25 coins")
+	end)
+
+	it("leaves a placeholder alone when its argument is missing", function()
+		expect(ShopLabels.english("shop.price", {})).toBe("{n} coins")
+	end)
+
+	it("returns an unknown key as itself, so a typo shows on screen", function()
+		expect(ShopLabels.english("shop.nope")).toBe("shop.nope")
+	end)
+end)
+
+describe("a translate function", function()
+	it("is asked for the sentence instead of the English one", function()
+		local function shout(key: string, _args: ShopLabels.Args?): string
+			return string.upper(key)
+		end
+		expect(ShopLabels.wallet(7, shout)).toBe("SHOP.WALLET")
+	end)
+
+	it("gets the arguments its sentence needs", function()
+		local seen: { [string]: string | number } = {}
+		local function spy(_key: string, args: ShopLabels.Args?): string
+			if args ~= nil then
+				for name, value in args do
+					seen[name] = value
+				end
+			end
+			return ""
+		end
+		ShopLabels.wallet(7, spy)
+		expect(seen.n).toBe(7)
+	end)
+end)
+
 describe("ShopLabels.item", function()
 	it("says how many coins are missing when you cannot afford it", function()
 		expect(ShopLabels.item("Speed", 25, 10, "faster for good")).toBe("Speed\n25 coins, need 15 more")

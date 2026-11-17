@@ -34,3 +34,17 @@ end
 Then update the `shop_labels` assertions in `tests/init.luau` that spell the old wallet sentence. They still pass for 7 coins, so add one for 1.
 
 In Play, nothing else changes. The component calls the same functions and React re-renders the button when the coin count does.
+
+From `m14` the label functions take an optional translate function as their last argument, and `price` looks like this:
+
+```lua
+function ShopLabels.price(price: number, t: Translate?): string
+	if price == 1 then
+		return "1 coin"
+	end
+	local translate: Translate = t or ShopLabels.english
+	return translate("shop.price", withArgs({ n = price }))
+end
+```
+
+The special case for one coin is English only, so it sits before the translator is asked. A real fix for every language would add a plural form to the strings table instead.

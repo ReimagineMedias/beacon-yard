@@ -24,6 +24,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Accessibility = require(script.Parent.Accessibility)
 local Controls = require(script.Parent.Controls)
+local Localize = require(script.Parent.Localize)
 
 local sharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local ShopLabels = require(sharedFolder:WaitForChild("ShopLabels"))
@@ -122,6 +123,9 @@ local function ShopApp(props: ShopProps)
 	local coins, setCoins = React.useState(readCoins(player))
 	local owned, setOwned = React.useState(player:GetAttribute("SpeedPass") == true)
 	local textScale, setTextScale = React.useState(Accessibility.textScale())
+	-- Counts up when the player's Translator arrives, so the labels are
+	-- described again in their language.
+	local _language, setLanguage = React.useState(0)
 	local popRef = React.useRef(nil :: UIScale?)
 	local speedRef = React.useRef(nil :: TextButton?)
 
@@ -165,6 +169,20 @@ local function ShopApp(props: ShopProps)
 		end)
 		return function()
 			connection:Disconnect()
+		end
+	end, {})
+
+	-- The Translator loads in the background. English shows until it does.
+	React.useEffect(function()
+		local cancelled = false
+		task.spawn(function()
+			Localize.load()
+			if not cancelled then
+				setLanguage(1)
+			end
+		end)
+		return function()
+			cancelled = true
 		end
 	end, {})
 
@@ -212,6 +230,7 @@ local function ShopApp(props: ShopProps)
 	end
 
 	local prices = props.prices
+	local t = Localize.t
 	local function textSize(base: number): number
 		return math.floor(base * textScale + 0.5)
 	end
@@ -248,7 +267,7 @@ local function ShopApp(props: ShopProps)
 			FontFace = boldFont(),
 			TextSize = textSize(28),
 			TextColor3 = INK,
-			Text = "Quartermaster",
+			Text = t("shop.title"),
 			LayoutOrder = 1,
 		}),
 		Wallet = e("TextLabel", {
@@ -258,13 +277,13 @@ local function ShopApp(props: ShopProps)
 			FontFace = boldFont(),
 			TextSize = textSize(18),
 			TextColor3 = GOLD,
-			Text = ShopLabels.wallet(coins),
+			Text = ShopLabels.wallet(coins, t),
 			LayoutOrder = 2,
 		}),
 		Speed = e(ShopButton, {
 			order = 3,
 			color = Color3.fromRGB(28, 122, 78),
-			text = ShopLabels.item("Speed", prices.speed, coins, "faster for good"),
+			text = ShopLabels.item(t("shop.speed"), prices.speed, coins, t("shop.speed.detail"), t),
 			dim = coins < prices.speed,
 			textScale = textScale,
 			buttonRef = speedRef,
@@ -273,7 +292,7 @@ local function ShopApp(props: ShopProps)
 		Shield = e(ShopButton, {
 			order = 4,
 			color = Color3.fromRGB(36, 92, 168),
-			text = ShopLabels.item("Shield", prices.shield, coins, "blocks one drone hit"),
+			text = ShopLabels.item(t("shop.shield"), prices.shield, coins, t("shop.shield.detail"), t),
 			dim = coins < prices.shield,
 			textScale = textScale,
 			onActivated = buy("Shield"),
@@ -281,7 +300,7 @@ local function ShopApp(props: ShopProps)
 		CoinPack = e(ShopButton, {
 			order = 5,
 			color = if props.packReady then Color3.fromRGB(168, 112, 28) else SLATE,
-			text = ShopLabels.pack(props.packReady, prices.packCoins),
+			text = ShopLabels.pack(props.packReady, prices.packCoins, t),
 			dim = false,
 			textScale = textScale,
 			onActivated = buy("CoinPack"),
@@ -289,7 +308,7 @@ local function ShopApp(props: ShopProps)
 		SpeedPass = e(ShopButton, {
 			order = 6,
 			color = if props.passReady then Color3.fromRGB(112, 56, 168) else SLATE,
-			text = ShopLabels.pass(props.passReady, owned, prices.passBonus),
+			text = ShopLabels.pass(props.passReady, owned, prices.passBonus, t),
 			dim = false,
 			textScale = textScale,
 			onActivated = buy("SpeedPass"),
@@ -303,7 +322,7 @@ local function ShopApp(props: ShopProps)
 			FontFace = boldFont(),
 			TextSize = textSize(20),
 			TextColor3 = INK,
-			Text = "Close",
+			Text = t("shop.close"),
 			LayoutOrder = 7,
 			[React.Event.Activated] = function()
 				setOpen(false)

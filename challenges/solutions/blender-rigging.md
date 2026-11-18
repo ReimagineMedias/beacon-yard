@@ -24,7 +24,7 @@ DroneRig (Model)
 1. One mesh object named `Drone`, transforms applied, 1 Blender unit per stud.
 2. An armature: `Root` at 0, 0, 0; `Body` parented to `Root`; the four rotor bones parented to `Body`, heads at the rotor centres. In Blender coordinates those are (±1.0735, ±0.791, 0.696), converted from the template's Roblox positions with Blender (x, -z, y).
 3. Parent the mesh to the armature With Automatic Weights, then assign each rotor's vertices at weight 1 to its rotor group only, and the body to `Body`. `Root` stays empty.
-4. Export FBX with the mesh and the armature selected: Forward -Z, Up Y, Apply Scalings FBX Unit Scale, Add Leaf Bones off, Bake Animation off.
+4. Export FBX with the mesh and the armature selected: Forward Z Forward, Up Y Up (Roblox's Blender guide), Apply Scalings FBX Unit Scale, Add Leaf Bones off, Bake Animation off. The Blender positions in step 2 came from the template's older Forward -Z export, so with Z Forward the drone may face the other way in the Importer preview. The test reads bone names and hierarchy only, so it does not care.
 
 ## Studio
 

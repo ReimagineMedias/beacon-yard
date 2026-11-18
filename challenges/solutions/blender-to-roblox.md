@@ -6,7 +6,9 @@ There is no Luau test. The acceptance is this checklist and an Explorer screensh
 
 ## Import the cone
 
-Export `TrafficCone` to FBX with the generator's choices: selected mesh only, scale 1, apply unit scale off, forward -Z, up Y, triangulate.
+Export `TrafficCone` to FBX with the settings in Roblox's Blender guide: Limit to Selected Objects, Transform, Apply Scalings: FBX Unit Scale, Forward: Z Forward, Up: Y Up, triangulate. The guide's other scale controls are an export Scale of 0.01, or Scene Units, Unit Scale 0.01. Default FBX settings import unexpectedly large.
+
+The committed templates in `assets/templates/` came from an older export: scale 1, apply unit scale off, forward -Z, up Y. Those meshes arrived 100 times too big, and each template sets the MeshPart `Size` in studs, which scales the mesh back down. That export was left as shipped. The settings above get a mesh to the right size before the template has to correct it.
 
 In Studio, File, then Import.
 

@@ -9,8 +9,8 @@ jobs:
     name: format
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: CompeyDev/setup-rokit@v0.2.1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab # v0.2.1
         with:
           version: v1.2.0
       - name: stylua --check .
@@ -20,8 +20,8 @@ jobs:
     name: lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: CompeyDev/setup-rokit@v0.2.1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab # v0.2.1
         with:
           version: v1.2.0
       - name: selene src tests
@@ -33,8 +33,8 @@ jobs:
     name: type check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: CompeyDev/setup-rokit@v0.2.1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab # v0.2.1
         with:
           version: v1.2.0
       - name: wally install
@@ -46,7 +46,7 @@ jobs:
     name: id guard
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: node scripts/check-ids.mjs
         run: node scripts/check-ids.mjs
 
@@ -54,7 +54,7 @@ jobs:
     name: challenge index
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: node scripts/check-challenges.mjs
         run: node scripts/check-challenges.mjs
 
@@ -62,8 +62,8 @@ jobs:
     name: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: CompeyDev/setup-rokit@v0.2.1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab # v0.2.1
         with:
           version: v1.2.0
       - name: wally install
@@ -74,7 +74,7 @@ jobs:
           rojo build default.project.json -o build/beacon-yard.rbxlx
       - name: rojo build the unit-test place
         run: rojo build test.project.json -o build/beacon-yard-tests.rbxlx
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: beacon-yard-rbxlx
           path: build/beacon-yard.rbxlx
@@ -83,12 +83,20 @@ jobs:
     name: every milestone tag
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           fetch-tags: true
-      - uses: CompeyDev/setup-rokit@v0.2.1
+      - uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab # v0.2.1
         with:
           version: v1.2.0
       - name: scripts/check-milestones.sh
         run: bash scripts/check-milestones.sh
+
+  actions-pinned:
+    name: actions pinned
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: node scripts/check-actions-pinned.mjs
+        run: node scripts/check-actions-pinned.mjs

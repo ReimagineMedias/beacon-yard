@@ -189,6 +189,8 @@ rojo build -o beacon-yard.rbxlx
 
 `bash scripts/check-milestones.sh` runs all four on every milestone tag, each in a temporary worktree.
 
+Pin every third-party action in `.github/workflows/` to a full commit SHA with the tag in a comment (`uses: owner/action@<40-char sha> # v4`); `node scripts/check-actions-pinned.mjs` fails CI on any other `uses:`.
+
 From `m14`, CI also type-checks `src/` and `tests/` with `luau-lsp`: run `bash scripts/typecheck.sh` after `wally install`. The older tags are not held to it, because they were written before it existed.
 
 ## Licence

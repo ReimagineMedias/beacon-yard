@@ -9,7 +9,7 @@ local challenge = require(game.ReplicatedStorage.GameTests.challenges.capstone_d
 challenge.run(nil)
 ```
 
-Swap `capstone_drone` for `capstone_daily`, `capstone_pass`, `capstone_leaderboard`, `capstone_mobile`, or `capstone_receipt`.
+Swap `capstone_drone` for `capstone_daily`, `capstone_pass`, `capstone_leaderboard`, `capstone_mobile`, `capstone_receipt`, or `capstone_lobby`.
 
 ## Second drone
 
@@ -130,3 +130,36 @@ end
 ```
 
 The Coin Pack product grants 50 once. The same purchase id returns granted and adds 0. Product 0 adds 0 and returns not granted. Nothing here talks to Roblox, so no Robux move.
+
+## Lobby queue (from scratch)
+
+`work/capstone_lobby.luau`
+
+```lua
+function Lobby.formMatches(queue: { number }, size: number, minPlayers: number): ({ { number } }, { number })
+	local seen: { [number]: boolean } = {}
+	local unique: { number } = {}
+	for _, userId in queue do
+		if not seen[userId] then
+			seen[userId] = true
+			table.insert(unique, userId)
+		end
+	end
+	local matches: { { number } } = {}
+	local index = 1
+	while #unique - index + 1 >= size do
+		table.insert(matches, table.move(unique, index, index + size - 1, 1, {}))
+		index += size
+	end
+	local leftover = table.move(unique, index, #unique, 1, {})
+	if #leftover > 0 and #leftover >= minPlayers then
+		table.insert(matches, leftover)
+		leftover = {}
+	end
+	return matches, leftover
+end
+```
+
+Duplicates are dropped first, in join order. Full matches of `size` come next, then a leftover of at least `minPlayers` starts as a smaller match. `table.move` copies into new tables, so the caller's queue is untouched. At `m11-two-places` this function runs in the lobby place: each match gets a fresh GUID from `HttpService:GenerateGUID(false)`, set as `TeleportOptions.ReservedServerId`, and `TeleportService:TeleportAsync` sends the players. `ReserveServer` and `ReserveServerAsync` are deprecated, so do not use them. The remaining ids stay in the queue.
+
+Passes: `two_full`, `leftover_starts`, `leftover_waits`, `duplicates_once`, `empty_queue`, `queue_untouched`.

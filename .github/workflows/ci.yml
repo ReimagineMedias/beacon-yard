@@ -50,6 +50,14 @@ jobs:
       - name: node scripts/check-ids.mjs
         run: node scripts/check-ids.mjs
 
+  challenges:
+    name: challenge index
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: node scripts/check-challenges.mjs
+        run: node scripts/check-challenges.mjs
+
   build:
     name: build
     runs-on: ubuntu-latest

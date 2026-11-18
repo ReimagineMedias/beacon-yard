@@ -7,7 +7,7 @@ The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio b
 - Milestones are annotated tags `mNN-name` on `main`, a linear patch stack. `m00`..`m05` build a hand-placed yard; `m06` moves the yard into `MapBuilder` and finishes the core loop. One new idea per milestone, a header comment in every Luau file.
 - Published tags never move. Before publication the stack may be rebuilt, but every tag must still pass `bash scripts/check-milestones.sh` (stylua, selene, id guard, rojo build in a temp worktree per tag).
 - `MILESTONES.md` is generated: `node scripts/milestones.mjs` after adding a tag.
-- Challenges live in `challenges/` (mapped to `ReplicatedStorage.GameTests.challenges`). A challenge file first appears at the tag it starts from, and carries `milestone = "<tag>"` plus a header line.
+- Challenges live in `challenges/` (mapped to `ReplicatedStorage.GameTests.challenges`). A challenge file first appears at the tag it starts from, and carries `milestone = "<tag>"` plus a header line. `node scripts/check-challenges.mjs` (CI job `challenge index`) checks that every challenge has exactly one row in `challenges/README.md` (name, start tag, what it teaches), a solution in `challenges/solutions/` (`capstone_*` share `capstone.md`), and that every learner file (`work/*.luau`, `*_work`, `*_branch`, `*_record`) is read by a test. Keep new challenges to that shape. The challenge tests run outside Studio with a `script`/`require` shim in the browser runner at `D:CodeRoblox.stagingluau-runner` (`node test/node-run.mjs file.luau`).
 
 ## Ids (account-bound numbers)
 

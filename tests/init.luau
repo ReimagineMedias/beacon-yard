@@ -794,7 +794,14 @@ local function run()
 	else
 		local first = LeaderboardService.record(player, 42)
 		local second = LeaderboardService.record(player, 7)
+		-- GetSortedAsync is cached for a few seconds, and the probe above cached
+		-- an empty page, so wait for the new row instead of reading it at once.
 		local after = LeaderboardService.rows()
+		local deadline = os.clock() + 15
+		while after ~= nil and #after == 0 and os.clock() < deadline do
+			task.wait(1)
+			after = LeaderboardService.rows()
+		end
 		local top = if after then after[1] else nil
 		expect(
 			"leaderboard_best",
@@ -856,8 +863,8 @@ local function run()
 		local french = strings:GetTranslator("fr")
 		local spanish = strings:GetTranslator("es")
 		local frenchClose = french:FormatByKey("shop.close")
-		local frenchPrice = french:FormatByKey("shop.price", { n = 5 })
-		local spanishWallet = spanish:FormatByKey("shop.wallet", { n = 7 })
+		local frenchPrice = french:FormatByKey("shop.price", { n = "5" })
+		local spanishWallet = spanish:FormatByKey("shop.wallet", { n = "7" })
 		expect(
 			"localization_table",
 			#entries == sourceCount

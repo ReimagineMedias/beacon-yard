@@ -4,9 +4,11 @@
 -- and prints one summary line. Jest-Lua only runs inside Roblox, so this
 -- is a script in the test place: build it with
 --   rojo build test.project.json -o beacon-yard-tests.rbxlx
--- open that file in Studio, and press Play. This place has no yard and
--- starts no game code, because src/server is mapped into ServerStorage,
--- where scripts do not run.
+-- open that file in Studio, and run this file's contents from the command
+-- bar in Edit mode. Do not press Play: Jest-Lua needs debug.loadmodule or
+-- ModuleScript.Source, which a script in a Play session may not use.
+-- This place has no yard and starts no game code, because src/server is
+-- mapped into ServerStorage, where scripts do not run.
 --
 -- The specs cover the plain-function modules (MatchRules, CrawlerBrain,
 -- ShopLabels, PlaceRole, DataMigration). They need no Play session of

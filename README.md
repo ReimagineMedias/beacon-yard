@@ -84,7 +84,7 @@ Output shows `TEST PASS <name>` or `TEST FAIL <name>: <reason>` for each check. 
 rojo build test.project.json -o beacon-yard-tests.rbxlx
 ```
 
-Open `beacon-yard-tests.rbxlx` in Studio and press Play. The `RunUnitTests` script runs every `*.spec` module in `unit/specs/` and prints `UNIT SUITE DONE: <n> tests passed`, or `UNIT SUITE FAILED` with the failing names above it. The test place maps `src/server` into `ServerStorage`, where scripts do not run, so no game boots in it. The Jest packages are `dev-dependencies` in `wally.toml`, so `wally install` fetches them into `DevPackages/`, and only `test.project.json` maps that folder. They never ship in the game.
+Open `beacon-yard-tests.rbxlx` in Studio, stay in Edit mode, and run the contents of `unit/run.server.luau` from the command bar (or with Studio MCP `execute_luau` on the Edit datamodel). Pressing Play does not work: Jest-Lua loads each spec with `debug.loadmodule` or by reading its `Source`, and a script in a Play session may do neither (`lacking capability PluginOrOpenCloud`), so all six suites fail to run. The runner runs every `*.spec` module in `unit/specs/` and prints `UNIT SUITE DONE: <n> tests passed`, or `UNIT SUITE FAILED` with the failing names above it. The test place maps `src/server` into `ServerStorage`, where scripts do not run, so no game boots in it. The Jest packages are `dev-dependencies` in `wally.toml`, so `wally install` fetches them into `DevPackages/`, and only `test.project.json` maps that folder. They never ship in the game.
 
 CI builds the test place and type-checks the specs, but does not run them, because running Roblox code needs Roblox. Running them from CI would need Open Cloud's Luau execution, which this repo does not use yet.
 

@@ -43,6 +43,20 @@ function Localize.ready(): boolean
 	return translator ~= nil
 end
 
+-- A Translator writes a number argument with two decimals (5 becomes
+-- "5.00"), so every value goes in as text and the number keeps its own
+-- tostring.
+local function asText(args: ShopLabels.Args?): ShopLabels.Args?
+	if args == nil then
+		return nil
+	end
+	local text: ShopLabels.Args = {}
+	for name, value in args do
+		text[name] = tostring(value)
+	end
+	return text
+end
+
 -- The text for a key, with its {placeholders} filled from args. A
 -- Translator throws when it has no entry for the key, so the call is in
 -- pcall and the English text takes over.
@@ -50,7 +64,7 @@ function Localize.t(key: string, args: ShopLabels.Args?): string
 	local current = translator
 	if current ~= nil then
 		local ok, text = pcall(function()
-			return current:FormatByKey(key, args)
+			return current:FormatByKey(key, asText(args))
 		end)
 		if ok and typeof(text) == "string" then
 			return text

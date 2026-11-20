@@ -12,6 +12,7 @@ type RoundApi = {
 }
 
 type Ctx = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	player: Player?,
 }
 
@@ -25,22 +26,6 @@ local function serverModule(name: string): ModuleScript
 end
 
 local RoundService = require(serverModule("RoundService")) :: RoundApi
-
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function expect(name: string, ok: boolean, reason: string)
-	if ok then
-		pass(name)
-	else
-		fail(name, reason)
-	end
-end
 
 local function phase(): string
 	local value = workspace:GetAttribute("RoundPhase")
@@ -78,16 +63,26 @@ local function finish()
 end
 
 local function run(ctx: Ctx?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	local player = if ctx and ctx.player then ctx.player else Players:GetPlayers()[1]
 	if player == nil then
-		fail("lamp_rate", "no player in the server")
+		expect("lamp_rate", false, "no player in the server")
 		print("TEST SUITE DONE")
 		return
 	end
 
 	local emitter = motes()
 	if emitter == nil then
-		fail("lamp_rate", "LampMotes is missing")
+		expect("lamp_rate", false, "LampMotes is missing")
 		print("TEST SUITE DONE")
 		return
 	end
@@ -96,7 +91,7 @@ local function run(ctx: Ctx?)
 		return phase() == "Idle"
 	end)
 	if not idleReady then
-		fail("lamp_rate", "phase did not return to Idle before the check")
+		expect("lamp_rate", false, "phase did not return to Idle before the check")
 		print("TEST SUITE DONE")
 		return
 	end

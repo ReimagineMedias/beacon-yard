@@ -13,14 +13,6 @@ local RunService = game:GetService("RunService")
 
 local NAME = "input_remap"
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
 local function has(bound: unknown, key: Enum.KeyCode): boolean
 	if typeof(bound) ~= "table" then
 		return false
@@ -32,9 +24,19 @@ local function has(bound: unknown, key: Enum.KeyCode): boolean
 	return table.find(inputs :: { unknown }, key) ~= nil
 end
 
-local function run(_ctx: unknown)
+local function run(ctx: { expect: ((name: string, ok: boolean, reason: string) -> ())? }?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	if RunService:IsServer() then
-		fail(NAME, "run this module on the client, the same way as tests/client.luau")
+		expect(NAME, false, "run this module on the client, the same way as tests/client.luau")
 		return
 	end
 	local info = ContextActionService:GetAllBoundActionInfo()
@@ -48,9 +50,13 @@ local function run(_ctx: unknown)
 		and has(zoom, Enum.KeyCode.ButtonY)
 		and not has(zoom, Enum.KeyCode.ButtonR1)
 	if touch and swingOk and zoomOk then
-		pass(NAME)
+		expect(NAME, true, "")
 	else
-		fail(NAME, string.format("touch=%s swing=%s zoom=%s", tostring(touch), tostring(swingOk), tostring(zoomOk)))
+		expect(
+			NAME,
+			false,
+			string.format("touch=%s swing=%s zoom=%s", tostring(touch), tostring(swingOk), tostring(zoomOk))
+		)
 	end
 	print("TEST CLIENT DONE")
 end

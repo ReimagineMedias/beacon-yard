@@ -110,7 +110,11 @@ if testModule and testModule:IsA("ModuleScript") then
 	local runner = Instance.new("BindableFunction")
 	runner.Name = "RunGameTests"
 	runner.Parent = ServerScriptService
-	function runner.OnInvoke(): string
+	function runner.OnInvoke(testName: string?, challengeId: string?): string
+		if testName ~= nil then
+			local runChallenge = require(testModule:WaitForChild("RunChallenge"))
+			return if runChallenge(testName, challengeId) then "passed" else "failed"
+		end
 		runTests()
 		return "ran"
 	end

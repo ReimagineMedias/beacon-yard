@@ -12,15 +12,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local NAME = "react_pluralize"
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
+local function run(ctx: { expect: ((name: string, ok: boolean, reason: string) -> ())? }?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
 
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function run(_ctx: unknown)
 	local ShopLabels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopLabels")) :: {
 		price: (price: number) -> string,
 		item: (name: string, price: number, coins: number, detail: string) -> string,
@@ -30,13 +32,13 @@ local function run(_ctx: unknown)
 	local many = ShopLabels.price(25)
 	local sentence = ShopLabels.item("Trinket", 1, 5, "shiny")
 	if one ~= "1 coin" then
-		fail(NAME, "price(1) was '" .. one .. "', wanted '1 coin'")
+		expect(NAME, false, "price(1) was '" .. one .. "', wanted '1 coin'")
 	elseif zero ~= "0 coins" or many ~= "25 coins" then
-		fail(NAME, "price(0) was '" .. zero .. "' and price(25) was '" .. many .. "'")
+		expect(NAME, false, "price(0) was '" .. zero .. "' and price(25) was '" .. many .. "'")
 	elseif sentence ~= "Trinket\n1 coin, shiny" then
-		fail(NAME, "item() did not use price(): '" .. sentence .. "'")
+		expect(NAME, false, "item() did not use price(): '" .. sentence .. "'")
 	else
-		pass(NAME)
+		expect(NAME, true, "")
 	end
 end
 

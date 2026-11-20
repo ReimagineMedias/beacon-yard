@@ -13,43 +13,45 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local NAME = "crawler_costs"
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
+local function run(ctx: { expect: ((name: string, ok: boolean, reason: string) -> ())? }?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
 
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function run(_ctx: unknown)
 	local server = ServerScriptService:FindFirstChild("Server")
 	local moduleScript = server and server:FindFirstChild("CrawlerBrain")
 	if moduleScript == nil or not moduleScript:IsA("ModuleScript") then
-		fail(NAME, "ServerScriptService.Server.CrawlerBrain is missing")
+		expect(NAME, false, "ServerScriptService.Server.CrawlerBrain is missing")
 		return
 	end
 	local CrawlerBrain = require(moduleScript) :: { agentParams: () -> { [string]: unknown } }
 	local params = CrawlerBrain.agentParams()
 	local costs = params.Costs
 	if typeof(costs) ~= "table" then
-		fail(NAME, "agentParams() has no Costs table")
+		expect(NAME, false, "agentParams() has no Costs table")
 		return
 	end
 	local byMaterial = costs :: { [string]: unknown }
 	local neon = byMaterial.Neon
 	local metal = byMaterial.Metal
 	if typeof(neon) ~= "number" or typeof(metal) ~= "number" then
-		fail(NAME, "Costs needs a number for Neon and a number for Metal")
+		expect(NAME, false, "Costs needs a number for Neon and a number for Metal")
 		return
 	end
 	if neon == math.huge then
-		fail(NAME, "Neon is math.huge, which makes the pads walls. Use a high finite cost")
+		expect(NAME, false, "Neon is math.huge, which makes the pads walls. Use a high finite cost")
 	elseif neon < 10 then
-		fail(NAME, "Neon cost " .. tostring(neon) .. " is too low to be a last resort")
+		expect(NAME, false, "Neon cost " .. tostring(neon) .. " is too low to be a last resort")
 	elseif metal >= 1 or metal <= 0 then
-		fail(NAME, "Metal cost " .. tostring(metal) .. " should be above 0 and below the default of 1")
+		expect(NAME, false, "Metal cost " .. tostring(metal) .. " should be above 0 and below the default of 1")
 	else
-		pass(NAME)
+		expect(NAME, true, "")
 	end
 end
 

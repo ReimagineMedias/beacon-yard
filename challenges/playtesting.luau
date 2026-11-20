@@ -10,16 +10,9 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 type ChallengeContext = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	name: string?,
 }
-
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
 
 local function waitFor(seconds: number, predicate: () -> boolean): boolean
 	local deadline = os.clock() + seconds
@@ -33,13 +26,23 @@ local function waitFor(seconds: number, predicate: () -> boolean): boolean
 end
 
 local function run(ctx: ChallengeContext?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	if ctx ~= nil and typeof(ctx) ~= "table" then
-		fail("playtesting_mode", "ctx must be a table or nil")
+		expect("playtesting_mode", false, "ctx must be a table or nil")
 		return
 	end
 
 	if not RunService:IsServer() then
-		fail("playtesting_mode", "run this from the server. IsServer() is false here.")
+		expect("playtesting_mode", false, "run this from the server. IsServer() is false here.")
 		return
 	end
 
@@ -47,7 +50,7 @@ local function run(ctx: ChallengeContext?)
 		return workspace:FindFirstChild("Yard") ~= nil
 	end)
 	if not appeared then
-		fail("playtesting_mode", "Workspace.Yard did not appear. Press Play and wait for the server.")
+		expect("playtesting_mode", false, "Workspace.Yard did not appear. Press Play and wait for the server.")
 		return
 	end
 
@@ -55,15 +58,15 @@ local function run(ctx: ChallengeContext?)
 		return #Players:GetPlayers() >= 1
 	end)
 	if not playerArrived then
-		fail("playtesting_player", "no player. Use Play, not Run. Run inserts nobody.")
+		expect("playtesting_player", false, "no player. Use Play, not Run. Run inserts nobody.")
 		return
 	end
 
 	local mode = workspace:GetAttribute("PlaytestMode")
 	if mode == "Server" then
-		pass("playtesting_mode")
+		expect("playtesting_mode", true, "")
 	else
-		fail("playtesting_mode", "PlaytestMode is " .. tostring(mode) .. ", expected Server")
+		expect("playtesting_mode", false, "PlaytestMode is " .. tostring(mode) .. ", expected Server")
 	end
 end
 

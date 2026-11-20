@@ -4,34 +4,28 @@
 -- Level 3 check for a second rope, GuideRope, length 4, on anchored pegs.
 -- Not part of the default suite.
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function expect(name: string, ok: boolean, reason: string)
-	if ok then
-		pass(name)
-	else
-		fail(name, reason)
+local function run(ctx: { player: Player?, expect: ((name: string, ok: boolean, reason: string) -> ())? }?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
 	end
-end
 
-local function run(_ctx: { player: Player? }?)
 	local yard = workspace:FindFirstChild("Yard")
 	local exhibit = yard and yard:FindFirstChild("PhysicsExhibit")
 	if exhibit == nil then
-		fail("guide_rope", "PhysicsExhibit is missing")
+		expect("guide_rope", false, "PhysicsExhibit is missing")
 		print("TEST SUITE DONE")
 		return
 	end
 
 	local guide = exhibit:FindFirstChild("GuideRope", true)
 	if guide == nil or not guide:IsA("RopeConstraint") then
-		fail("guide_rope", "GuideRope is missing")
+		expect("guide_rope", false, "GuideRope is missing")
 		print("TEST SUITE DONE")
 		return
 	end

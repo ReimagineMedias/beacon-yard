@@ -1,6 +1,6 @@
 # Challenges
 
-Each challenge is a small change to the game, a test that fails until you make it, and a written solution in `solutions/`. Try the change before you read the solution. Challenges are not part of the default suite: `RunGameTests` never runs them.
+Each challenge is a small change to the game, a test that fails until you make it, and a written solution in `solutions/`. Some challenges have a checklist instead of a test. Try the change before you read the solution. Calling `RunGameTests` with no arguments still runs the regular playtest suite, not the challenges.
 
 Every challenge starts from a milestone tag. Check that tag out (or any later one) before you begin. One exception: `m10-memory` replaces the hand-rolled DataService with ProfileStore, so `datastores` and `ui`, which call its `claimUser`, need `m06-drone-wrench` or any tag up to `m09-react-shop`. The module's header and its `milestone` field name the tag too.
 
@@ -104,50 +104,31 @@ Rojo maps this folder to `ReplicatedStorage.GameTests.challenges`, so `challenge
 	name = "playtesting",
 	milestone = "m03-coins-count",
 	run = function(ctx)
-		-- prints TEST PASS <name> or TEST FAIL <name>: <reason>
+		ctx.expect("playtesting_mode", ok, "expected Server mode")
 	end,
 }
 ```
 
-`ctx` may be nil. Learner files (`work/*.luau` and the top-level `*_work.luau`, `*_branch.luau` and `*_record.luau` files) are what a challenge test reads. You edit those, not the test.
+Report each check through `ctx.expect` when provided; a direct `run(nil)` still prints the verdicts without generating a code. Learner files (`work/*.luau` and the top-level `*_work.luau`, `*_branch.luau` and `*_record.luau` files) are what a challenge test reads. You edit those, not the test.
 
 The `drone`, `security` and `round-loop` solutions also edit `tests/init.luau`, because the new behaviour breaks an old assertion. That edit still passes on the stock game.
 
-## Run a challenge that only reads the place
+## Get a pass code in Studio
 
-Most early challenges read instances and properties and do not need the server services. Press Play, switch the command bar to the server, and run:
-
-```lua
-local challenge = require(game.ReplicatedStorage.GameTests.challenges.playtesting)
-challenge.run(nil)
-```
-
-A file name with a hyphen is not a legal dot name. Use brackets:
+The Course Runner is on `main`; existing milestone tags are unchanged. Use a checkout with the Course Runner and a game state compatible with the challenge. Press Play, switch the command bar to the server, then run the command shown in the lesson. For example:
 
 ```lua
-local challenge = require(game.ReplicatedStorage.GameTests.challenges["data-model"])
-challenge.run(nil)
+game.ServerScriptService.RunGameTests:Invoke("automated-tests")
 ```
 
-## Run a challenge that needs the live services
-
-The command bar has its own `require` cache (see `tests/README.md`). A challenge that requires `ServerScriptService.Server` modules such as `DataService` would get a second, empty copy from there. Do what the suite does: add a bindable next to `RunGameTests` in `src/server/init.server.luau`, press Play, and invoke it. Remove the bindable when the check passes. The shape is:
+The first argument selects the test module. If the lesson's challenge ID differs from the module name, the command supplies that ID as the second argument. For a test that needs client input or UI, use the client command bar instead. For example:
 
 ```lua
-local challenge = require(ReplicatedStorage:WaitForChild("GameTests"):WaitForChild("challenges"):WaitForChild("ui"))
-local runner = Instance.new("BindableFunction")
-runner.Name = "RunUiChallenge"
-runner.Parent = ServerScriptService
-function runner.OnInvoke()
-	challenge.run(nil)
-	return "ran"
-end
+require(game.ReplicatedStorage.GameTests.RunChallenge)("rotor-spin", "blender-rigging-2-spin")
 ```
 
-Then, from the server command bar:
+When every check passes, Output includes `PASS CODE: BY-XXXX-XXXX`. Paste just the `BY-` code into the challenge. The code is a motivational check, not anti-cheat: it is public and depends only on the challenge ID. It does not certify your work.
 
-```lua
-game.ServerScriptService.RunUiChallenge:Invoke()
-```
+## Check pass-code parity
 
-Do not point `RunGameTests` at a challenge. That bindable stays the full suite.
+Run `node scripts/check-challenges.mjs --pass-codes`. The parity check needs the course checkout with its site dependencies installed, and a built `luau-runner` checkout. It looks for `../roblox-dev-masterclass` and `../.staging/luau-runner` by default; set `COURSE_REPO` and `LUAU_RUNNER` to use other paths.

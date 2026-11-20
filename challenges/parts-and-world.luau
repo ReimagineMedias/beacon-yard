@@ -7,46 +7,50 @@
 -- Canopy is the world-building challenge, so this chapter uses a different part.
 
 type ChallengeContext = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	name: string?,
 }
-
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
 
 local function near(a: number, b: number): boolean
 	return math.abs(a - b) < 0.05
 end
 
 local function run(ctx: ChallengeContext?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	if ctx ~= nil and typeof(ctx) ~= "table" then
-		fail("parts_awning", "ctx must be a table or nil")
+		expect("parts_awning", false, "ctx must be a table or nil")
 		return
 	end
 
 	local yard = workspace:FindFirstChild("Yard")
 	if yard == nil then
-		fail("parts_awning", "Workspace.Yard is missing. Start Play and wait for MapBuilder.")
+		expect("parts_awning", false, "Workspace.Yard is missing. Start Play and wait for MapBuilder.")
 		return
 	end
 
 	local awning = yard:FindFirstChild("Awning")
 	if awning == nil or awning.ClassName ~= "Part" or awning.Parent ~= yard then
-		fail("parts_awning", "Workspace.Yard.Awning is not a Part")
+		expect("parts_awning", false, "Workspace.Yard.Awning is not a Part")
 		return
 	end
-	pass("parts_awning")
+	expect("parts_awning", true, "")
 
 	local part = awning :: Part
 	if part.Anchored and not part.CanCollide and not part.CanQuery and not part.CanTouch then
-		pass("parts_awning_flags")
+		expect("parts_awning_flags", true, "")
 	else
-		fail(
+		expect(
 			"parts_awning_flags",
+			false,
 			"Anchored="
 				.. tostring(part.Anchored)
 				.. " CanCollide="
@@ -60,22 +64,22 @@ local function run(ctx: ChallengeContext?)
 
 	local sizeOk = near(part.Size.X, 8) and near(part.Size.Y, 0.2) and near(part.Size.Z, 6)
 	if sizeOk then
-		pass("parts_awning_size")
+		expect("parts_awning_size", true, "")
 	else
-		fail("parts_awning_size", "Size is " .. tostring(part.Size) .. ", expected 8, 0.2, 6")
+		expect("parts_awning_size", false, "Size is " .. tostring(part.Size) .. ", expected 8, 0.2, 6")
 	end
 
 	if part.Material == Enum.Material.Glass then
-		pass("parts_awning_material")
+		expect("parts_awning_material", true, "")
 	else
-		fail("parts_awning_material", "Material is " .. tostring(part.Material) .. ", expected Glass")
+		expect("parts_awning_material", false, "Material is " .. tostring(part.Material) .. ", expected Glass")
 	end
 
 	local placeOk = near(part.Position.X, 28) and near(part.Position.Y, 7.2) and near(part.Position.Z, 28)
 	if placeOk then
-		pass("parts_awning_place")
+		expect("parts_awning_place", true, "")
 	else
-		fail("parts_awning_place", "Position is " .. tostring(part.Position) .. ", expected 28, 7.2, 28")
+		expect("parts_awning_place", false, "Position is " .. tostring(part.Position) .. ", expected 28, 7.2, 28")
 	end
 end
 

@@ -14,37 +14,40 @@ local NAME = "remotes_ping"
 local ORIGINALS = { "RoundState", "Feedback", "ShopOpen", "ShopBuy", "Swing" }
 
 type Ctx = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	player: Player?,
 }
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
+local function run(ctx: Ctx?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
 
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function run(_ctx: Ctx?)
 	if not RunService:IsClient() then
-		fail(NAME, "run this on the client. FireServer is how the test reaches the live server")
+		expect(NAME, false, "run this on the client. FireServer is how the test reaches the live server")
 		return
 	end
 	local folder = ReplicatedStorage:FindFirstChild("Remotes")
 	if folder == nil then
-		fail(NAME, "ReplicatedStorage.Remotes is missing")
+		expect(NAME, false, "ReplicatedStorage.Remotes is missing")
 		return
 	end
 	for _, remoteName in ORIGINALS do
 		local child = folder:FindFirstChild(remoteName)
 		if child == nil or not child:IsA("RemoteEvent") then
-			fail(NAME, remoteName .. " is missing. Keep the original five")
+			expect(NAME, false, remoteName .. " is missing. Keep the original five")
 			return
 		end
 	end
 	local ping = folder:FindFirstChild("Ping")
 	if ping == nil or not ping:IsA("RemoteEvent") then
-		fail(NAME, "Ping is not a RemoteEvent. Add it to REMOTE_NAMES and let the server create it")
+		expect(NAME, false, "Ping is not a RemoteEvent. Add it to REMOTE_NAMES and let the server create it")
 		return
 	end
 
@@ -61,10 +64,10 @@ local function run(_ctx: Ctx?)
 	end
 	connection:Disconnect()
 	if got == "pong" then
-		pass(NAME)
+		expect(NAME, true, "")
 		return
 	end
-	fail(NAME, "expected pong from the server, got " .. tostring(got))
+	expect(NAME, false, "expected pong from the server, got " .. tostring(got))
 end
 
 return {

@@ -27,6 +27,7 @@ type DataApi = {
 }
 
 type Ctx = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	player: Player?,
 }
 
@@ -41,33 +42,27 @@ end
 
 local DataService = require(serverModule("DataService")) :: DataApi
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function expect(name: string, ok: boolean, reason: string)
-	if ok then
-		pass(name)
-	else
-		fail(name, reason)
-	end
-end
-
 local function run(ctx: Ctx?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	local player = if ctx and ctx.player then ctx.player else Players:GetPlayers()[1]
 	if player == nil then
-		fail("ui_settings", "no player in the server")
+		expect("ui_settings", false, "no player in the server")
 		print("TEST SUITE DONE")
 		return
 	end
 
 	local setMusicMuted = DataService.setMusicMuted
 	if setMusicMuted == nil then
-		fail("ui_settings_api", "DataService.setMusicMuted is missing")
+		expect("ui_settings_api", false, "DataService.setMusicMuted is missing")
 		print("TEST SUITE DONE")
 		return
 	end
@@ -76,7 +71,7 @@ local function run(ctx: Ctx?)
 		return DataStoreService:GetDataStore(Config.DATASTORE_NAME)
 	end)
 	if not storeOk or storeOrErr == nil then
-		fail("ui_settings", "store unavailable: " .. tostring(storeOrErr))
+		expect("ui_settings", false, "store unavailable: " .. tostring(storeOrErr))
 		print("TEST SUITE DONE")
 		return
 	end

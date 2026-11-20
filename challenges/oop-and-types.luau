@@ -10,29 +10,33 @@
 local NAME = "oop_datastore_open"
 
 type Ctx = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	player: Player?,
 }
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
+local function run(ctx: Ctx?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
 
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function run(_ctx: Ctx?)
 	local open = workspace:GetAttribute("DataStoreOpen")
 	if open == true then
-		pass(NAME)
+		expect(NAME, true, "")
 		return
 	end
 	if open == nil then
-		fail(NAME, "DataStoreOpen was never set. Record both pcall results in getStore")
+		expect(NAME, false, "DataStoreOpen was never set. Record both pcall results in getStore")
 		return
 	end
-	fail(
+	expect(
 		NAME,
+		false,
 		"DataStoreOpen is " .. tostring(open) .. ". This place should open BeaconYard_v1 when Studio API access is on"
 	)
 end

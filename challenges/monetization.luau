@@ -23,6 +23,7 @@ type MonetizationApi = {
 }
 
 type Ctx = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	player: Player?,
 }
 
@@ -36,22 +37,6 @@ local function serverModule(name: string): ModuleScript
 end
 
 local MonetizationService = require(serverModule("MonetizationService")) :: MonetizationApi
-
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function expect(name: string, ok: boolean, reason: string)
-	if ok then
-		pass(name)
-	else
-		fail(name, reason)
-	end
-end
 
 local function coinValue(player: Player): number
 	local stats = player:FindFirstChild("leaderstats")
@@ -72,9 +57,19 @@ local function receiptKey(purchaseId: string): string
 end
 
 local function run(ctx: Ctx?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	local player = if ctx and ctx.player then ctx.player else Players:GetPlayers()[1]
 	if player == nil then
-		fail("second_product", "no player in the server")
+		expect("second_product", false, "no player in the server")
 		print("TEST SUITE DONE")
 		return
 	end
@@ -83,7 +78,7 @@ local function run(ctx: Ctx?)
 		return DataStoreService:GetDataStore(Config.DATASTORE_NAME)
 	end)
 	if not storeOk or storeOrErr == nil then
-		fail("second_product", "store unavailable: " .. tostring(storeOrErr))
+		expect("second_product", false, "store unavailable: " .. tostring(storeOrErr))
 		print("TEST SUITE DONE")
 		return
 	end

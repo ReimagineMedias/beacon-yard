@@ -7,62 +7,66 @@
 -- A command-bar part is gone after Stop and is not rebuilt on the next Play.
 
 type ChallengeContext = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	name: string?,
 }
-
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
 
 local function near(a: number, b: number): boolean
 	return math.abs(a - b) < 0.05
 end
 
 local function run(ctx: ChallengeContext?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	if ctx ~= nil and typeof(ctx) ~= "table" then
-		fail("studio_tour_marker", "ctx must be a table or nil")
+		expect("studio_tour_marker", false, "ctx must be a table or nil")
 		return
 	end
 
 	local yard = workspace:FindFirstChild("Yard")
 	if yard == nil then
-		fail("studio_tour_marker", "Workspace.Yard is missing. Start Play and wait for MapBuilder.")
+		expect("studio_tour_marker", false, "Workspace.Yard is missing. Start Play and wait for MapBuilder.")
 		return
 	end
 
 	local marker = yard:FindFirstChild("TourMarker")
 	if marker == nil or marker.ClassName ~= "Part" or marker.Parent ~= yard then
-		fail("studio_tour_marker", "Workspace.Yard.TourMarker is not a Part")
+		expect("studio_tour_marker", false, "Workspace.Yard.TourMarker is not a Part")
 		return
 	end
-	pass("studio_tour_marker")
+	expect("studio_tour_marker", true, "")
 
 	local part = marker :: Part
 	if part.Anchored and not part.CanCollide then
-		pass("studio_tour_marker_flags")
+		expect("studio_tour_marker_flags", true, "")
 	else
-		fail(
+		expect(
 			"studio_tour_marker_flags",
+			false,
 			"Anchored=" .. tostring(part.Anchored) .. " CanCollide=" .. tostring(part.CanCollide)
 		)
 	end
 
 	local sizeOk = near(part.Size.X, 4) and near(part.Size.Y, 1) and near(part.Size.Z, 4)
 	if sizeOk then
-		pass("studio_tour_marker_size")
+		expect("studio_tour_marker_size", true, "")
 	else
-		fail("studio_tour_marker_size", "Size is " .. tostring(part.Size) .. ", expected 4, 1, 4")
+		expect("studio_tour_marker_size", false, "Size is " .. tostring(part.Size) .. ", expected 4, 1, 4")
 	end
 
 	local placeOk = near(part.Position.X, 36) and near(part.Position.Y, 8) and near(part.Position.Z, -36)
 	if placeOk then
-		pass("studio_tour_marker_place")
+		expect("studio_tour_marker_place", true, "")
 	else
-		fail("studio_tour_marker_place", "Position is " .. tostring(part.Position) .. ", expected 36, 8, -36")
+		expect("studio_tour_marker_place", false, "Position is " .. tostring(part.Position) .. ", expected 36, 8, -36")
 	end
 end
 

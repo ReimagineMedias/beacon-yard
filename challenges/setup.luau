@@ -11,16 +11,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 type ChallengeContext = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	name: string?,
 }
-
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
 
 local function has(list: { any }, value: string): boolean
 	for _, item in list do
@@ -32,16 +25,27 @@ local function has(list: { any }, value: string): boolean
 end
 
 local function run(ctx: ChallengeContext?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	if ctx ~= nil and typeof(ctx) ~= "table" then
-		fail("setup_synced", "ctx must be a table or nil")
+		expect("setup_synced", false, "ctx must be a table or nil")
 		return
 	end
 
 	local shared = ReplicatedStorage:FindFirstChild("Shared")
 	local module = if shared then shared:FindFirstChild("SetupCheck") else nil
 	if module == nil or not module:IsA("ModuleScript") then
-		fail(
+		expect(
 			"setup_synced",
+			false,
 			"ReplicatedStorage.Shared.SetupCheck is missing. Save the file and check Rojo is connected."
 		)
 		return
@@ -49,14 +53,14 @@ local function run(ctx: ChallengeContext?)
 
 	local ok, result = pcall(require, module)
 	if not ok or typeof(result) ~= "table" or result.synced ~= true then
-		fail("setup_synced", "SetupCheck must return a table with synced = true")
+		expect("setup_synced", false, "SetupCheck must return a table with synced = true")
 		return
 	end
-	pass("setup_synced")
+	expect("setup_synced", true, "")
 
 	local tools = result.tools
 	if typeof(tools) ~= "table" then
-		fail("setup_tools", "SetupCheck.tools must be a list of tool names")
+		expect("setup_tools", false, "SetupCheck.tools must be a list of tool names")
 		return
 	end
 	local missing = {}
@@ -66,9 +70,9 @@ local function run(ctx: ChallengeContext?)
 		end
 	end
 	if #missing == 0 then
-		pass("setup_tools")
+		expect("setup_tools", true, "")
 	else
-		fail("setup_tools", "tools is missing " .. table.concat(missing, ", "))
+		expect("setup_tools", false, "tools is missing " .. table.concat(missing, ", "))
 	end
 end
 

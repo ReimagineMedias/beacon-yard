@@ -9,16 +9,9 @@
 -- command bar in edit mode or during Play.
 
 type ChallengeContext = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	name: string?,
 }
-
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
 
 -- Counts voxels of one material (or of any non-air material when `material`
 -- is nil) whose occupancy is at least half full.
@@ -42,42 +35,57 @@ local function countVoxels(min: Vector3, max: Vector3, material: Enum.Material?)
 end
 
 local function run(ctx: ChallengeContext?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	if ctx ~= nil and typeof(ctx) ~= "table" then
-		fail("building_hill", "ctx must be a table or nil")
+		expect("building_hill", false, "ctx must be a table or nil")
 		return
 	end
 
 	-- West of the yard: the base ends at x = -48, so start at -52.
 	local grass = countVoxels(Vector3.new(-84, -8, -40), Vector3.new(-52, 32, 40), Enum.Material.Grass)
 	if grass >= 20 then
-		pass("building_hill")
+		expect("building_hill", true, "")
 	else
-		fail("building_hill", "found " .. tostring(grass) .. " grass voxels west of the yard, expected at least 20")
+		expect(
+			"building_hill",
+			false,
+			"found " .. tostring(grass) .. " grass voxels west of the yard, expected at least 20"
+		)
 	end
 
 	-- Inside the walls, above the floor, there must be no terrain at all.
 	local inside = countVoxels(Vector3.new(-44, 4, -44), Vector3.new(44, 12, 44), nil)
 	if inside == 0 then
-		pass("building_yard_clear")
+		expect("building_yard_clear", true, "")
 	else
-		fail(
+		expect(
 			"building_yard_clear",
+			false,
 			tostring(inside) .. " terrain voxels are inside the yard. Keep the play area clear."
 		)
 	end
 
 	local arch = workspace:FindFirstChild("YardArch")
 	if arch == nil or not arch:IsA("UnionOperation") then
-		fail("building_arch", "Workspace.YardArch is missing or is not a Union")
+		expect("building_arch", false, "Workspace.YardArch is missing or is not a Union")
 		return
 	end
-	pass("building_arch")
+	expect("building_arch", true, "")
 
 	local union = arch :: UnionOperation
 	if union.Anchored then
-		pass("building_arch_anchored")
+		expect("building_arch_anchored", true, "")
 	else
-		fail("building_arch_anchored", "YardArch is not anchored, so it falls when Play starts")
+		expect("building_arch_anchored", false, "YardArch is not anchored, so it falls when Play starts")
 	end
 end
 

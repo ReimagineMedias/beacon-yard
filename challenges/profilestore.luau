@@ -24,14 +24,6 @@ type MockStore = {
 	RemoveAsync: (self: MockStore, key: string) -> boolean,
 }
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
 local function serverModule(name: string): ModuleScript?
 	local server = ServerScriptService:FindFirstChild("Server")
 	local child = server and server:FindFirstChild(name)
@@ -41,11 +33,21 @@ local function serverModule(name: string): ModuleScript?
 	return nil
 end
 
-local function run(_ctx: unknown)
+local function run(ctx: { expect: ((name: string, ok: boolean, reason: string) -> ())? }?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	local migrationModule = serverModule("DataMigration")
 	local dataModule = serverModule("DataService")
 	if migrationModule == nil or dataModule == nil then
-		fail(NAME, "DataMigration or DataService is missing")
+		expect(NAME, false, "DataMigration or DataService is missing")
 		return
 	end
 	local DataMigration = require(migrationModule) :: { template: () -> Data }
@@ -53,7 +55,7 @@ local function run(_ctx: unknown)
 
 	local template = DataMigration.template()
 	if template.dronesDowned ~= 0 then
-		fail(NAME, "DataMigration.template() has no dronesDowned = 0")
+		expect(NAME, false, "DataMigration.template() has no dronesDowned = 0")
 		return
 	end
 
@@ -61,7 +63,7 @@ local function run(_ctx: unknown)
 	local key = "Challenge_" .. string.gsub(HttpService:GenerateGUID(false), "-", "")
 	local profile = mock:StartSessionAsync(key)
 	if profile == nil then
-		fail(NAME, "Mock:StartSessionAsync returned nil")
+		expect(NAME, false, "Mock:StartSessionAsync returned nil")
 		return
 	end
 	-- Pretend this profile was saved by m10, before the field existed.
@@ -71,9 +73,9 @@ local function run(_ctx: unknown)
 	profile:EndSession()
 	mock:RemoveAsync(key)
 	if filled == 0 then
-		pass(NAME)
+		expect(NAME, true, "")
 	else
-		fail(NAME, "after Reconcile dronesDowned is " .. tostring(filled))
+		expect(NAME, false, "after Reconcile dronesDowned is " .. tostring(filled))
 	end
 end
 

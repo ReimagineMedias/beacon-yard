@@ -15,17 +15,19 @@ local RunService = game:GetService("RunService")
 
 local NAME = "rotor_spin_health"
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
+local function run(ctx: { expect: ((name: string, ok: boolean, reason: string) -> ())? }?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
 
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function run(_ctx: unknown)
 	if RunService:IsServer() then
-		fail(NAME, "run this module on the client, the same way as tests/client.luau")
+		expect(NAME, false, "run this module on the client, the same way as tests/client.luau")
 		return
 	end
 	local player = Players.LocalPlayer
@@ -33,7 +35,7 @@ local function run(_ctx: unknown)
 	local client = scripts and scripts:FindFirstChild("Client")
 	local moduleScript = client and client:FindFirstChild("RotorClient")
 	if moduleScript == nil or not moduleScript:IsA("ModuleScript") then
-		fail(NAME, "PlayerScripts.Client.RotorClient is missing")
+		expect(NAME, false, "PlayerScripts.Client.RotorClient is missing")
 		return
 	end
 	-- speedFor is pure, so a second copy of the module is fine here.
@@ -58,10 +60,11 @@ local function run(_ctx: unknown)
 		and stunned == Config.ROTOR_STUNNED_SPEED
 		and reduced == Config.ROTOR_REDUCED_SPEED
 	if ok then
-		pass(NAME)
+		expect(NAME, true, "")
 	else
-		fail(
+		expect(
 			NAME,
+			false,
 			string.format("full=%.2f half=%.2f dead=%.2f stunned=%.2f reduced=%.2f", full, half, dead, stunned, reduced)
 		)
 	end

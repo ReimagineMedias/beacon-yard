@@ -13,16 +13,9 @@ local StarterPack = game:GetService("StarterPack")
 local NAME = "boot_wrench_before_map"
 
 type Ctx = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	player: Player?,
 }
-
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
 
 local function wrenchExists(): boolean
 	local starter = StarterPack:FindFirstChild("Wrench")
@@ -43,16 +36,26 @@ local function wrenchExists(): boolean
 	return equipped ~= nil and equipped:IsA("Tool")
 end
 
-local function run(_ctx: Ctx?)
+local function run(ctx: Ctx?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	if workspace:GetAttribute("WrenchBeforeMap") ~= true then
-		fail(NAME, "WrenchBeforeMap is not true. Set it after CombatService.start and before MapBuilder.build")
+		expect(NAME, false, "WrenchBeforeMap is not true. Set it after CombatService.start and before MapBuilder.build")
 		return
 	end
 	if not wrenchExists() then
-		fail(NAME, "no Wrench in StarterPack, the backpack, or the character")
+		expect(NAME, false, "no Wrench in StarterPack, the backpack, or the character")
 		return
 	end
-	pass(NAME)
+	expect(NAME, true, "")
 end
 
 return {

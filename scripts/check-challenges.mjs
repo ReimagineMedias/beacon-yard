@@ -5,6 +5,7 @@
 //   4. every learner file (work/*.luau, *_work, *_branch, *_record) is read by a test
 // A challenge is challenges/<name>.luau that is not a learner file. The
 // capstone_* challenges share challenges/solutions/capstone.md.
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -82,3 +83,7 @@ if (problems.length > 0) {
 	process.exit(1);
 }
 console.log(`check-challenges: ${challenges.length} challenges, ${learnerFiles.length} learner files, ${solutions.size} solutions, all consistent`);
+
+if (process.argv.includes("--pass-codes")) {
+	execFileSync(process.execPath, [fileURLToPath(new URL("./check-pass-codes.mjs", import.meta.url))], { stdio: "inherit" });
+}

@@ -8,23 +8,17 @@
 local Players = game:GetService("Players")
 local Teams = game:GetService("Teams")
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function expect(name: string, ok: boolean, reason: string)
-	if ok then
-		pass(name)
-	else
-		fail(name, reason)
+local function run(ctx: { player: Player?, expect: ((name: string, ok: boolean, reason: string) -> ())? }?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
 	end
-end
 
-local function run(_ctx: { player: Player? }?)
 	local spectators = Teams:FindFirstChild("Spectators")
 	local colorOk = false
 	local autoOff = false
@@ -40,7 +34,7 @@ local function run(_ctx: { player: Player? }?)
 
 	local players = Players:GetPlayers()
 	if #players == 0 then
-		fail("yard_team", "no player in the server")
+		expect("yard_team", false, "no player in the server")
 		print("TEST SUITE DONE")
 		return
 	end

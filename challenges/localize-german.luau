@@ -13,14 +13,6 @@ local LocalizationService = game:GetService("LocalizationService")
 
 local NAME = "localize_german"
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
 local function placeholders(text: string): { string }
 	local found: { string } = {}
 	for name in string.gmatch(text, "{(%w+)}") do
@@ -29,10 +21,20 @@ local function placeholders(text: string): { string }
 	return found
 end
 
-local function run(_ctx: unknown)
+local function run(ctx: { expect: ((name: string, ok: boolean, reason: string) -> ())? }?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	local strings = LocalizationService:FindFirstChild("BeaconStrings")
 	if strings == nil or not strings:IsA("LocalizationTable") then
-		fail(NAME, "LocalizationService.BeaconStrings is missing. Rebuild the place file")
+		expect(NAME, false, "LocalizationService.BeaconStrings is missing. Rebuild the place file")
 		return
 	end
 	local entries = strings:GetEntries() :: { { Key: string, Source: string, Values: { [string]: string } } }
@@ -50,7 +52,7 @@ local function run(_ctx: unknown)
 		end
 	end
 	if #problems > 0 then
-		fail(NAME, table.concat(problems, "; "))
+		expect(NAME, false, table.concat(problems, "; "))
 		return
 	end
 	local german = strings:GetTranslator("de")
@@ -58,9 +60,9 @@ local function run(_ctx: unknown)
 		return german:FormatByKey("shop.price", { n = 5 })
 	end)
 	if ok and string.find(text, "5", 1, true) ~= nil then
-		pass(NAME)
+		expect(NAME, true, "")
 	else
-		fail(NAME, "the German Translator could not format shop.price: " .. tostring(text))
+		expect(NAME, false, "the German Translator could not format shop.price: " .. tostring(text))
 	end
 end
 

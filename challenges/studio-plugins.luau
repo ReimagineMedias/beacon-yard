@@ -9,16 +9,9 @@
 -- edit mode, after the plugin has made the mark.
 
 type ChallengeContext = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	name: string?,
 }
-
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
 
 local function part(name: string): BasePart?
 	local found = workspace:FindFirstChild(name)
@@ -29,8 +22,18 @@ local function part(name: string): BasePart?
 end
 
 local function run(ctx: ChallengeContext?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	if ctx ~= nil and typeof(ctx) ~= "table" then
-		fail("plugin_ruler_parts", "ctx must be a table or nil")
+		expect("plugin_ruler_parts", false, "ctx must be a table or nil")
 		return
 	end
 
@@ -38,41 +41,44 @@ local function run(ctx: ChallengeContext?)
 	local b = part("RulerB")
 	local mark = part("RulerMark")
 	if a == nil or b == nil or mark == nil then
-		fail("plugin_ruler_parts", "Workspace needs parts named RulerA, RulerB and RulerMark")
+		expect("plugin_ruler_parts", false, "Workspace needs parts named RulerA, RulerB and RulerMark")
 		return
 	end
 	local distance = (b.Position - a.Position).Magnitude
 	if distance < 4 then
-		fail("plugin_ruler_parts", "RulerA and RulerB are less than 4 studs apart. Spread them out.")
+		expect("plugin_ruler_parts", false, "RulerA and RulerB are less than 4 studs apart. Spread them out.")
 		return
 	end
-	pass("plugin_ruler_parts")
+	expect("plugin_ruler_parts", true, "")
 
 	local midpoint = a.Position + (b.Position - a.Position) * 0.5
 	if (mark.Position - midpoint).Magnitude < 0.05 then
-		pass("plugin_ruler_midpoint")
+		expect("plugin_ruler_midpoint", true, "")
 	else
-		fail(
+		expect(
 			"plugin_ruler_midpoint",
+			false,
 			"RulerMark is at " .. tostring(mark.Position) .. ", expected " .. tostring(midpoint)
 		)
 	end
 
 	local stored = mark:GetAttribute("RulerDistance")
 	if typeof(stored) == "number" and math.abs(stored - distance) < 0.05 then
-		pass("plugin_ruler_distance")
+		expect("plugin_ruler_distance", true, "")
 	else
-		fail(
+		expect(
 			"plugin_ruler_distance",
+			false,
 			"RulerDistance is " .. tostring(stored) .. ", expected " .. string.format("%.2f", distance)
 		)
 	end
 
 	if mark.Anchored and not mark.CanCollide then
-		pass("plugin_ruler_flags")
+		expect("plugin_ruler_flags", true, "")
 	else
-		fail(
+		expect(
 			"plugin_ruler_flags",
+			false,
 			"Anchored=" .. tostring(mark.Anchored) .. " CanCollide=" .. tostring(mark.CanCollide)
 		)
 	end

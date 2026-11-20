@@ -11,24 +11,27 @@ local NAME = "events_scheduler_order"
 local EXPECTED = "spawn,now,defer"
 
 type Ctx = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	player: Player?,
 }
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
+local function run(ctx: Ctx?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
 
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function run(_ctx: Ctx?)
 	local value = workspace:GetAttribute("SchedulerOrder")
 	if value == EXPECTED then
-		pass(NAME)
+		expect(NAME, true, "")
 		return
 	end
-	fail(NAME, "SchedulerOrder is " .. tostring(value) .. ", expected " .. EXPECTED)
+	expect(NAME, false, "SchedulerOrder is " .. tostring(value) .. ", expected " .. EXPECTED)
 end
 
 return {

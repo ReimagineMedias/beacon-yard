@@ -15,16 +15,9 @@ local RunService = game:GetService("RunService")
 local NAME = "security_shop_rate"
 
 type Ctx = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	player: Player?,
 }
-
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
 
 local function coinsOf(player: Player): number
 	local stats = player:FindFirstChild("leaderstats")
@@ -36,20 +29,30 @@ local function coinsOf(player: Player): number
 end
 
 local function run(ctx: Ctx?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	if not RunService:IsClient() then
-		fail(NAME, "run this on the client so FireServer hits the live ShopService")
+		expect(NAME, false, "run this on the client so FireServer hits the live ShopService")
 		return
 	end
 	local player = if ctx ~= nil and ctx.player ~= nil then ctx.player else Players.LocalPlayer
 	local folder = ReplicatedStorage:FindFirstChild("Remotes")
 	if folder == nil then
-		fail(NAME, "ReplicatedStorage.Remotes is missing")
+		expect(NAME, false, "ReplicatedStorage.Remotes is missing")
 		return
 	end
 	local shop = folder:FindFirstChild("ShopBuy")
 	local feedback = folder:FindFirstChild("Feedback")
 	if shop == nil or not shop:IsA("RemoteEvent") or feedback == nil or not feedback:IsA("RemoteEvent") then
-		fail(NAME, "ShopBuy or Feedback is missing")
+		expect(NAME, false, "ShopBuy or Feedback is missing")
 		return
 	end
 
@@ -72,21 +75,22 @@ local function run(ctx: Ctx?)
 	local after = coinsOf(player)
 	local drop = before - after
 	if tooFast < 1 then
-		fail(
+		expect(
 			NAME,
+			false,
 			"no Feedback deny with text Too fast. tooFast=" .. tostring(tooFast) .. " speedBuys=" .. tostring(speedBuys)
 		)
 		return
 	end
 	if speedBuys > 1 then
-		fail(NAME, "Speed was granted " .. tostring(speedBuys) .. " times")
+		expect(NAME, false, "Speed was granted " .. tostring(speedBuys) .. " times")
 		return
 	end
 	if drop > 25 then
-		fail(NAME, "coins fell by " .. tostring(drop) .. ", which is more than one Speed purchase")
+		expect(NAME, false, "coins fell by " .. tostring(drop) .. ", which is more than one Speed purchase")
 		return
 	end
-	pass(NAME)
+	expect(NAME, true, "")
 end
 
 return {

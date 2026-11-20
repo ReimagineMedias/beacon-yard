@@ -22,6 +22,7 @@ type RoundApi = {
 }
 
 type Ctx = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	player: Player?,
 }
 
@@ -42,22 +43,6 @@ end
 
 local Analytics = require(serverModule("Analytics")) :: AnalyticsApi
 local RoundService = require(serverModule("RoundService")) :: RoundApi
-
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function expect(name: string, ok: boolean, reason: string)
-	if ok then
-		pass(name)
-	else
-		fail(name, reason)
-	end
-end
 
 local function phase(): string
 	local value = workspace:GetAttribute("RoundPhase")
@@ -88,9 +73,19 @@ local function healthOf(player: Player): number
 end
 
 local function run(ctx: Ctx?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	local player = if ctx and ctx.player then ctx.player else Players:GetPlayers()[1]
 	if player == nil then
-		fail("round_ended", "no player in the server")
+		expect("round_ended", false, "no player in the server")
 		print("TEST SUITE DONE")
 		return
 	end
@@ -112,7 +107,7 @@ local function run(ctx: Ctx?)
 		return phase() == "Idle"
 	end)
 	if not idleReady then
-		fail("round_ended", "phase did not return to Idle before the check")
+		expect("round_ended", false, "phase did not return to Idle before the check")
 		finish()
 		print("TEST SUITE DONE")
 		return

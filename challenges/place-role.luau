@@ -13,15 +13,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local NAME = "place_role_practice"
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
+local function run(ctx: { expect: ((name: string, ok: boolean, reason: string) -> ())? }?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
 
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function run(_ctx: unknown)
 	local PlaceRole = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlaceRole")) :: {
 		resolve: (placeId: number, lobbyId: number, yardId: number, practiceId: number?) -> string,
 	}
@@ -34,13 +36,13 @@ local function run(_ctx: unknown)
 	local noYard = PlaceRole.resolve(33, 11, 0, 33)
 	local old = PlaceRole.resolve(11, 11, 22)
 	if practice ~= "Practice" then
-		fail(NAME, "place 33 with practice id 33 was " .. practice .. ", wanted Practice")
+		expect(NAME, false, "place 33 with practice id 33 was " .. practice .. ", wanted Practice")
 	elseif lobby ~= "Lobby" or match ~= "Match" or stranger ~= "Solo" or old ~= "Lobby" then
-		fail(NAME, string.format("lobby=%s match=%s stranger=%s old=%s", lobby, match, stranger, old))
+		expect(NAME, false, string.format("lobby=%s match=%s stranger=%s old=%s", lobby, match, stranger, old))
 	elseif unset ~= "Solo" or noYard ~= "Solo" then
-		fail(NAME, string.format("a practice id of 0 gave %s, and a missing yard id gave %s", unset, noYard))
+		expect(NAME, false, string.format("a practice id of 0 gave %s, and a missing yard id gave %s", unset, noYard))
 	else
-		pass(NAME)
+		expect(NAME, true, "")
 	end
 end
 

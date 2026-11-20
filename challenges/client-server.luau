@@ -10,33 +10,36 @@
 local NAME = "client_server_marker"
 
 type Ctx = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	player: Player?,
 }
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
+local function run(ctx: Ctx?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
 
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function run(_ctx: Ctx?)
 	local yard = workspace:FindFirstChild("Yard")
 	if yard == nil then
-		fail(NAME, "Workspace.Yard is missing. Wait until the server has built the map")
+		expect(NAME, false, "Workspace.Yard is missing. Wait until the server has built the map")
 		return
 	end
 	local marker = yard:FindFirstChild("ServerLesson")
 	if marker == nil or not marker:IsA("BasePart") then
-		fail(NAME, "Workspace.Yard.ServerLesson is not a BasePart")
+		expect(NAME, false, "Workspace.Yard.ServerLesson is not a BasePart")
 		return
 	end
 	if marker.Anchored ~= true then
-		fail(NAME, "ServerLesson should be anchored")
+		expect(NAME, false, "ServerLesson should be anchored")
 		return
 	end
-	pass(NAME)
+	expect(NAME, true, "")
 end
 
 return {

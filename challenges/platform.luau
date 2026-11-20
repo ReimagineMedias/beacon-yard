@@ -9,39 +9,42 @@
 local StarterPlayer = game:GetService("StarterPlayer")
 
 type ChallengeContext = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	name: string?,
 }
-
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
 
 local function near(a: number, b: number): boolean
 	return math.abs(a - b) < 0.001
 end
 
 local function run(ctx: ChallengeContext?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	if ctx ~= nil and typeof(ctx) ~= "table" then
-		fail("platform_zoom_min", "ctx must be a table or nil")
+		expect("platform_zoom_min", false, "ctx must be a table or nil")
 		return
 	end
 
 	local minZoom = StarterPlayer.CameraMinZoomDistance
 	if near(minZoom, 12) then
-		pass("platform_zoom_min")
+		expect("platform_zoom_min", true, "")
 	else
-		fail("platform_zoom_min", "CameraMinZoomDistance is " .. tostring(minZoom) .. ", expected 12")
+		expect("platform_zoom_min", false, "CameraMinZoomDistance is " .. tostring(minZoom) .. ", expected 12")
 	end
 
 	local maxZoom = StarterPlayer.CameraMaxZoomDistance
 	if near(maxZoom, 80) then
-		pass("platform_zoom_max")
+		expect("platform_zoom_max", true, "")
 	else
-		fail("platform_zoom_max", "CameraMaxZoomDistance is " .. tostring(maxZoom) .. ", expected 80")
+		expect("platform_zoom_max", false, "CameraMaxZoomDistance is " .. tostring(maxZoom) .. ", expected 80")
 	end
 end
 

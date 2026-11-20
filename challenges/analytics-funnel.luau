@@ -20,14 +20,6 @@ type DataApi = {
 	get: (player: Player) -> { onboardingStep: number },
 }
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
 local function serverModule(name: string): ModuleScript?
 	local server = ServerScriptService:FindFirstChild("Server")
 	local child = server and server:FindFirstChild(name)
@@ -37,12 +29,22 @@ local function serverModule(name: string): ModuleScript?
 	return nil
 end
 
-local function run(_ctx: unknown)
+local function run(ctx: { expect: ((name: string, ok: boolean, reason: string) -> ())? }?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	local analyticsModule = serverModule("Analytics")
 	local dataModule = serverModule("DataService")
 	local player = Players:GetPlayers()[1]
 	if analyticsModule == nil or dataModule == nil or player == nil then
-		fail(NAME, "Analytics, DataService or a player is missing")
+		expect(NAME, false, "Analytics, DataService or a player is missing")
 		return
 	end
 	local Analytics = require(analyticsModule) :: AnalyticsApi
@@ -52,7 +54,11 @@ local function run(_ctx: unknown)
 	local opened = Analytics.onboardingIndex("OpenedShop")
 	local purchase = Analytics.onboardingIndex("FirstPurchase")
 	if not (survived == 4 and opened == 5 and purchase == 6) then
-		fail(NAME, string.format("indexes SurvivedDrill=%d OpenedShop=%d FirstPurchase=%d", survived, opened, purchase))
+		expect(
+			NAME,
+			false,
+			string.format("indexes SurvivedDrill=%d OpenedShop=%d FirstPurchase=%d", survived, opened, purchase)
+		)
 		return
 	end
 
@@ -63,9 +69,9 @@ local function run(_ctx: unknown)
 	local stepAfter = data.onboardingStep
 	data.onboardingStep = math.max(saved, stepAfter)
 	if logged and stepAfter == 5 then
-		pass(NAME)
+		expect(NAME, true, "")
 	else
-		fail(NAME, string.format("logged=%s step=%d", tostring(logged), stepAfter))
+		expect(NAME, false, string.format("logged=%s step=%d", tostring(logged), stepAfter))
 	end
 end
 

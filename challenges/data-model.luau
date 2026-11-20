@@ -9,30 +9,34 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 type ChallengeContext = {
+	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	name: string?,
 }
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
 local function run(ctx: ChallengeContext?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	if ctx ~= nil and typeof(ctx) ~= "table" then
-		fail("data_model_config_folder", "ctx must be a table or nil")
+		expect("data_model_config_folder", false, "ctx must be a table or nil")
 		return
 	end
 
 	local folder = ReplicatedStorage:FindFirstChild("Config")
 	if folder ~= nil and folder.ClassName == "Folder" and folder.Parent == ReplicatedStorage then
-		pass("data_model_config_folder")
+		expect("data_model_config_folder", true, "")
 	else
 		local describe = if folder == nil then "nil" else folder.ClassName
-		fail(
+		expect(
 			"data_model_config_folder",
+			false,
 			"ReplicatedStorage.Config is " .. describe .. ", expected a Folder sibling of Shared"
 		)
 	end
@@ -40,9 +44,9 @@ local function run(ctx: ChallengeContext?)
 	local shared = ReplicatedStorage:FindFirstChild("Shared")
 	local moduleScript = shared and shared:FindFirstChild("Config")
 	if moduleScript ~= nil and moduleScript:IsA("ModuleScript") then
-		pass("data_model_shared_config")
+		expect("data_model_shared_config", true, "")
 	else
-		fail("data_model_shared_config", "ReplicatedStorage.Shared.Config is not a ModuleScript")
+		expect("data_model_shared_config", false, "ReplicatedStorage.Shared.Config is not a ModuleScript")
 	end
 end
 

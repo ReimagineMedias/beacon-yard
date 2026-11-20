@@ -25,6 +25,8 @@ game.ServerScriptService.RunGameTests:Invoke()
 
 Why a bindable: the command bar has its own `require` cache. A test that required `DataService` from the command bar would get a second copy of every service, with empty profiles. The server script requires this suite and creates `ServerScriptService.RunGameTests`, so invoking the bindable runs the suite inside the server script's cache.
 
+To run one course challenge rather than the suite, pass its test name to the bindable. See [Challenges](../challenges/README.md#get-a-pass-code-in-studio) for the course ID and client command.
+
 ## Run the client half
 
 In the same Play session, after the server suite, switch the command bar to the client and run:

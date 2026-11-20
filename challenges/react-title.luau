@@ -13,14 +13,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local NAME = "react_title"
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
-
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
 local function labelText(container: Instance): string?
 	local label = container:FindFirstChildWhichIsA("TextLabel")
 	if label ~= nil then
@@ -40,13 +32,23 @@ local function waitForText(container: Instance, wanted: string): boolean
 	return labelText(container) == wanted
 end
 
-local function run(_ctx: unknown)
+local function run(ctx: { expect: ((name: string, ok: boolean, reason: string) -> ())? }?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
+
 	local packages = ReplicatedStorage:WaitForChild("Packages")
 	local React = require(packages:WaitForChild("React"))
 	local ReactRoblox = require(packages:WaitForChild("ReactRoblox"))
 	local challenges = script.Parent
 	if challenges == nil then
-		fail(NAME, "react-title is not parented")
+		expect(NAME, false, "react-title is not parented")
 		return
 	end
 	local Title = require(challenges:WaitForChild("work"):WaitForChild("react_title"))
@@ -63,10 +65,11 @@ local function run(_ctx: unknown)
 	root:unmount()
 
 	if poor and rich and back then
-		pass(NAME)
+		expect(NAME, true, "")
 	else
-		fail(
+		expect(
 			NAME,
+			false,
 			string.format(
 				"5 coins -> %s, 150 coins -> %s, 99 coins -> %s",
 				tostring(poor),

@@ -15,19 +15,21 @@ local NAME = "migration_string_coins"
 
 type Legacy = { coins: number, speedOwned: boolean }
 
-local function pass(name: string)
-	print("TEST PASS " .. name)
-end
+local function run(ctx: { expect: ((name: string, ok: boolean, reason: string) -> ())? }?)
+	local function expect(name: string, ok: boolean, reason: string)
+		if type(ctx) == "table" and ctx.expect then
+			ctx.expect(name, ok, reason)
+		elseif ok then
+			print("TEST PASS " .. name)
+		else
+			print("TEST FAIL " .. name .. ": " .. reason)
+		end
+	end
 
-local function fail(name: string, reason: string)
-	print("TEST FAIL " .. name .. ": " .. reason)
-end
-
-local function run(_ctx: unknown)
 	local server = ServerScriptService:FindFirstChild("Server")
 	local moduleScript = server and server:FindFirstChild("DataMigration")
 	if moduleScript == nil or not moduleScript:IsA("ModuleScript") then
-		fail(NAME, "ServerScriptService.Server.DataMigration is missing")
+		expect(NAME, false, "ServerScriptService.Server.DataMigration is missing")
 		return
 	end
 	local DataMigration = require(moduleScript) :: { readLegacy: (raw: unknown) -> Legacy? }
@@ -43,10 +45,11 @@ local function run(_ctx: unknown)
 	local word = coins({ coins = "lots" })
 	local negativeText = coins({ coins = "-3" })
 	if text == 85 and textFraction == 85 and number == 40 and word == 0 and negativeText == 0 then
-		pass(NAME)
+		expect(NAME, true, "")
 	else
-		fail(
+		expect(
 			NAME,
+			false,
 			string.format(
 				"text=%d textFraction=%d number=%d word=%d negativeText=%d",
 				text,

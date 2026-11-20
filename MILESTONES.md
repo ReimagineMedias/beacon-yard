@@ -11,6 +11,14 @@ Each milestone is an annotated git tag on `main`. Every tag adds one idea to the
 | [`m04-two-sides`](#m04-two-sides) | Remotes, a HUD, and server checks on what the client may do | 13 | 486 | 12 |
 | [`m05-the-round`](#m05-the-round) | The beacon, a round state machine, attributes and drill lighting | 13 | 656 | 14 |
 | [`m06-drone-wrench`](#m06-drone-wrench) | The drone, the wrench, raycasts, tags, saving, the shop, sound and the rest of the core loop | 120 | 8974 | 465 |
+| [`m07-feel`](#m07-feel) | Shop polish, a sound and particle pass, one input map for keyboard, gamepad and touch, a swing with an Impact marker, and accessibility options | 29 | 1723 | 163 |
+| [`m08-crawler`](#m08-crawler) | A ground NPC that walks around the scrap stacks with PathfindingService, a state machine and re-pathing | 16 | 1009 | 9 |
+| [`m09-react-shop`](#m09-react-shop) | The shop screen rebuilt as React components, through the React-lua packages from Wally | 20 | 781 | 331 |
+| [`m10-memory`](#m10-memory) | ProfileStore through Wally replaces the hand-rolled DataService, with session locks and a one-time import of the old records | 15 | 686 | 280 |
+| [`m11-two-places`](#m11-two-places) | A lobby and the yard as two places of one experience: a MemoryStore queue, MessagingService, reserved-server teleports and a leaderboard | 20 | 1323 | 37 |
+| [`m12-money`](#m12-money) | A Speed Pass game pass, two badges with safe award rules, an onboarding funnel and coin economy events | 30 | 812 | 44 |
+| [`m13-art-pass`](#m13-art-pass) | A rigged drone whose rotors spin on Motor6D joints, and MaterialVariants from four CC0 texture sets | 45 | 648 | 158 |
+| [`m14-ship`](#m14-ship) | Type check in CI, Jest-Lua specs, streaming, a French and Spanish shop, an event flag from Experience Configs, and Open Cloud deploys | 56 | 2009 | 83 |
 
 ## m00-baseplate
 
@@ -324,5 +332,393 @@ Diff: `git diff m05-the-round m06-drone-wrench` (120 files, +8974 -465)
 | `tests/README.md` | +27 | -13 |
 | `tests/client.luau` | +57 | -4 |
 | `tests/init.luau` | +303 | -7 |
+
+</details>
+
+## m07-feel
+
+Shop polish, a sound and particle pass, one input map for keyboard, gamepad and touch, a swing with an Impact marker, and accessibility options.
+
+Commits:
+
+- Add MILESTONES.md and repo notes
+- Explain why live sync does not load meshes
+- Polish the feel: input map, swing marker, sound, sparks and settings
+- Test the input map and the settings, and add two challenges
+
+Diff: `git diff m06-drone-wrench m07-feel` (29 files, +1723 -163)
+
+<details><summary>Files changed</summary>
+
+| File | Added | Removed |
+|---|---|---|
+| `CLAUDE.md` | +42 | -0 |
+| `MILESTONES.md` | +328 | -0 |
+| `README.md` | +10 | -2 |
+| `challenges/README.md` | +2 | -0 |
+| `challenges/accessibility.luau` | +70 | -0 |
+| `challenges/input-remap.luau` | +62 | -0 |
+| `challenges/solutions/accessibility.md` | +50 | -0 |
+| `challenges/solutions/input-remap.md` | +25 | -0 |
+| `scripts/milestones.mjs` | +77 | -0 |
+| `src/client/Accessibility.luau` | +126 | -0 |
+| `src/client/CameraClient.luau` | +11 | -4 |
+| `src/client/CombatClient.luau` | +69 | -40 |
+| `src/client/Controls.luau` | +80 | -0 |
+| `src/client/Hud.luau` | +12 | -5 |
+| `src/client/SettingsGui.luau` | +154 | -0 |
+| `src/client/ShopGui.luau` | +191 | -25 |
+| `src/client/SoundClient.luau` | +38 | -44 |
+| `src/client/VfxClient.luau` | +138 | -0 |
+| `src/client/init.client.luau` | +7 | -0 |
+| `src/server/Remotes.luau` | +1 | -1 |
+| `src/server/SettingsService.luau` | +78 | -0 |
+| `src/server/init.server.luau` | +2 | -0 |
+| `src/shared/Config.luau` | +22 | -7 |
+| `src/shared/Ids.local.example.luau` | +1 | -1 |
+| `src/shared/Ids.luau` | +5 | -3 |
+| `src/shared/Types.luau` | +2 | -0 |
+| `tests/README.md` | +5 | -1 |
+| `tests/client.luau` | +87 | -29 |
+| `tests/init.luau` | +28 | -1 |
+
+</details>
+
+## m08-crawler
+
+A ground NPC that walks around the scrap stacks with PathfindingService, a state machine and re-pathing.
+
+Commits:
+
+- Add the crawler's brain as pure rules
+- Add the scrap crawler, a Humanoid that paths around the scrap
+- Test the crawler's rules, path and wrench hit, and add two challenges
+
+Diff: `git diff m07-feel m08-crawler` (16 files, +1009 -9)
+
+<details><summary>Files changed</summary>
+
+| File | Added | Removed |
+|---|---|---|
+| `CLAUDE.md` | +6 | -0 |
+| `README.md` | +2 | -1 |
+| `challenges/README.md` | +2 | -0 |
+| `challenges/crawler-backoff.luau` | +43 | -0 |
+| `challenges/crawler-costs.luau` | +60 | -0 |
+| `challenges/crawler_backoff_work.luau` | +22 | -0 |
+| `challenges/solutions/crawler-backoff.md` | +44 | -0 |
+| `challenges/solutions/crawler-costs.md` | +31 | -0 |
+| `src/server/CombatService.luau` | +26 | -7 |
+| `src/server/CrawlerBrain.luau` | +87 | -0 |
+| `src/server/CrawlerService.luau` | +484 | -0 |
+| `src/server/MapBuilder.luau` | +36 | -0 |
+| `src/server/init.server.luau` | +7 | -1 |
+| `src/shared/Config.luau` | +17 | -0 |
+| `tests/README.md` | +9 | -0 |
+| `tests/init.luau` | +133 | -0 |
+
+</details>
+
+## m09-react-shop
+
+The shop screen rebuilt as React components, through the React-lua packages from Wally.
+
+Commits:
+
+- Add React-lua as a Wally dependency
+- Rebuild the shop screen as React components
+- Test the shop labels and the React tree, and add two challenges
+
+Diff: `git diff m08-crawler m09-react-shop` (20 files, +781 -331)
+
+<details><summary>Files changed</summary>
+
+| File | Added | Removed |
+|---|---|---|
+| `.github/workflows/ci.yml` | +2 | -0 |
+| `CLAUDE.md` | +6 | -0 |
+| `README.md` | +6 | -1 |
+| `challenges/README.md` | +2 | -0 |
+| `challenges/react-pluralize.luau` | +47 | -0 |
+| `challenges/react-title.luau` | +84 | -0 |
+| `challenges/solutions/react-pluralize.md` | +36 | -0 |
+| `challenges/solutions/react-title.md` | +30 | -0 |
+| `challenges/work/react_title.luau` | +25 | -0 |
+| `default.project.json` | +3 | -0 |
+| `scripts/check-milestones.sh` | +8 | -3 |
+| `src/client/Accessibility.luau` | +9 | -2 |
+| `src/client/ShopApp.luau` | +298 | -0 |
+| `src/client/ShopGui.luau` | +41 | -325 |
+| `src/shared/ShopLabels.luau` | +37 | -0 |
+| `tests/README.md` | +4 | -0 |
+| `tests/client.luau` | +28 | -0 |
+| `tests/init.luau` | +17 | -0 |
+| `wally.lock` | +93 | -0 |
+| `wally.toml` | +5 | -0 |
+
+</details>
+
+## m10-memory
+
+ProfileStore through Wally replaces the hand-rolled DataService, with session locks and a one-time import of the old records.
+
+Commits:
+
+- Add ProfileStore as a Wally dependency
+- Save profiles with ProfileStore and import the old records
+- Test profile load, save, lock and migration, and add two challenges
+
+Diff: `git diff m09-react-shop m10-memory` (15 files, +686 -280)
+
+<details><summary>Files changed</summary>
+
+| File | Added | Removed |
+|---|---|---|
+| `CLAUDE.md` | +5 | -0 |
+| `README.md` | +8 | -4 |
+| `challenges/README.md` | +3 | -1 |
+| `challenges/migration.luau` | +66 | -0 |
+| `challenges/profilestore.luau` | +84 | -0 |
+| `challenges/solutions/migration.md` | +25 | -0 |
+| `challenges/solutions/profilestore.md` | +44 | -0 |
+| `default.project.json` | +3 | -0 |
+| `src/server/DataMigration.luau` | +81 | -0 |
+| `src/server/DataService.luau` | +208 | -227 |
+| `src/shared/Config.luau` | +3 | -0 |
+| `tests/README.md` | +15 | -9 |
+| `tests/init.luau` | +127 | -35 |
+| `wally.lock` | +8 | -3 |
+| `wally.toml` | +6 | -1 |
+
+</details>
+
+## m11-two-places
+
+A lobby and the yard as two places of one experience: a MemoryStore queue, MessagingService, reserved-server teleports and a leaderboard.
+
+Commits:
+
+- Add place roles, the lobby and the matchmaking rules
+- Queue, match and score across two places
+- Test the two-place rules and explain how to create the second place
+
+Diff: `git diff m10-memory m11-two-places` (20 files, +1323 -37)
+
+<details><summary>Files changed</summary>
+
+| File | Added | Removed |
+|---|---|---|
+| `CLAUDE.md` | +12 | -3 |
+| `README.md` | +4 | -3 |
+| `challenges/README.md` | +2 | -0 |
+| `challenges/match-priority.luau` | +51 | -0 |
+| `challenges/match_priority_work.luau` | +22 | -0 |
+| `challenges/place-role.luau` | +51 | -0 |
+| `challenges/solutions/match-priority.md` | +41 | -0 |
+| `challenges/solutions/place-role.md` | +43 | -0 |
+| `src/server/LeaderboardService.luau` | +140 | -0 |
+| `src/server/LobbyBuilder.luau` | +139 | -0 |
+| `src/server/MatchRules.luau` | +133 | -0 |
+| `src/server/MatchService.luau` | +135 | -0 |
+| `src/server/QueueService.luau` | +245 | -0 |
+| `src/server/init.server.luau` | +61 | -25 |
+| `src/shared/Config.luau` | +14 | -1 |
+| `src/shared/Ids.local.example.luau` | +1 | -0 |
+| `src/shared/Ids.luau` | +9 | -3 |
+| `src/shared/PlaceRole.luau` | +54 | -0 |
+| `tests/README.md` | +11 | -2 |
+| `tests/init.luau` | +155 | -0 |
+
+</details>
+
+## m12-money
+
+A Speed Pass game pass, two badges with safe award rules, an onboarding funnel and coin economy events.
+
+Commits:
+
+- Sell a Speed Pass, award badges and log the funnel and economy
+- Test the pass, the badge rules and the funnel, and add two challenges
+
+Diff: `git diff m11-two-places m12-money` (30 files, +812 -44)
+
+<details><summary>Files changed</summary>
+
+| File | Added | Removed |
+|---|---|---|
+| `CLAUDE.md` | +6 | -0 |
+| `README.md` | +2 | -1 |
+| `challenges/README.md` | +2 | -0 |
+| `challenges/analytics-funnel.luau` | +76 | -0 |
+| `challenges/badges.luau` | +62 | -0 |
+| `challenges/solutions/analytics-funnel.md` | +37 | -0 |
+| `challenges/solutions/badges.md` | +44 | -0 |
+| `src/client/ShopApp.luau` | +26 | -7 |
+| `src/client/ShopGui.luau` | +8 | -3 |
+| `src/server/Analytics.luau` | +99 | -9 |
+| `src/server/BadgeAwards.luau` | +124 | -0 |
+| `src/server/CoinService.luau` | +3 | -2 |
+| `src/server/CombatService.luau` | +10 | -3 |
+| `src/server/CrawlerService.luau` | +8 | -2 |
+| `src/server/DataMigration.luau` | +3 | -0 |
+| `src/server/DataService.luau` | +3 | -1 |
+| `src/server/DroneService.luau` | +9 | -6 |
+| `src/server/MonetizationService.luau` | +12 | -1 |
+| `src/server/PassService.luau` | +95 | -0 |
+| `src/server/RoundService.luau` | +20 | -2 |
+| `src/server/ShopService.luau` | +20 | -3 |
+| `src/server/init.server.luau` | +8 | -0 |
+| `src/shared/Config.luau` | +2 | -0 |
+| `src/shared/Ids.local.example.luau` | +3 | -0 |
+| `src/shared/Ids.luau` | +11 | -0 |
+| `src/shared/ShopLabels.luau` | +11 | -0 |
+| `src/shared/Types.luau` | +1 | -1 |
+| `tests/README.md` | +8 | -0 |
+| `tests/client.luau` | +14 | -1 |
+| `tests/init.luau` | +85 | -2 |
+
+</details>
+
+## m13-art-pass
+
+A rigged drone whose rotors spin on Motor6D joints, and MaterialVariants from four CC0 texture sets.
+
+Commits:
+
+- Add four CC0 texture sets from ambientCG
+- Build MaterialVariants from templates and the CC0 texture keys
+- Rig the drone and spin its rotors on the client
+- Test the rig and the variants, and add two challenges
+
+Diff: `git diff m12-money m13-art-pass` (45 files, +648 -158)
+
+<details><summary>Files changed</summary>
+
+| File | Added | Removed |
+|---|---|---|
+| `CLAUDE.md` | +7 | -1 |
+| `LICENSE-ART.md` | +3 | -1 |
+| `README.md` | +2 | -1 |
+| `assets/materials/README.md` | +1 | -1 |
+| `assets/templates/Beacon.rbxmx` | +4 | -4 |
+| `assets/templates/Coin.rbxmx` | +0 | -9 |
+| `assets/templates/Drone.rbxmx` | +43 | -28 |
+| `assets/templates/README.md` | +4 | -0 |
+| `assets/templates/Wrench.rbxmx` | +8 | -8 |
+| `assets/templates/materials/beacon_yard_concrete.rbxmx` | +12 | -0 |
+| `assets/templates/materials/beacon_yard_floor.rbxmx` | +12 | -0 |
+| `assets/templates/materials/beacon_yard_plate.rbxmx` | +13 | -0 |
+| `assets/templates/materials/beacon_yard_rust.rbxmx` | +13 | -0 |
+| `assets/textures/CREDITS.md` | +24 | -0 |
+| `assets/textures/concrete/Concrete030_1K-JPG_Color.jpg` | binary |  |
+| `assets/textures/concrete/Concrete030_1K-JPG_NormalGL.jpg` | binary |  |
+| `assets/textures/concrete/Concrete030_1K-JPG_Roughness.jpg` | binary |  |
+| `assets/textures/metal_plate/MetalPlates014_1K-JPG_Color.jpg` | binary |  |
+| `assets/textures/metal_plate/MetalPlates014_1K-JPG_Metalness.jpg` | binary |  |
+| `assets/textures/metal_plate/MetalPlates014_1K-JPG_NormalGL.jpg` | binary |  |
+| `assets/textures/metal_plate/MetalPlates014_1K-JPG_Roughness.jpg` | binary |  |
+| `assets/textures/painted_metal/PaintedMetal016_1K-JPG_Color.jpg` | binary |  |
+| `assets/textures/painted_metal/PaintedMetal016_1K-JPG_Metalness.jpg` | binary |  |
+| `assets/textures/painted_metal/PaintedMetal016_1K-JPG_NormalGL.jpg` | binary |  |
+| `assets/textures/painted_metal/PaintedMetal016_1K-JPG_Roughness.jpg` | binary |  |
+| `assets/textures/rust/Metal041B_1K-JPG_Color.jpg` | binary |  |
+| `assets/textures/rust/Metal041B_1K-JPG_Metalness.jpg` | binary |  |
+| `assets/textures/rust/Metal041B_1K-JPG_NormalGL.jpg` | binary |  |
+| `assets/textures/rust/Metal041B_1K-JPG_Roughness.jpg` | binary |  |
+| `challenges/README.md` | +2 | -0 |
+| `challenges/rotor-spin.luau` | +75 | -0 |
+| `challenges/solutions/pbr-textures.md` | +16 | -0 |
+| `challenges/solutions/rotor-spin.md` | +38 | -0 |
+| `scripts/gen-assets.mjs` | +53 | -53 |
+| `src/client/RotorClient.luau` | +121 | -0 |
+| `src/client/init.client.luau` | +2 | -0 |
+| `src/server/DroneService.luau` | +18 | -5 |
+| `src/server/WorldLook.luau` | +9 | -5 |
+| `src/shared/Config.luau` | +4 | -0 |
+| `src/shared/Ids.local.example.luau` | +12 | -18 |
+| `src/shared/Ids.luau` | +18 | -23 |
+| `src/shared/MeshForge.luau` | +46 | -1 |
+| `tests/README.md` | +6 | -0 |
+| `tests/client.luau` | +37 | -0 |
+| `tests/init.luau` | +45 | -0 |
+
+</details>
+
+## m14-ship
+
+Type check in CI, Jest-Lua specs, streaming, a French and Spanish shop, an event flag from Experience Configs, and Open Cloud deploys.
+
+Commits:
+
+- Type-check src and tests with luau-lsp, and fix what it found
+- Add Jest-Lua unit specs for the plain-function modules
+- Stream the world to each player with StreamingEnabled
+- Localise the shop in English, French and Spanish
+- Add the Scrap Rush event as a flag from Experience Configs
+- Publish and switch events with Open Cloud, from a command or from GitHub
+- Add three challenges for shipping: an event schedule, German and the type check
+
+Diff: `git diff m13-art-pass m14-ship` (56 files, +2009 -83)
+
+<details><summary>Files changed</summary>
+
+| File | Added | Removed |
+|---|---|---|
+| `.github/workflows/ci.yml` | +17 | -0 |
+| `.github/workflows/deploy.yml` | +71 | -0 |
+| `.github/workflows/event.yml` | +52 | -0 |
+| `.gitignore` | +4 | -0 |
+| `CLAUDE.md` | +9 | -0 |
+| `README.md` | +76 | -1 |
+| `challenges/README.md` | +3 | -0 |
+| `challenges/flag-schedule.luau` | +72 | -0 |
+| `challenges/flag_schedule_work.luau` | +28 | -0 |
+| `challenges/localize-german.luau` | +71 | -0 |
+| `challenges/solutions/flag-schedule.md` | +42 | -0 |
+| `challenges/solutions/localize-german.md` | +27 | -0 |
+| `challenges/solutions/react-pluralize.md` | +14 | -0 |
+| `challenges/solutions/typecheck.md` | +15 | -0 |
+| `default.project.json` | +13 | -1 |
+| `rokit.toml` | +1 | -0 |
+| `scripts/gen-assets.mjs` | +3 | -19 |
+| `scripts/lib/ids.mjs` | +36 | -0 |
+| `scripts/publish-place.mjs` | +131 | -0 |
+| `scripts/set-config.mjs` | +128 | -0 |
+| `scripts/typecheck.sh` | +54 | -0 |
+| `src/client/Accessibility.luau` | +2 | -1 |
+| `src/client/CombatClient.luau` | +1 | -1 |
+| `src/client/Hud.luau` | +2 | -6 |
+| `src/client/Localize.luau` | +62 | -0 |
+| `src/client/RotorClient.luau` | +8 | -2 |
+| `src/client/ShopApp.luau` | +27 | -8 |
+| `src/client/SoundClient.luau` | +2 | -6 |
+| `src/locale/Strings.csv` | +16 | -0 |
+| `src/server/Analytics.luau` | +7 | -2 |
+| `src/server/CoinService.luau` | +4 | -1 |
+| `src/server/CombatService.luau` | +1 | -1 |
+| `src/server/CrawlerService.luau` | +2 | -2 |
+| `src/server/DroneService.luau` | +1 | -1 |
+| `src/server/FlagService.luau` | +115 | -0 |
+| `src/server/LeaderboardService.luau` | +7 | -6 |
+| `src/server/MonetizationService.luau` | +1 | -1 |
+| `src/server/RoundService.luau` | +1 | -1 |
+| `src/server/ShopService.luau` | +1 | -1 |
+| `src/server/init.server.luau` | +2 | -0 |
+| `src/shared/Config.luau` | +4 | -0 |
+| `src/shared/ShopLabels.luau` | +92 | -15 |
+| `test.project.json` | +31 | -0 |
+| `tests/README.md` | +13 | -0 |
+| `tests/client.luau` | +16 | -0 |
+| `tests/init.luau` | +93 | -6 |
+| `unit/run.server.luau` | +40 | -0 |
+| `unit/specs/CrawlerBrain.spec.luau` | +76 | -0 |
+| `unit/specs/DataMigration.spec.luau` | +53 | -0 |
+| `unit/specs/FlagService.spec.luau` | +40 | -0 |
+| `unit/specs/MatchRules.spec.luau` | +108 | -0 |
+| `unit/specs/PlaceRole.spec.luau` | +33 | -0 |
+| `unit/specs/ShopLabels.spec.luau` | +91 | -0 |
+| `unit/specs/jest.config.luau` | +3 | -0 |
+| `wally.lock` | +176 | -1 |
+| `wally.toml` | +11 | -0 |
 
 </details>

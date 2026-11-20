@@ -31,9 +31,9 @@ Place files are git-ignored. Rebuild the place file when you change `default.pro
 
 ## Packages
 
-From `m09` the game uses Wally packages. [React-lua](https://github.com/jsdotlua/react-lua) (`jsdotlua/react` and `jsdotlua/react-roblox`, version 17.2.1) draws the shop. From `m10`, [ProfileStore](https://github.com/MadStudioRoblox/ProfileStore) (`lm-loleris/profilestore`) does the saving. `wally.toml` names them and `wally.lock` pins the exact versions. `wally install` downloads server packages into `ServerPackages/` (mapped into `ServerScriptService`) and shared packages into `Packages/` (mapped into `ReplicatedStorage`). Run `wally install` again after you check out a different tag or change `wally.toml`. Without the folders, `rojo build` stops with an error about `Packages` or `ServerPackages`.
+From `m10` the game uses Wally packages. [ProfileStore](https://github.com/MadStudioRoblox/ProfileStore) (`lm-loleris/profilestore`) does the saving. From `m09`, [React-lua](https://github.com/jsdotlua/react-lua) (`jsdotlua/react` and `jsdotlua/react-roblox`, version 17.2.1) draws the shop. `wally.toml` names them and `wally.lock` pins the exact versions. `wally install` downloads server packages into `ServerPackages/` (mapped into `ServerScriptService`) and shared packages into `Packages/` (mapped into `ReplicatedStorage`). Run `wally install` again after you check out a different tag or change `wally.toml`. Without the folder, `rojo build` stops with an error about `ServerPackages`.
 
-`ServerPackages/` and `Packages/` are git-ignored, and `wally.lock` is committed. That is the usual layout for Rojo and Wally projects: the lockfile makes every install the same, and the downloaded code stays out of your history. Sleitnick's Knit and RbxUtil and jsdotlua's react-lua ignore their package folders the same way.
+`ServerPackages/` (and `Packages/`) are git-ignored, and `wally.lock` is committed. That is the usual layout for Rojo and Wally projects: the lockfile makes every install the same, and the downloaded code stays out of your history. Sleitnick's Knit and RbxUtil and jsdotlua's react-lua ignore their package folders the same way.
 
 ## Milestones
 
@@ -54,8 +54,6 @@ From `m09` the game uses Wally packages. [React-lua](https://github.com/jsdotlua
 | `m12-money` | A Speed Pass game pass, two badges with safe award rules, an onboarding funnel and coin economy events |
 | `m13-art-pass` | A rigged drone whose rotors spin on Motor6D joints, and MaterialVariants from four CC0 texture sets |
 | `m14-ship` | Type check in CI, Jest-Lua specs, streaming, a French and Spanish shop, an event flag from Experience Configs, and Open Cloud deploys |
-
-The core loop stops growing at `m06`, and every later tag adds one idea on top of it. [MILESTONES.md](MILESTONES.md) has a summary and the diff stats for every tag.
 
 To read or run a milestone, check out its tag. A worktree keeps your own branch untouched:
 
@@ -94,18 +92,22 @@ CI builds the test place and type-checks the specs, but does not run them, becau
 
 ## Use your own ids
 
-Anything tied to a Roblox account has a number: your experience, the Coin Pack developer product, the wrench animation, uploaded meshes and textures. All of them live in [src/shared/Ids.luau](src/shared/Ids.luau), and all of them are 0 in this repo. At 0 the feature switches off and the server or client prints one warning that starts with `[Ids]`:
+Anything tied to a Roblox account has a number: your experience, the Coin Pack developer product, the Speed Pass, the badges, the wrench animation, uploaded meshes and textures. All of them live in [src/shared/Ids.luau](src/shared/Ids.luau), and all of them are 0 in this repo. At 0 the feature switches off and the server or client prints one warning that starts with `[Ids]`:
 
 - The Coin Pack button says to set `COIN_PACK_PRODUCT_ID`, and the server refuses the prompt.
+- The Speed Pass button says to set `SPEED_PASS_ID`, and nobody gets the pass bonus.
+- `BADGE_FIRST_DRILL` and `BADGE_DRONE_DOWN` are never awarded.
 - The wrench swings without an animation, and the swing spark plays on a short timer instead of the animation's Impact marker.
 - Walls, floor and the walkway keep their plain Roblox materials.
-- The coin, drone, wrench and beacon use simple stand-in parts.
+- The coin, drone, wrench and beacon use simple stand-in parts. From `m13` the stand-in drone is still a rig, so its rotors spin.
 
 To use your own:
 
 1. Copy `src/shared/Ids.local.example.luau` to `src/shared/Ids.local.luau`. Git ignores that file.
 2. Replace the zeros you have ids for. Leave out the rest.
 3. For meshes and textures (from `m06`), run `node scripts/gen-assets.mjs`. It fills the templates in `assets/templates/` with your ids and writes the models to `assets/roblox/` and the material variants to `assets/materials/`. Both folders are git-ignored. Rebuild the place file so Studio picks them up.
+
+From `m13` the textures are four CC0 sets from ambientCG, committed in `assets/textures/` with their sources in [CREDITS.md](assets/textures/CREDITS.md): metal plate, concrete, painted metal and rust. Import those images, put their ids under the `METAL_PLATE_`, `CONCRETE_`, `PAINTED_METAL_` and `RUST_` keys, and run `gen-assets` again. The texture keys from earlier milestones (`STEEL_`, `ASPHALT_`, `PLATE_`, `COIN_GOLD_`, `STEEL_PLATE_`) are gone, so the server warns about them with `[Ids]` until you remove them from `Ids.local.luau`. `gen-assets` deletes the variants it no longer has a template for.
 
 Meshes do not arrive through live sync. Rojo cannot set `MeshPart.MeshId`: the property is not writable from a script or a plugin, because Roblox has to rebuild the collision geometry with it. `rojo serve` creates the MeshPart, but it stays empty. To see your meshes, use one of these:
 

@@ -1,46 +1,18 @@
 --!strict
 
--- Starts from m06-drone-wrench.
--- Level 3 check for the settings menu. Not part of the default suite.
--- Require this module from the server script's require cache (see the
--- solution notes). A command-bar require sees an empty profile.
+-- Client-only Level 3 check for the UI fundamentals lesson.
+-- Run on the client during Play:
+--   require(game.ReplicatedStorage.GameTests.challenges.ui).run(nil)
+-- Not part of the default suite. No DataService or DataStore calls:
+-- Module 6 adds server-side saving for player settings later.
 
 local Players = game:GetService("Players")
-local DataStoreService = game:GetService("DataStoreService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerScriptService = game:GetService("ServerScriptService")
-
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: {
-	DATASTORE_NAME: string,
-}
-
-type Profile = {
-	coins: number,
-	speedOwned: boolean,
-	musicMuted: boolean?,
-}
-
-type DataApi = {
-	save: (player: Player) -> boolean,
-	claimUser: (userId: number) -> (Profile, boolean),
-	setMusicMuted: ((player: Player, muted: boolean) -> ())?,
-}
+local RunService = game:GetService("RunService")
 
 type Ctx = {
 	expect: ((name: string, ok: boolean, reason: string) -> ())?,
 	player: Player?,
 }
-
-local function serverModule(name: string): ModuleScript
-	local server = ServerScriptService:WaitForChild("Server")
-	local child = server:WaitForChild(name)
-	if not child:IsA("ModuleScript") then
-		error(name .. " is not a ModuleScript")
-	end
-	return child
-end
-
-local DataService = require(serverModule("DataService")) :: DataApi
 
 local function run(ctx: Ctx?)
 	local function expect(name: string, ok: boolean, reason: string)
@@ -53,80 +25,78 @@ local function run(ctx: Ctx?)
 		end
 	end
 
-	local player = if ctx and ctx.player then ctx.player else Players:GetPlayers()[1]
+	if not RunService:IsClient() then
+		expect("ui_settings_gui", false, "run this challenge on the client during Play")
+		print("TEST CLIENT DONE")
+		return
+	end
+
+	local player = if ctx and ctx.player then ctx.player else Players.LocalPlayer
 	if player == nil then
-		expect("ui_settings", false, "no player in the server")
-		print("TEST SUITE DONE")
+		expect("ui_settings_gui", false, "LocalPlayer is missing")
+		print("TEST CLIENT DONE")
 		return
 	end
 
-	local setMusicMuted = DataService.setMusicMuted
-	if setMusicMuted == nil then
-		expect("ui_settings_api", false, "DataService.setMusicMuted is missing")
-		print("TEST SUITE DONE")
+	local playerGui = player:FindFirstChildOfClass("PlayerGui")
+	local gui = if playerGui then playerGui:FindFirstChild("BeaconSettings") else nil
+	local guiOk = gui ~= nil and gui:IsA("ScreenGui") and gui.ResetOnSpawn == false and gui.DisplayOrder > 20
+	expect(
+		"ui_settings_gui",
+		guiOk,
+		if gui == nil
+			then "PlayerGui.BeaconSettings is missing"
+			elseif not gui:IsA("ScreenGui") then "BeaconSettings is not a ScreenGui"
+			else string.format(
+				"ResetOnSpawn=%s DisplayOrder=%d (need > 20)",
+				tostring(gui.ResetOnSpawn),
+				gui.DisplayOrder
+			)
+	)
+	if not guiOk or gui == nil then
+		expect("ui_settings_button", false, "BeaconSettings ScreenGui check failed")
+		expect("ui_settings_toggle", false, "BeaconSettings ScreenGui check failed")
+		print("TEST CLIENT DONE")
 		return
 	end
 
-	local storeOk, storeOrErr = pcall(function()
-		return DataStoreService:GetDataStore(Config.DATASTORE_NAME)
-	end)
-	if not storeOk or storeOrErr == nil then
-		expect("ui_settings", false, "store unavailable: " .. tostring(storeOrErr))
-		print("TEST SUITE DONE")
+	local button = gui:FindFirstChild("MuteButton", true)
+	local hasLayout = gui:FindFirstChildWhichIsA("UIListLayout", true) ~= nil
+		or gui:FindFirstChildWhichIsA("UIGridLayout", true) ~= nil
+	local buttonOk = button ~= nil and button:IsA("TextButton") and hasLayout and button.Text ~= ""
+	expect(
+		"ui_settings_button",
+		buttonOk,
+		if button == nil
+			then "MuteButton is missing under BeaconSettings"
+			elseif not button:IsA("TextButton") then "MuteButton is not a TextButton"
+			elseif not hasLayout then "BeaconSettings needs a UIListLayout or UIGridLayout"
+			else "MuteButton.Text is empty"
+	)
+	if not buttonOk or button == nil or not button:IsA("TextButton") then
+		expect("ui_settings_toggle", false, "MuteButton check failed")
+		print("TEST CLIENT DONE")
 		return
 	end
-	local dataStore = storeOrErr :: DataStore
 
-	setMusicMuted(player, false)
-	local savedOff = DataService.save(player)
-	local offOk, offRaw = pcall(function()
-		return dataStore:GetAsync(tostring(player.UserId))
-	end)
-	local offRecord = if offOk and typeof(offRaw) == "table" then offRaw :: { [string]: unknown } else nil
+	local previous = player:GetAttribute("MusicMuted")
+	player:SetAttribute("MusicMuted", false)
+	task.wait(0.05)
+	local offText = button.Text
+
+	player:SetAttribute("MusicMuted", true)
+	task.wait(0.05)
+	local onText = button.Text
+
+	player:SetAttribute("MusicMuted", previous)
+
 	expect(
-		"ui_settings_off",
-		savedOff and player:GetAttribute("MusicMuted") == false and offRecord ~= nil and offRecord.musicMuted == false,
-		string.format(
-			"saved=%s attribute=%s musicMuted=%s",
-			tostring(savedOff),
-			tostring(player:GetAttribute("MusicMuted")),
-			tostring(if offRecord then offRecord.musicMuted else offRaw)
-		)
+		"ui_settings_toggle",
+		offText ~= "" and onText ~= "" and offText ~= onText,
+		string.format("off=%q on=%q (MuteButton.Text must update when MusicMuted changes)", offText, onText)
 	)
 
-	setMusicMuted(player, true)
-	local savedOn = DataService.save(player)
-	local onOk, onRaw = pcall(function()
-		return dataStore:GetAsync(tostring(player.UserId))
-	end)
-	local onRecord = if onOk and typeof(onRaw) == "table" then onRaw :: { [string]: unknown } else nil
-	expect(
-		"ui_settings_on",
-		savedOn and player:GetAttribute("MusicMuted") == true and onRecord ~= nil and onRecord.musicMuted == true,
-		string.format(
-			"saved=%s attribute=%s musicMuted=%s",
-			tostring(savedOn),
-			tostring(player:GetAttribute("MusicMuted")),
-			tostring(if onRecord then onRecord.musicMuted else onRaw)
-		)
-	)
-
-	local loaded = DataService.claimUser(player.UserId)
-	local afterOk, afterRaw = pcall(function()
-		return dataStore:GetAsync(tostring(player.UserId))
-	end)
-	local afterRecord = if afterOk and typeof(afterRaw) == "table" then afterRaw :: { [string]: unknown } else nil
-	expect(
-		"ui_settings_reload",
-		loaded.musicMuted == true and afterRecord ~= nil and afterRecord.musicMuted == true,
-		string.format(
-			"loaded=%s stored=%s",
-			tostring(loaded.musicMuted),
-			tostring(if afterRecord then afterRecord.musicMuted else afterRaw)
-		)
-	)
-
-	print("TEST SUITE DONE")
+	print("TEST CLIENT DONE")
 end
 
 return {

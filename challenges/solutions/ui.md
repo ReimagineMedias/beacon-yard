@@ -1,56 +1,86 @@
-# UI level 3: a settings menu that survives rejoin
+# UI level 3: a client-only settings panel
 
-Starts from `m06-drone-wrench`.
+Starts from `m06-drone-wrench` (using `challenges/ui.luau` from the latest `main`).
 
-The check is `challenges/ui.luau`. It is not part of the default suite.
-
-Add the runner at the bottom of `src/server/init.server.luau`, Play, then invoke `ServerScriptService.RunUiChallenge` from the server command. Delete the runner when the check passes. A command-bar `require` of `DataService` sees an empty profile.
+The check is `challenges/ui.luau`. It is not part of the default suite, and it runs **on the client** during Play from the client command bar:
 
 ```lua
-local uiChallenge = require(ReplicatedStorage:WaitForChild("GameTests"):WaitForChild("challenges"):WaitForChild("ui"))
-local uiRunner = Instance.new("BindableFunction")
-uiRunner.Name = "RunUiChallenge"
-uiRunner.Parent = ServerScriptService
-function uiRunner.OnInvoke()
-	uiChallenge.run(nil)
-	return "ran"
-end
+require(game.ReplicatedStorage.GameTests.challenges.ui).run(nil)
 ```
 
-## What the test calls
+No `DataService` or `DataStoreService` is needed here; Module 6 adds server-side saving for player settings later.
 
-`DataService.setMusicMuted(player, muted)` stores a boolean `musicMuted` on the profile, sets the player attribute `MusicMuted` to that boolean, and leaves the save to `DataService.save`.
+## What the test checks
 
-`saveUser` must write `musicMuted` through the existing `UpdateAsync`. `claim` must copy a boolean `musicMuted` back out, and it must write the field again so a later claim does not drop it. Missing or non-boolean values load as `false`.
+1. `ui_settings_gui`: `Players.LocalPlayer.PlayerGui.BeaconSettings` exists, is a `ScreenGui`, has `ResetOnSpawn = false`, and has `DisplayOrder > 20` (so it draws above the shop's `DisplayOrder = 20`).
+2. `ui_settings_button`: Inside `BeaconSettings`, there is a `UIListLayout` (or `UIGridLayout`) and a `TextButton` named `MuteButton` with non-empty `Text`.
+3. `ui_settings_toggle`: Setting `LocalPlayer:SetAttribute("MusicMuted", false)` and then `true` changes `MuteButton.Text`, proving the panel listens to `GetAttributeChangedSignal("MusicMuted")`.
 
-Build `BeaconSettings` in a LocalScript under PlayerGui. A checkbox reads and writes the attribute, and the click fires a remote the server turns into `setMusicMuted` plus `save`. The server test does not click the checkbox. It checks the attribute and the stored row.
+## Example module (`src/client/SettingsGui.luau`)
 
-## Edits
-
-On the profile types in `DataService.luau`, add `musicMuted: boolean?` wherever the table is built. In `claim`, after the speed flag is copied:
-
-```lua
-local musicMuted = false
-if typeof(record.musicMuted) == "boolean" then
-	musicMuted = record.musicMuted
-end
-```
-
-Include `musicMuted = musicMuted` on the profile you keep and on the table you return from the transform.
-
-In `saveUser`, copy `musicMuted = if profile.musicMuted == true then true else false` into the snapshot and into the table returned from `UpdateAsync`. Do the same in the `BindToClose` copy, or a shutdown save will omit the field and the next `claim` will store `false`.
+Create `src/client/SettingsGui.luau` and call `SettingsGui.start()` from `src/client/init.client.luau`:
 
 ```lua
-function DataService.setMusicMuted(player: Player, muted: boolean)
-	local profile = profiles[player]
-	if profile == nil then
+--!strict
+
+local Players = game:GetService("Players")
+
+local SettingsGui = {}
+
+function SettingsGui.start()
+	local player = Players.LocalPlayer
+	if player == nil then
 		return
 	end
-	profile.musicMuted = muted
-	player:SetAttribute("MusicMuted", muted)
+
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "BeaconSettings"
+	screen.ResetOnSpawn = false
+	screen.DisplayOrder = 25
+	screen.IgnoreGuiInset = false
+	screen.Parent = player:WaitForChild("PlayerGui")
+
+	local panel = Instance.new("Frame")
+	panel.Name = "Panel"
+	panel.AnchorPoint = Vector2.new(1, 0)
+	panel.Position = UDim2.new(1, -16, 0, 72)
+	panel.Size = UDim2.fromOffset(180, 64)
+	panel.BackgroundColor3 = Color3.fromRGB(14, 18, 24)
+	panel.Parent = screen
+
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 8)
+	padding.PaddingBottom = UDim.new(0, 8)
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.Parent = panel
+
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Vertical
+	layout.Padding = UDim.new(0, 8)
+	layout.Parent = panel
+
+	local button = Instance.new("TextButton")
+	button.Name = "MuteButton"
+	button.Size = UDim2.new(1, 0, 1, 0)
+	button.TextSize = 18
+	button.TextColor3 = Color3.new(1, 1, 1)
+	button.BackgroundColor3 = Color3.fromRGB(36, 92, 168)
+	button.Parent = panel
+
+	local function refresh()
+		local muted = player:GetAttribute("MusicMuted") == true
+		button.Text = if muted then "Music: Off" else "Music: On"
+	end
+
+	button.Activated:Connect(function()
+		local muted = player:GetAttribute("MusicMuted") == true
+		player:SetAttribute("MusicMuted", not muted)
+	end)
+
+	player:GetAttributeChangedSignal("MusicMuted"):Connect(refresh)
+	refresh()
 end
+
+return SettingsGui
 ```
-
-`profiles` is the existing map. If your module keeps it local, this function belongs in the same file.
-
-The client screen is a `ScreenGui` named `BeaconSettings`, `DisplayOrder` 15, `ResetOnSpawn` false, parented to `PlayerGui`. One `TextButton` shows "Sound on" or "Sound off" from the attribute. `Activated` fires a remote such as `ShopBuy` only if you add a server branch. Cleaner: add the call beside the shop handler, or a new remote if `Remotes.luau` already lists the place you are allowed to extend. The acceptance the test enforces is the saved boolean, not the remote name.

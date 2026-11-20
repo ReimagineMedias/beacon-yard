@@ -2,7 +2,7 @@
 
 -- Starts from m06-drone-wrench.
 -- Level 3 check for a second developer product. Not part of the default suite.
--- The product id is workspace.TestSecondProductId. Do not create a real product.
+-- The product id is the TestSecondProductId attribute on workspace (workspace:GetAttribute("TestSecondProductId")). Do not create a real product.
 -- Require this module from the server script's require cache.
 
 local Players = game:GetService("Players")

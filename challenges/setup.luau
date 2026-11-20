@@ -3,10 +3,10 @@
 -- Starts from m03-coins-count, the first tag that maps challenges/ into the place.
 -- Level 3 check for the setup lessons. Not part of the default suite.
 -- You create src/shared/SetupCheck.luau on disk and let Rojo sync it.
--- The module must return { synced = true, tools = { ... } } naming the four
+-- The module must return { synced = true, tools = { ... } } naming the five
 -- tools rokit.toml pins. Stock has no SetupCheck, so this fails until the
--- file is on disk and Rojo is connected. Runs from the command bar in edit
--- mode.
+-- file is on disk and Rojo is connected. Run via RunGameTests:Invoke("setup")
+-- during Play (or require and run directly from the command bar in edit mode).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -64,7 +64,7 @@ local function run(ctx: ChallengeContext?)
 		return
 	end
 	local missing = {}
-	for _, name in { "rojo", "stylua", "selene", "wally" } do
+	for _, name in { "rojo", "stylua", "selene", "wally", "luau-lsp" } do
 		if not has(tools, name) then
 			table.insert(missing, name)
 		end

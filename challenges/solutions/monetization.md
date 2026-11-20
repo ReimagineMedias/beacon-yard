@@ -2,7 +2,7 @@
 
 Starts from `m06-drone-wrench`.
 
-The check is `challenges/monetization.luau`. It is not part of the default suite. Do not create a developer product. The test sets `workspace.TestSecondProductId` to `424242` and calls `MonetizationService.process` twice with that `ProductId`.
+The check is `challenges/monetization.luau`. It is not part of the default suite. Do not create a developer product. The test sets the `TestSecondProductId` attribute on `workspace` to `424242` and calls `MonetizationService.process` twice with that `ProductId`.
 
 Run it from the server script cache:
 

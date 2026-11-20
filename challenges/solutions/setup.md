@@ -11,17 +11,16 @@ This proves the whole chain: a file you save on disk travels through Rojo into S
 
 return {
 	synced = true,
-	tools = { "rojo", "stylua", "selene", "wally" },
+	tools = { "rojo", "stylua", "selene", "wally", "luau-lsp" },
 }
 ```
 
 2. Run `stylua src/shared/SetupCheck.luau` and `selene src`. Both should be quiet.
 3. With `rojo serve` running and the Rojo plugin connected, look in Explorer: `ReplicatedStorage.Shared.SetupCheck` appears without restarting anything.
-4. From the command bar, in edit mode:
+4. Press Play and run from the server command bar (which also prints your `BY-` pass code):
 
 ```lua
-local challenge = require(game.ReplicatedStorage.GameTests.challenges.setup)
-challenge.run(nil)
+game.ServerScriptService.RunGameTests:Invoke("setup")
 ```
 
 Passing lines: `TEST PASS setup_synced` and `TEST PASS setup_tools`.

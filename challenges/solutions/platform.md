@@ -1,6 +1,6 @@
-# Platform, Level 3
+# Setup part 3 / Platform, Level 3
 
-Starts from `m03-coins-count`.
+Starts from `m03-coins-count` (run in `m0-orientation/setup-3` once Rojo is connected).
 
 Workspace.Gravity already lives in `default.project.json`. Player camera limits are the same kind of place data. They belong on StarterPlayer in that file, not in a script that only runs during Play.
 
@@ -23,11 +23,10 @@ Replace the `StarterPlayer` entry. Keep the Client path.
 
 12 and 80 are not the engine defaults. The minimum is how close the camera may sit. The maximum is how far it may scroll. Every character uses those limits. The server suite never reads them.
 
-Sync. The properties are on StarterPlayer in edit mode. Play copies them. From the server during Play:
+Sync. The properties are on StarterPlayer in edit mode. Play copies them. From the server command bar during Play:
 
 ```lua
-local challenge = require(game.ReplicatedStorage.GameTests.challenges.platform)
-challenge.run(nil)
+game.ServerScriptService.RunGameTests:Invoke("platform")
 ```
 
 Passing lines:

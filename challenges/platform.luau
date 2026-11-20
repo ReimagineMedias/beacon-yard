@@ -1,7 +1,7 @@
 --!strict
 
--- Starts from m03-coins-count.
--- Level 3 check for the platform chapter.
+-- Starts from m03-coins-count (used in m0-orientation/setup-3 once Rojo is connected).
+-- Level 3 check for default.project.json place data.
 -- default.project.json must set StarterPlayer camera zoom.
 -- Stock leaves the engine defaults, which are not 12 and 80.
 -- Does not require Server modules.

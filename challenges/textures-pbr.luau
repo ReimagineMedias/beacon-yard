@@ -14,8 +14,7 @@ type Expect = (name: string, ok: boolean, reason: string) -> ()
 type ChallengeContext = { expect: Expect }
 
 local VARIANT = "beacon_yard_corrugated"
--- Selene's Roblox standard library predates this enum item, so look it up by name.
-local CORRUGATED = Enum.Material:FromName("CorrugatedPlate")
+local CORRUGATED = Enum.Material.CorrodedMetal
 
 local function expectOf(ctx: ChallengeContext?): Expect
 	if ctx ~= nil and type(ctx.expect) == "function" then
@@ -55,7 +54,7 @@ local challenge = {
 		expect(
 			"variant_base",
 			baseOk,
-			"BaseMaterial should be CorrugatedPlate and StudsPerTile above 0. Got "
+			"BaseMaterial should be CorrodedMetal and StudsPerTile above 0. Got "
 				.. tostring(variant.BaseMaterial)
 				.. " and "
 				.. tostring(variant.StudsPerTile)

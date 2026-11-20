@@ -6,7 +6,7 @@ Show this only after you have tried the variant yourself. The written steps for 
 
 ## Goal
 
-A MaterialVariant named `beacon_yard_corrugated`, built on `CorrugatedPlate`, with a tile size, worn by at least one part under `Workspace.Yard`.
+A MaterialVariant named `beacon_yard_corrugated`, built on `CorrodedMetal`, with a tile size, worn by at least one part under `Workspace.Yard`.
 
 ## Wire it into the yard
 
@@ -14,12 +14,12 @@ After `gen-assets` has written the variant and you rebuilt the place, add a slot
 
 ```lua
 corrugated = {
-	material = Enum.Material:FromName("CorrugatedPlate"),
+	material = Enum.Material.CorrodedMetal,
 	variant = "beacon_yard_corrugated",
 },
 ```
 
-Selene's Roblox standard library predates `Enum.Material.CorrugatedPlate` and would fail CI on it, so the slot looks the item up by name. Add `"corrugated"` to the `Slot` type, then call `WorldLook.apply(part, "corrugated")` from `MapBuilder` for the parts you want, for example the shop counter.
+Add `"corrugated"` to the `Slot` type, then call `WorldLook.apply(part, "corrugated")` from `MapBuilder` for the parts you want, for example the shop counter.
 
 ## Check
 

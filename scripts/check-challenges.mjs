@@ -40,7 +40,17 @@ for (const line of readme.split("\n")) {
 	for (const name of names) rowCount.set(name, (rowCount.get(name) ?? 0) + 1);
 }
 
-const solutionFor = (name) => (name.startsWith("capstone_") ? "capstone" : name);
+// The m14 capstone projects share four solution guides; the older capstone_* share capstone.md.
+const capstoneSolutions = {
+	capstone_swarm: "capstone-yard-extensions",
+	capstone_daily_profile: "capstone-yard-extensions",
+	capstone_cosmetic_trail: "capstone-trail-ui",
+	capstone_catalog: "capstone-systems",
+	capstone_party_queue: "capstone-systems",
+	capstone_ship: "capstone-ship",
+};
+const solutionFor = (name) =>
+	capstoneSolutions[name] ?? (name.startsWith("capstone_") ? "capstone" : name);
 
 for (const name of challenges) {
 	const rows = rowCount.get(name) ?? 0;

@@ -8,7 +8,7 @@ The goal is a fifth MaterialVariant from a CC0 texture, on the yard's crates or 
 2. Keep only the maps Roblox reads: `Color`, `NormalGL` (not `NormalDX`; Roblox expects OpenGL normal maps), `Roughness`, and `Metalness` if the set has one. Put them in `assets/textures/<folder>/`.
 3. Add a row to `assets/textures/CREDITS.md`: folder, asset name, the `https://ambientcg.com/view?id=...` link, what it is used for, and which maps you kept.
 4. Add the keys to `src/shared/Ids.luau` at 0, and to `Ids.local.example.luau`: `CORRUGATED_COLOR_MAP_ID`, `CORRUGATED_NORMAL_MAP_ID`, `CORRUGATED_ROUGHNESS_MAP_ID`, `CORRUGATED_METALNESS_MAP_ID`.
-5. Copy `assets/templates/materials/beacon_yard_plate.rbxmx` to `beacon_yard_corrugated.rbxmx`. Change the `Name`, the `{{KEY}}` placeholders, and `BaseMaterial` to the token of the material your parts use (`CorrugatedPlate` is 1040). Set `StudsPerTile` to the size one tile should cover.
+5. Copy `assets/templates/materials/beacon_yard_plate.rbxmx` to `beacon_yard_corrugated.rbxmx`. Change the `Name`, the `{{KEY}}` placeholders, and `BaseMaterial` to the token of the material your parts use (`CorrodedMetal` is 1040). Set `StudsPerTile` to the size one tile should cover.
 6. Import the images with Studio's Asset Manager, copy each asset id into your `Ids.local.luau`, and run `node scripts/gen-assets.mjs`. It prints `material beacon_yard_corrugated -> assets/materials/...`.
 7. Add a slot to `WorldLook.SLOTS` with the same base material and the variant name, and call `WorldLook.apply(part, "<slot>")` from `MapBuilder` for the parts you want.
 8. Rebuild the place file and open it. Live sync does not create MaterialVariants with a BaseMaterial, because a running script cannot set that property.

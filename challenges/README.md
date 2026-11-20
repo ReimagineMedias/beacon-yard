@@ -89,6 +89,7 @@ Every challenge starts from a milestone tag. Check that tag out (or any later on
 | `flag-schedule` | `m14-ship` | A start and end time for the event flag, in `flag_schedule_work.luau` |
 | `localize-german` | `m14-ship` | A German column in `Strings.csv` |
 | `capstone_daily`, `capstone_drone`, `capstone_leaderboard`, `capstone_mobile`, `capstone_pass`, `capstone_receipt`, `capstone_lobby` | `m06-drone-wrench` | Capstone projects. You edit the matching file in `work/` |
+| `capstone_swarm`, `capstone_daily_profile`, `capstone_cosmetic_trail`, `capstone_catalog`, `capstone_party_queue`, `capstone_ship` | `m14-ship` | The capstone on the finished game: a drone swarm, a daily reward in the profile, a cosmetic trail pass, a product catalog, a party queue and a staging ship check |
 | `typecheck` | `m14-ship` | Break the type check on purpose and read each error (checklist, no Luau test) |
 | `blender-to-roblox` | `m06-drone-wrench` | Import your own coin mesh, set `COIN_MESH_ID` in `Ids.local.luau`, run `gen-assets` and rebuild so `Assets.Coin` exists |
 | `blender-rigging` | `m06-drone-wrench` | Rig the drone in Blender and save `DroneRig` with a bone tree the test can read |

@@ -37,6 +37,8 @@ From `m10` the game uses Wally packages. [ProfileStore](https://github.com/MadSt
 
 ## Milestones
 
+The table follows course order. Earlier versions of the tags are archived under `legacy/*`.
+
 | Tag | Adds |
 |---|---|
 | `m00-baseplate` | Rojo project, tool configs, an empty server and client script, one baseplate |
@@ -86,9 +88,25 @@ Open `beacon-yard-tests.rbxlx` in Studio, stay in Edit mode, and run the content
 
 CI builds the test place and type-checks the specs, but does not run them, because running Roblox code needs Roblox. Running them from CI would need Open Cloud's Luau execution, which this repo does not use yet.
 
-## Challenges
+## Start a challenge
 
-[challenges/](challenges/README.md) holds practice challenges with a test and a written solution each. Every challenge names the milestone it starts from.
+Start from `m14-ship` unless the [challenge table](challenges/README.md) names a different tag. Create a branch or worktree for your changes.
+
+```sh
+git worktree add -b challenge/my-challenge ../yard-challenge m14-ship
+cd ../yard-challenge
+wally install
+rojo build -o beacon-yard.rbxlx
+rojo serve
+```
+
+Open the built place in Studio and connect the Rojo plugin. Make the change, press Play, and run the command from the lesson in the server command bar.
+
+```lua
+game.ServerScriptService.RunGameTests:Invoke("<test>", "<challenge id>")
+```
+
+The Course Runner prints `TEST PASS` or `TEST FAIL` for each check. When all checks pass, copy the `BY-XXXX-XXXX` value from the `PASS CODE:` line into the challenge on the course site. For a client check, use the [client command](challenges/README.md#get-a-pass-code-in-studio) in Studio's client command bar. Earlier tags use the test instructions in the lesson or its solution.
 
 ## Use your own ids
 

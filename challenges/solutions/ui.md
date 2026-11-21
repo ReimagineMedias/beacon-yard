@@ -16,71 +16,31 @@ No `DataService` or `DataStoreService` is needed here; Module 6 adds server-side
 2. `ui_settings_button`: Inside `BeaconSettings`, there is a `UIListLayout` (or `UIGridLayout`) and a `TextButton` named `MuteButton` with non-empty `Text`.
 3. `ui_settings_toggle`: Setting `LocalPlayer:SetAttribute("MusicMuted", false)` and then `true` changes `MuteButton.Text`, proving the panel listens to `GetAttributeChangedSignal("MusicMuted")`.
 
-## Example module (`src/client/SettingsGui.luau`)
+## Example (`src/client/SettingsGui.luau`)
 
-Create `src/client/SettingsGui.luau` and call `SettingsGui.start()` from `src/client/init.client.luau`:
+From `m14-ship` on, `src/client/SettingsGui.luau` already exists: it builds the `BeaconSettings` ScreenGui (DisplayOrder 30, ResetOnSpawn false, a `UIListLayout` panel with the two accessibility toggles) and `init.client.luau` already calls `SettingsGui.start()`. Do not create a second file: two ScreenGuis named `BeaconSettings` would fight, and replacing the file would delete the accessibility options. Add the mute button to the panel instead, right after the `toggle("LargeText", "Larger text", 3)` line:
 
 ```lua
---!strict
-
-local Players = game:GetService("Players")
-
-local SettingsGui = {}
-
-function SettingsGui.start()
-	local player = Players.LocalPlayer
-	if player == nil then
-		return
-	end
-
-	local screen = Instance.new("ScreenGui")
-	screen.Name = "BeaconSettings"
-	screen.ResetOnSpawn = false
-	screen.DisplayOrder = 25
-	screen.IgnoreGuiInset = false
-	screen.Parent = player:WaitForChild("PlayerGui")
-
-	local panel = Instance.new("Frame")
-	panel.Name = "Panel"
-	panel.AnchorPoint = Vector2.new(1, 0)
-	panel.Position = UDim2.new(1, -16, 0, 72)
-	panel.Size = UDim2.fromOffset(180, 64)
-	panel.BackgroundColor3 = Color3.fromRGB(14, 18, 24)
-	panel.Parent = screen
-
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 8)
-	padding.PaddingBottom = UDim.new(0, 8)
-	padding.PaddingLeft = UDim.new(0, 8)
-	padding.PaddingRight = UDim.new(0, 8)
-	padding.Parent = panel
-
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Vertical
-	layout.Padding = UDim.new(0, 8)
-	layout.Parent = panel
-
-	local button = Instance.new("TextButton")
-	button.Name = "MuteButton"
-	button.Size = UDim2.new(1, 0, 1, 0)
-	button.TextSize = 18
-	button.TextColor3 = Color3.new(1, 1, 1)
-	button.BackgroundColor3 = Color3.fromRGB(36, 92, 168)
-	button.Parent = panel
-
-	local function refresh()
+	local mute = Instance.new("TextButton")
+	mute.Name = "MuteButton"
+	mute.Size = UDim2.fromScale(1, 0)
+	mute.AutomaticSize = Enum.AutomaticSize.Y
+	mute.BorderSizePixel = 0
+	mute.FontFace = boldFont()
+	mute.TextColor3 = INK
+	mute.TextWrapped = true
+	mute.LayoutOrder = 4
+	mute.Parent = panel
+	corner(mute, 8)
+	Accessibility.text(mute, 18)
+	local function renderMute()
 		local muted = player:GetAttribute("MusicMuted") == true
-		button.Text = if muted then "Music: Off" else "Music: On"
+		mute.Text = if muted then "Music: Off" else "Music: On"
+		mute.BackgroundColor3 = if muted then OFF else ON
 	end
-
-	button.Activated:Connect(function()
-		local muted = player:GetAttribute("MusicMuted") == true
-		player:SetAttribute("MusicMuted", not muted)
+	mute.Activated:Connect(function()
+		player:SetAttribute("MusicMuted", player:GetAttribute("MusicMuted") ~= true)
 	end)
-
-	player:GetAttributeChangedSignal("MusicMuted"):Connect(refresh)
-	refresh()
-end
-
-return SettingsGui
+	player:GetAttributeChangedSignal("MusicMuted"):Connect(renderMute)
+	renderMute()
 ```

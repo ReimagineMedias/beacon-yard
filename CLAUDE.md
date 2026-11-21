@@ -5,9 +5,16 @@ The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio b
 ## Milestones
 
 - Milestones are annotated tags `mNN-name` on `main`, a linear patch stack. `m00`..`m05` build a hand-placed yard; `m06` moves the yard into `MapBuilder` and finishes the core loop. One new idea per milestone, a header comment in every Luau file.
+- The later milestones follow course order: `m07-feel`, `m08-crawler`, `m09-react-shop`, `m10-memory`, `m11-two-places`, `m12-money`, `m13-art-pass`, `m14-ship`. The previous stack is archived under `legacy/*`.
 - Published tags never move. Before publication the stack may be rebuilt, but every tag must still pass `bash scripts/check-milestones.sh` (stylua, selene, id guard, rojo build in a temp worktree per tag).
 - `MILESTONES.md` is generated: `node scripts/milestones.mjs` after adding a tag.
-- Challenges live in `challenges/` (mapped to `ReplicatedStorage.GameTests.challenges`). A challenge file first appears at the tag it starts from, and carries `milestone = "<tag>"` plus a header line. `node scripts/check-challenges.mjs` (CI job `challenge index`) checks that every challenge has exactly one row in `challenges/README.md` (name, start tag, what it teaches), a solution in `challenges/solutions/` (`capstone_*` share `capstone.md`), and that every learner file (`work/*.luau`, `*_work`, `*_branch`, `*_record`) is read by a test. Keep new challenges to that shape. The challenge tests run outside Studio with a `script`/`require` shim in the browser runner at `D:CodeRoblox.stagingluau-runner` (`node test/node-run.mjs file.luau`).
+
+## Start a challenge
+
+Create a branch or worktree from `m14-ship` unless the [challenge table](challenges/README.md) lists an earlier tag. Build the place and sync it with Rojo as shown in the [setup steps](README.md#start-a-challenge). In Play at `m14-ship`, run `game.ServerScriptService.RunGameTests:Invoke("<test>", "<challenge id>")` on the server. For client tests such as `ui`, run `require(game.ReplicatedStorage.GameTests.RunChallenge)("<test>", "<challenge id>")` on the client. The Course Runner prints `TEST PASS` or `TEST FAIL` for each check and `PASS CODE: BY-XXXX-XXXX` when they all pass. Paste the code into the course site.
+
+- Rojo maps `challenges/` to `ReplicatedStorage.GameTests.challenges`. A module's `milestone` field and header may record its original base tag. Use the challenge table for the current start tag.
+- `node scripts/check-challenges.mjs` checks that every test has one row and a solution, and that every learner file is read by a test. The capstone solution guides cover several tests each.
 
 ## Ids (account-bound numbers)
 

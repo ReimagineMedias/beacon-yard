@@ -19,7 +19,7 @@ corrugated = {
 },
 ```
 
-Add `"corrugated"` to the `Slot` type, then call `WorldLook.apply(part, "corrugated")` from `MapBuilder` for the parts you want, for example the shop counter.
+Add `"corrugated"` to the `Slot` type, then call `WorldLook.apply(part, "corrugated")` from `MapBuilder` for the parts you want, for example a scrap stack such as `ScrapStack2`. Avoid parts whose own material matters, such as the Concrete shop counter: `WorldLook.apply` sets the part's material to the slot's base material (CorrodedMetal).
 
 ## Check
 

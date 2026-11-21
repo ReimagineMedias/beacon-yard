@@ -11,14 +11,14 @@ Each milestone is an annotated git tag on `main`. Every tag adds one idea to the
 | [`m04-two-sides`](#m04-two-sides) | Remotes, a HUD, and server checks on what the client may do | 13 | 486 | 12 |
 | [`m05-the-round`](#m05-the-round) | The beacon, a round state machine, attributes and drill lighting | 13 | 656 | 14 |
 | [`m06-drone-wrench`](#m06-drone-wrench) | The drone, the wrench, raycasts, tags, saving, the shop, sound and the rest of the core loop | 120 | 8974 | 465 |
-| [`m07-feel`](#m07-feel) | Shop polish, a sound and particle pass, one input map for keyboard, gamepad and touch, a swing with an Impact marker, and accessibility options | 29 | 1723 | 163 |
-| [`m08-crawler`](#m08-crawler) | A ground NPC that walks around the scrap stacks with PathfindingService, a state machine and re-pathing | 16 | 1009 | 9 |
-| [`m09-react-shop`](#m09-react-shop) | The shop screen rebuilt as React components, through the React-lua packages from Wally | 20 | 781 | 331 |
-| [`m10-memory`](#m10-memory) | ProfileStore through Wally replaces the hand-rolled DataService, with session locks and a one-time import of the old records | 15 | 686 | 280 |
-| [`m11-two-places`](#m11-two-places) | A lobby and the yard as two places of one experience: a MemoryStore queue, MessagingService, reserved-server teleports and a leaderboard | 20 | 1323 | 37 |
-| [`m12-money`](#m12-money) | A Speed Pass game pass, two badges with safe award rules, an onboarding funnel and coin economy events | 30 | 812 | 44 |
-| [`m13-art-pass`](#m13-art-pass) | A rigged drone whose rotors spin on Motor6D joints, and MaterialVariants from four CC0 texture sets | 45 | 648 | 158 |
-| [`m14-ship`](#m14-ship) | Type check in CI, Jest-Lua specs, streaming, a French and Spanish shop, an event flag from Experience Configs, and Open Cloud deploys | 56 | 2009 | 83 |
+| [`m07-feel`](#m07-feel) | Milestone m07-feel (course order) | 29 | 1723 | 163 |
+| [`m08-crawler`](#m08-crawler) | Milestone m08-crawler (course order) | 16 | 1009 | 9 |
+| [`m09-react-shop`](#m09-react-shop) | Milestone m09-react-shop (course order) | 20 | 781 | 331 |
+| [`m10-memory`](#m10-memory) | Milestone m10-memory (course order) | 15 | 686 | 280 |
+| [`m11-two-places`](#m11-two-places) | Milestone m11-two-places (course order) | 20 | 1323 | 37 |
+| [`m12-money`](#m12-money) | Milestone m12-money (course order) | 30 | 812 | 44 |
+| [`m13-art-pass`](#m13-art-pass) | Milestone m13-art-pass (course order) | 45 | 648 | 158 |
+| [`m14-ship`](#m14-ship) | Milestone m14-ship (course order, with every course challenge) | 211 | 11228 | 736 |
 
 ## m00-baseplate
 
@@ -337,7 +337,7 @@ Diff: `git diff m05-the-round m06-drone-wrench` (120 files, +8974 -465)
 
 ## m07-feel
 
-Shop polish, a sound and particle pass, one input map for keyboard, gamepad and touch, a swing with an Impact marker, and accessibility options.
+Milestone m07-feel (course order).
 
 Commits:
 
@@ -386,7 +386,7 @@ Diff: `git diff m06-drone-wrench m07-feel` (29 files, +1723 -163)
 
 ## m08-crawler
 
-A ground NPC that walks around the scrap stacks with PathfindingService, a state machine and re-pathing.
+Milestone m08-crawler (course order).
 
 Commits:
 
@@ -421,7 +421,7 @@ Diff: `git diff m07-feel m08-crawler` (16 files, +1009 -9)
 
 ## m09-react-shop
 
-The shop screen rebuilt as React components, through the React-lua packages from Wally.
+Milestone m09-react-shop (course order).
 
 Commits:
 
@@ -460,7 +460,7 @@ Diff: `git diff m08-crawler m09-react-shop` (20 files, +781 -331)
 
 ## m10-memory
 
-ProfileStore through Wally replaces the hand-rolled DataService, with session locks and a one-time import of the old records.
+Milestone m10-memory (course order).
 
 Commits:
 
@@ -494,7 +494,7 @@ Diff: `git diff m09-react-shop m10-memory` (15 files, +686 -280)
 
 ## m11-two-places
 
-A lobby and the yard as two places of one experience: a MemoryStore queue, MessagingService, reserved-server teleports and a leaderboard.
+Milestone m11-two-places (course order).
 
 Commits:
 
@@ -533,7 +533,7 @@ Diff: `git diff m10-memory m11-two-places` (20 files, +1323 -37)
 
 ## m12-money
 
-A Speed Pass game pass, two badges with safe award rules, an onboarding funnel and coin economy events.
+Milestone m12-money (course order).
 
 Commits:
 
@@ -581,7 +581,7 @@ Diff: `git diff m11-two-places m12-money` (30 files, +812 -44)
 
 ## m13-art-pass
 
-A rigged drone whose rotors spin on Motor6D joints, and MaterialVariants from four CC0 texture sets.
+Milestone m13-art-pass (course order).
 
 Commits:
 
@@ -646,7 +646,7 @@ Diff: `git diff m12-money m13-art-pass` (45 files, +648 -158)
 
 ## m14-ship
 
-Type check in CI, Jest-Lua specs, streaming, a French and Spanish shop, an event flag from Experience Configs, and Open Cloud deploys.
+Milestone m14-ship (course order, with every course challenge).
 
 Commits:
 
@@ -657,29 +657,205 @@ Commits:
 - Add the Scrap Rush event as a flag from Experience Configs
 - Publish and switch events with Open Cloud, from a command or from GitHub
 - Add three challenges for shipping: an event schedule, German and the type check
+- Pin the deploy and event actions to commit SHAs, and add Dependabot
+- Add challenges for the art lessons: Blender import and rigging, PBR textures, other tools
+- Add the lobby queue capstone and teach TeleportOptions.ReservedServerId instead of the deprecated ReserveServer
+- Add challenges for the Studio, tooling and shipping lessons
+- Add challenges for the Luau and engine lessons
+- Add challenges for the design, business and platform lessons
+- Add the live-ops migration chain challenge
+- Index every challenge in the README and check the index in CI
+- docs(art): use Roblox's current Blender export settings in the solutions
+- ci: pin every action to a commit SHA and check it in CI
+- fix(client): pass shop numbers to the Translator as text so prices stop showing two decimals
+- docs(readme): bring the Ids and Packages notes up to date for the course order
+- docs: regenerate MILESTONES.md for the course order
+- feat(challenges): add m14-ship studio and pure-luau capstone checks
+- docs(challenges): index the m14 capstone projects and map them to their solution guides
+- fix(challenges): replace non-existent CorrugatedPlate with CorrodedMetal
+- feat(challenges): print a pass code after all studio checks pass
+- fix(challenges): make ui level 3 challenge client-only without DataService
+- docs(challenges): the second product id is a workspace attribute
+- fix(challenges): update setup tools list to five pins and align setup-3/platform notes
+- style(challenges): format the ui challenge
+- docs: regenerate MILESTONES.md for the final m14-ship
+- docs(challenges): ui adds the mute button to the existing settings panel; textures-pbr applies the slot to a scrap stack
 
-Diff: `git diff m13-art-pass m14-ship` (56 files, +2009 -83)
+Diff: `git diff m13-art-pass m14-ship` (211 files, +11228 -736)
 
 <details><summary>Files changed</summary>
 
 | File | Added | Removed |
 |---|---|---|
-| `.github/workflows/ci.yml` | +17 | -0 |
+| `.github/dependabot.yml` | +6 | -0 |
+| `.github/workflows/ci.yml` | +43 | -10 |
 | `.github/workflows/deploy.yml` | +71 | -0 |
 | `.github/workflows/event.yml` | +52 | -0 |
 | `.gitignore` | +4 | -0 |
-| `CLAUDE.md` | +9 | -0 |
-| `README.md` | +76 | -1 |
-| `challenges/README.md` | +3 | -0 |
+| `CLAUDE.md` | +10 | -1 |
+| `MILESTONES.md` | +572 | -0 |
+| `README.md` | +85 | -6 |
+| `assets/templates/README.md` | +1 | -1 |
+| `challenges/README.md` | +57 | -38 |
+| `challenges/accessibility.luau` | +15 | -12 |
+| `challenges/analytics-funnel.luau` | +19 | -13 |
+| `challenges/analytics.luau` | +13 | -18 |
+| `challenges/animation.luau` | +112 | -0 |
+| `challenges/animation_work.luau` | +38 | -0 |
+| `challenges/audio-vfx.luau` | +14 | -19 |
+| `challenges/audio.luau` | +68 | -0 |
+| `challenges/badges.luau` | +15 | -13 |
+| `challenges/blender-rigging.luau` | +101 | -0 |
+| `challenges/blender-to-roblox.luau` | +92 | -0 |
+| `challenges/boot-order.luau` | +15 | -12 |
+| `challenges/building-in-studio.luau` | +96 | -0 |
+| `challenges/capstone_catalog.luau` | +93 | -0 |
+| `challenges/capstone_catalog_work.luau` | +48 | -0 |
+| `challenges/capstone_cosmetic_trail.luau` | +192 | -0 |
+| `challenges/capstone_daily_profile.luau` | +210 | -0 |
+| `challenges/capstone_lobby.luau` | +91 | -0 |
+| `challenges/capstone_party_queue.luau` | +133 | -0 |
+| `challenges/capstone_party_queue_work.luau` | +40 | -0 |
+| `challenges/capstone_ship.luau` | +141 | -0 |
+| `challenges/capstone_swarm.luau` | +199 | -0 |
+| `challenges/career.luau` | +92 | -0 |
+| `challenges/career_work.luau` | +36 | -0 |
+| `challenges/client-server.luau` | +15 | -12 |
+| `challenges/crawler-costs.luau` | +17 | -15 |
+| `challenges/custom-character-controllers.luau` | +98 | -0 |
+| `challenges/data-model.luau` | +17 | -13 |
+| `challenges/datastores.luau` | +14 | -19 |
+| `challenges/deploy.luau` | +212 | -0 |
+| `challenges/ecosystem-tools.luau` | +94 | -0 |
+| `challenges/events-and-tasks.luau` | +13 | -10 |
 | `challenges/flag-schedule.luau` | +72 | -0 |
 | `challenges/flag_schedule_work.luau` | +28 | -0 |
-| `challenges/localize-german.luau` | +71 | -0 |
+| `challenges/game-design.luau` | +88 | -0 |
+| `challenges/input-mobile.luau` | +16 | -13 |
+| `challenges/input-remap.luau` | +18 | -12 |
+| `challenges/leaderboards-badges.luau` | +96 | -0 |
+| `challenges/live-ops-migration.luau` | +120 | -0 |
+| `challenges/lobby-and-teleport.luau` | +135 | -0 |
+| `challenges/localization.luau` | +94 | -0 |
+| `challenges/localization_work.luau` | +23 | -0 |
+| `challenges/localize-german.luau` | +73 | -0 |
+| `challenges/luau-basics.luau` | +17 | -14 |
+| `challenges/luau-modules.luau` | +16 | -13 |
+| `challenges/luau-types.luau` | +61 | -0 |
+| `challenges/luau_types_work.luau` | +23 | -0 |
+| `challenges/marketing.luau` | +96 | -0 |
+| `challenges/marketing_work.luau` | +45 | -0 |
+| `challenges/math-3d.luau` | +127 | -0 |
+| `challenges/migration.luau` | +14 | -11 |
+| `challenges/mobile-budgets.luau` | +74 | -0 |
+| `challenges/mobile_budgets_work.luau` | +28 | -0 |
+| `challenges/monetization-economy.luau` | +98 | -0 |
+| `challenges/monetization.luau` | +14 | -19 |
+| `challenges/npc-pathfinding.luau` | +75 | -0 |
+| `challenges/npc_pathfinding_work.luau` | +40 | -0 |
+| `challenges/oop-and-types.luau` | +15 | -11 |
+| `challenges/oop.luau` | +69 | -0 |
+| `challenges/oop_work.luau` | +28 | -0 |
+| `challenges/open-cloud-automation.luau` | +108 | -0 |
+| `challenges/parallel-luau.luau` | +97 | -0 |
+| `challenges/parallel_luau_work.luau` | +31 | -0 |
+| `challenges/parts-and-world.luau` | +24 | -20 |
+| `challenges/physics.luau` | +11 | -17 |
+| `challenges/place-role.luau` | +14 | -12 |
+| `challenges/platform.luau` | +18 | -15 |
+| `challenges/players-teams-chat.luau` | +10 | -16 |
+| `challenges/playtesting.luau` | +17 | -14 |
+| `challenges/procedural-generation.luau` | +107 | -0 |
+| `challenges/profilestore.luau` | +16 | -14 |
+| `challenges/react-pluralize.luau` | +14 | -12 |
+| `challenges/react-title.luau` | +15 | -12 |
+| `challenges/remotes.luau` | +17 | -14 |
+| `challenges/rotor-spin.luau` | +15 | -12 |
+| `challenges/safety-compliance.luau` | +68 | -0 |
+| `challenges/safety_compliance_work.luau` | +34 | -0 |
+| `challenges/security.luau` | +19 | -15 |
+| `challenges/setup.luau` | +83 | -0 |
+| `challenges/solutions/animation.md` | +69 | -0 |
+| `challenges/solutions/art-tools-alternatives.md` | +24 | -0 |
+| `challenges/solutions/audio.md` | +36 | -0 |
+| `challenges/solutions/blender-rigging.md` | +47 | -0 |
+| `challenges/solutions/blender-to-roblox.md` | +19 | -1 |
+| `challenges/solutions/building-in-studio.md` | +31 | -0 |
+| `challenges/solutions/capstone-ship.md` | +58 | -0 |
+| `challenges/solutions/capstone-systems.md` | +123 | -0 |
+| `challenges/solutions/capstone-trail-ui.md` | +115 | -0 |
+| `challenges/solutions/capstone-yard-extensions.md` | +178 | -0 |
+| `challenges/solutions/capstone.md` | +34 | -1 |
+| `challenges/solutions/career.md` | +57 | -0 |
+| `challenges/solutions/ci.md` | +11 | -0 |
+| `challenges/solutions/custom-character-controllers.md` | +49 | -0 |
+| `challenges/solutions/deploy.md` | +103 | -0 |
+| `challenges/solutions/ecosystem-tools.md` | +82 | -0 |
 | `challenges/solutions/flag-schedule.md` | +42 | -0 |
+| `challenges/solutions/game-design.md` | +48 | -0 |
+| `challenges/solutions/leaderboards-badges.md` | +43 | -0 |
+| `challenges/solutions/live-ops-migration.md` | +50 | -0 |
+| `challenges/solutions/lobby-and-teleport.md` | +46 | -0 |
+| `challenges/solutions/localization.md` | +37 | -0 |
 | `challenges/solutions/localize-german.md` | +27 | -0 |
+| `challenges/solutions/luau-types.md` | +52 | -0 |
+| `challenges/solutions/marketing.md` | +47 | -0 |
+| `challenges/solutions/math-3d.md` | +66 | -0 |
+| `challenges/solutions/mobile-budgets.md` | +30 | -0 |
+| `challenges/solutions/monetization-economy.md` | +33 | -0 |
+| `challenges/solutions/monetization.md` | +1 | -1 |
+| `challenges/solutions/npc-pathfinding.md` | +57 | -0 |
+| `challenges/solutions/oop.md` | +40 | -0 |
+| `challenges/solutions/open-cloud-automation.md` | +53 | -0 |
+| `challenges/solutions/parallel-luau.md` | +40 | -0 |
+| `challenges/solutions/pbr-textures.md` | +1 | -1 |
+| `challenges/solutions/platform.md` | +4 | -5 |
+| `challenges/solutions/procedural-generation.md` | +93 | -0 |
 | `challenges/solutions/react-pluralize.md` | +14 | -0 |
+| `challenges/solutions/safety-compliance.md` | +26 | -0 |
+| `challenges/solutions/setup.md` | +30 | -0 |
+| `challenges/solutions/studio-plugins.md` | +63 | -0 |
+| `challenges/solutions/team-workflow.md` | +78 | -0 |
+| `challenges/solutions/textures-and-ai.md` | +11 | -0 |
+| `challenges/solutions/textures-pbr.md` | +35 | -0 |
 | `challenges/solutions/typecheck.md` | +15 | -0 |
+| `challenges/solutions/ugc-avatars.md` | +86 | -0 |
+| `challenges/solutions/ui-design.md` | +44 | -0 |
+| `challenges/solutions/ui-react.md` | +46 | -0 |
+| `challenges/solutions/ui.md` | +32 | -42 |
+| `challenges/solutions/unit-tests.md` | +63 | -0 |
+| `challenges/studio-plugins.luau` | +91 | -0 |
+| `challenges/studio-tour.luau` | +22 | -18 |
+| `challenges/team-workflow.luau` | +153 | -0 |
+| `challenges/textures-pbr.luau` | +81 | -0 |
+| `challenges/ugc-avatars.luau` | +126 | -0 |
+| `challenges/ui-design.luau` | +90 | -0 |
+| `challenges/ui-react.luau` | +120 | -0 |
+| `challenges/ui.luau` | +71 | -106 |
+| `challenges/unit-tests.luau` | +85 | -0 |
+| `challenges/unit_tests_work.luau` | +44 | -0 |
+| `challenges/work/accessory_check.luau` | +26 | -0 |
+| `challenges/work/audio_mix.luau` | +23 | -0 |
+| `challenges/work/capstone_lobby.luau` | +17 | -0 |
+| `challenges/work/code_owners.luau` | +37 | -0 |
+| `challenges/work/deploy_plan.luau` | +70 | -0 |
+| `challenges/work/economy_math.luau` | +36 | -0 |
+| `challenges/work/leaderboard_badges.luau` | +39 | -0 |
+| `challenges/work/live_ops_migration.luau` | +23 | -0 |
+| `challenges/work/math_3d.luau` | +40 | -0 |
+| `challenges/work/move_check.luau` | +20 | -0 |
+| `challenges/work/onboarding_funnel.luau` | +30 | -0 |
+| `challenges/work/profile_reader.luau` | +39 | -0 |
+| `challenges/work/scrap_field.luau` | +33 | -0 |
+| `challenges/work/teleport_data.luau` | +29 | -0 |
+| `challenges/work/ui_design.luau` | +29 | -0 |
+| `challenges/work/ui_react.luau` | +41 | -0 |
+| `challenges/work/version_req.luau` | +22 | -0 |
 | `default.project.json` | +13 | -1 |
 | `rokit.toml` | +1 | -0 |
+| `scripts/check-actions-pinned.mjs` | +32 | -0 |
+| `scripts/check-challenges.mjs` | +89 | -0 |
+| `scripts/check-pass-codes.mjs` | +92 | -0 |
 | `scripts/gen-assets.mjs` | +3 | -19 |
 | `scripts/lib/ids.mjs` | +36 | -0 |
 | `scripts/publish-place.mjs` | +131 | -0 |
@@ -688,7 +864,7 @@ Diff: `git diff m13-art-pass m14-ship` (56 files, +2009 -83)
 | `src/client/Accessibility.luau` | +2 | -1 |
 | `src/client/CombatClient.luau` | +1 | -1 |
 | `src/client/Hud.luau` | +2 | -6 |
-| `src/client/Localize.luau` | +62 | -0 |
+| `src/client/Localize.luau` | +76 | -0 |
 | `src/client/RotorClient.luau` | +8 | -2 |
 | `src/client/ShopApp.luau` | +27 | -8 |
 | `src/client/SoundClient.luau` | +2 | -6 |
@@ -703,14 +879,16 @@ Diff: `git diff m13-art-pass m14-ship` (56 files, +2009 -83)
 | `src/server/MonetizationService.luau` | +1 | -1 |
 | `src/server/RoundService.luau` | +1 | -1 |
 | `src/server/ShopService.luau` | +1 | -1 |
-| `src/server/init.server.luau` | +2 | -0 |
+| `src/server/init.server.luau` | +7 | -1 |
 | `src/shared/Config.luau` | +4 | -0 |
 | `src/shared/ShopLabels.luau` | +92 | -15 |
 | `test.project.json` | +31 | -0 |
-| `tests/README.md` | +13 | -0 |
+| `tests/PassCode.luau` | +39 | -0 |
+| `tests/README.md` | +15 | -0 |
+| `tests/RunChallenge.luau` | +37 | -0 |
 | `tests/client.luau` | +16 | -0 |
-| `tests/init.luau` | +93 | -6 |
-| `unit/run.server.luau` | +40 | -0 |
+| `tests/init.luau` | +100 | -6 |
+| `unit/run.server.luau` | +42 | -0 |
 | `unit/specs/CrawlerBrain.spec.luau` | +76 | -0 |
 | `unit/specs/DataMigration.spec.luau` | +53 | -0 |
 | `unit/specs/FlagService.spec.luau` | +40 | -0 |

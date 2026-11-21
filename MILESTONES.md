@@ -18,7 +18,7 @@ Each milestone is an annotated git tag on `main`. Every tag adds one idea to the
 | [`m11-two-places`](#m11-two-places) | Milestone m11-two-places (course order) | 20 | 1323 | 37 |
 | [`m12-money`](#m12-money) | Milestone m12-money (course order) | 30 | 812 | 44 |
 | [`m13-art-pass`](#m13-art-pass) | Milestone m13-art-pass (course order) | 45 | 648 | 158 |
-| [`m14-ship`](#m14-ship) | Milestone m14-ship (course order, with every course challenge) | 211 | 11228 | 736 |
+| [`m14-ship`](#m14-ship) | Milestone m14-ship (course order, with every course challenge) | 212 | 11324 | 818 |
 
 ## m00-baseplate
 
@@ -680,8 +680,11 @@ Commits:
 - style(challenges): format the ui challenge
 - docs: regenerate MILESTONES.md for the final m14-ship
 - docs(challenges): ui adds the mute button to the existing settings panel; textures-pbr applies the slot to a scrap stack
+- docs: regenerate MILESTONES.md for the final m14-ship
+- docs: describe the course-order milestones and the course runner
+- fix(challenges): retarget datastores daily test to m14-ship DataService
 
-Diff: `git diff m13-art-pass m14-ship` (211 files, +11228 -736)
+Diff: `git diff m13-art-pass m14-ship` (212 files, +11324 -818)
 
 <details><summary>Files changed</summary>
 
@@ -692,11 +695,11 @@ Diff: `git diff m13-art-pass m14-ship` (211 files, +11228 -736)
 | `.github/workflows/deploy.yml` | +71 | -0 |
 | `.github/workflows/event.yml` | +52 | -0 |
 | `.gitignore` | +4 | -0 |
-| `CLAUDE.md` | +10 | -1 |
-| `MILESTONES.md` | +572 | -0 |
-| `README.md` | +85 | -6 |
+| `CLAUDE.md` | +17 | -1 |
+| `MILESTONES.md` | +574 | -0 |
+| `README.md` | +105 | -8 |
 | `assets/templates/README.md` | +1 | -1 |
-| `challenges/README.md` | +57 | -38 |
+| `challenges/README.md` | +69 | -39 |
 | `challenges/accessibility.luau` | +15 | -12 |
 | `challenges/analytics-funnel.luau` | +19 | -13 |
 | `challenges/analytics.luau` | +13 | -18 |
@@ -724,7 +727,7 @@ Diff: `git diff m13-art-pass m14-ship` (211 files, +11228 -736)
 | `challenges/crawler-costs.luau` | +17 | -15 |
 | `challenges/custom-character-controllers.luau` | +98 | -0 |
 | `challenges/data-model.luau` | +17 | -13 |
-| `challenges/datastores.luau` | +14 | -19 |
+| `challenges/datastores.luau` | +47 | -70 |
 | `challenges/deploy.luau` | +212 | -0 |
 | `challenges/ecosystem-tools.luau` | +94 | -0 |
 | `challenges/events-and-tasks.luau` | +13 | -10 |
@@ -789,6 +792,7 @@ Diff: `git diff m13-art-pass m14-ship` (211 files, +11228 -736)
 | `challenges/solutions/career.md` | +57 | -0 |
 | `challenges/solutions/ci.md` | +11 | -0 |
 | `challenges/solutions/custom-character-controllers.md` | +49 | -0 |
+| `challenges/solutions/datastores.md` | +22 | -28 |
 | `challenges/solutions/deploy.md` | +103 | -0 |
 | `challenges/solutions/ecosystem-tools.md` | +82 | -0 |
 | `challenges/solutions/flag-schedule.md` | +42 | -0 |

@@ -1,31 +1,25 @@
 # DataStores level 3: a daily reward
 
-Starts from `m06-drone-wrench`.
+Starts from `m14-ship`, which includes the Course Runner and the ProfileStore-backed `DataService`.
 
-The check is `challenges/datastores.luau`. It is not part of the default suite. Run it from the server script's require cache, the same way `RunGameTests` runs. A command-bar require sees an empty profile.
+The check is `challenges/datastores.luau`. It requires a published place with **Enable Studio Access to API Services** switched on, because it verifies that the daily reward actually lands in the DataStore. Press Play, switch the command bar to the server, and run:
 
 ```lua
-local dailyChallenge = require(ReplicatedStorage:WaitForChild("GameTests"):WaitForChild("challenges"):WaitForChild("datastores"))
-local dailyRunner = Instance.new("BindableFunction")
-dailyRunner.Name = "RunDatastoreChallenge"
-dailyRunner.Parent = ServerScriptService
-function dailyRunner.OnInvoke()
-	dailyChallenge.run(nil)
-	return "ran"
-end
+game.ServerScriptService.RunGameTests:Invoke("datastores", "datastores-daily")
 ```
-
-Paste that under the existing test bindable in `src/server/init.server.luau`. Play, invoke `RunDatastoreChallenge`, then delete the runner.
 
 ## Contract
 
 `DataService.claimDaily(player)` returns `granted, coins`.
 
-The day index is `workspace.TestDailyDay` when that attribute is a number. Otherwise it is `math.floor(os.time() / 86400)`. The test sets the attribute to `2000`, calls twice, then sets `2001` and calls once. The first call of a day adds 15 coins. The second call of the same day adds nothing.
+The day index is `workspace.TestDailyDay` when that attribute is a number. Otherwise it is `math.floor(os.time() / 86400)`. The test clears `lastDailyDay`, sets the attribute to `2000`, calls twice, then sets `2001` and calls once. The first call of a day adds 15 coins, updates `leaderstats.Coins`, stores `lastDailyDay` on the profile, and saves with `DataService.save(player)`. The second call of the same day adds nothing.
 
-The stored row in `BeaconYard_v1` keeps `lastDailyDay`. `claim` must load that number and write it back, or the test's final `claimUser` wipes the stamp.
+Finally, the test reads the stored record back from the DataStore via `DataService.readSaved(player.UserId)` and checks that both `lastDailyDay` and the updated `coins` persisted.
 
 ## Sketch
+
+1. Add `lastDailyDay: number?` to `ProfileData` in `src/server/DataMigration.luau` so strict Luau allows the field on profiles.
+2. Add `claimDaily` to `src/server/DataService.luau`:
 
 ```lua
 local DAILY_COINS = 15
@@ -39,27 +33,27 @@ local function dailyDay(): number
 end
 
 function DataService.claimDaily(player: Player): (boolean, number)
-	local profile = profiles[player]
-	if profile == nil then
+	local data = waitProfile(player)
+	if data == nil then
 		return false, 0
 	end
 	local day = dailyDay()
-	if profile.lastDailyDay == day then
-		return false, profile.coins
+	if data.lastDailyDay == day then
+		return false, data.coins
 	end
-	profile.lastDailyDay = day
-	profile.coins += DAILY_COINS
-	-- push leaderstats the same way addCoins does
+	local previousDay = data.lastDailyDay
+	data.lastDailyDay = day
+	data.coins += DAILY_COINS
+	pushCoins(player)
 	local saved = DataService.save(player)
 	if not saved then
-		profile.coins -= DAILY_COINS
-		profile.lastDailyDay = nil
-		return false, profile.coins
+		data.coins -= DAILY_COINS
+		data.lastDailyDay = previousDay
+		pushCoins(player)
+		return false, data.coins
 	end
-	return true, profile.coins
+	return true, data.coins
 end
 ```
 
-`saveUser` has to put `lastDailyDay` on the snapshot and on the table returned inside `UpdateAsync`. `claim` copies `lastDailyDay` only when it is a number, and the transform writes that number back with `coins` and `speedOwned`. `BindToClose` must copy the field too, or a shutdown save drops it.
-
-`pushCoins` is local. Either call the same IntValue write `addCoins` uses, or call `addCoins` and set `lastDailyDay` before `save`. Do not add the 15 twice.
+Notice the rollback if `DataService.save(player)` returns `false`: if the write fails or DataStore access is unavailable, `claimDaily` reverts both `coins` and `lastDailyDay` and pushes the reverted balance back to `leaderstats`.

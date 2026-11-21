@@ -1,31 +1,27 @@
 --!strict
 
--- Starts from m06-drone-wrench.
+-- Starts from m14-ship.
 -- Level 3 check for a daily reward. Not part of the default suite.
 -- Two days are workspace.TestDailyDay, not the wall clock.
--- Require this module from the server script's require cache.
+-- Run via ServerScriptService.RunGameTests:Invoke("datastores", "datastores-daily")
+-- in a published place with Studio Access to API Services enabled.
 
 local Players = game:GetService("Players")
-local DataStoreService = game:GetService("DataStoreService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: {
-	DATASTORE_NAME: string,
-}
 
 local DAILY_COINS = 15
 
-type Profile = {
+type ProfileData = {
 	coins: number,
 	speedOwned: boolean,
 	lastDailyDay: number?,
 }
 
 type DataApi = {
+	get: (player: Player) -> ProfileData,
 	save: (player: Player) -> boolean,
-	get: (player: Player) -> Profile,
-	claimUser: (userId: number) -> (Profile, boolean),
+	readSaved: (userId: number) -> ProfileData?,
+	store: () -> DataStore?,
 	claimDaily: ((player: Player) -> (boolean, number))?,
 }
 
@@ -54,16 +50,6 @@ local function coinValue(player: Player): number
 	return -1
 end
 
-local function readRow(dataStore: DataStore, userId: number): { [string]: unknown }?
-	local ok, raw = pcall(function()
-		return dataStore:GetAsync(tostring(userId))
-	end)
-	if ok and typeof(raw) == "table" then
-		return raw :: { [string]: unknown }
-	end
-	return nil
-end
-
 local function run(ctx: Ctx?)
 	local function expect(name: string, ok: boolean, reason: string)
 		if type(ctx) == "table" and ctx.expect then
@@ -78,30 +64,30 @@ local function run(ctx: Ctx?)
 	local player = if ctx and ctx.player then ctx.player else Players:GetPlayers()[1]
 	if player == nil then
 		expect("daily_reward", false, "no player in the server")
-		print("TEST SUITE DONE")
 		return
 	end
 
 	local claimDaily = DataService.claimDaily
 	if claimDaily == nil then
 		expect("daily_reward_api", false, "DataService.claimDaily is missing")
-		print("TEST SUITE DONE")
 		return
 	end
 
-	local storeOk, storeOrErr = pcall(function()
-		return DataStoreService:GetDataStore(Config.DATASTORE_NAME)
-	end)
-	if not storeOk or storeOrErr == nil then
-		expect("daily_reward", false, "store unavailable: " .. tostring(storeOrErr))
-		print("TEST SUITE DONE")
+	if DataService.store() == nil then
+		expect(
+			"daily_reward",
+			false,
+			"DataStore unavailable: publish the place and enable Studio Access to API Services"
+		)
 		return
 	end
-	local dataStore = storeOrErr :: DataStore
 
 	local function finish()
 		workspace:SetAttribute("TestDailyDay", nil)
 	end
+
+	local profile = DataService.get(player)
+	profile.lastDailyDay = nil
 
 	workspace:SetAttribute("TestDailyDay", 2000)
 	local before = coinValue(player)
@@ -109,13 +95,17 @@ local function run(ctx: Ctx?)
 	local afterFirst = coinValue(player)
 	expect(
 		"daily_first_day",
-		grantedFirst == true and afterFirst == before + DAILY_COINS and totalFirst == afterFirst,
+		grantedFirst == true
+			and afterFirst == before + DAILY_COINS
+			and totalFirst == afterFirst
+			and profile.lastDailyDay == 2000,
 		string.format(
-			"granted=%s coins %d -> %d total=%s",
+			"granted=%s coins %d -> %d total=%s lastDailyDay=%s",
 			tostring(grantedFirst),
 			before,
 			afterFirst,
-			tostring(totalFirst)
+			tostring(totalFirst),
+			tostring(profile.lastDailyDay)
 		)
 	)
 
@@ -130,47 +120,39 @@ local function run(ctx: Ctx?)
 	workspace:SetAttribute("TestDailyDay", 2001)
 	local grantedNext, totalNext = claimDaily(player)
 	local afterNext = coinValue(player)
-	local row = readRow(dataStore, player.UserId)
 	expect(
 		"daily_next_day",
 		grantedNext == true
 			and afterNext == afterSame + DAILY_COINS
 			and totalNext == afterNext
-			and row ~= nil
-			and row.lastDailyDay == 2001
-			and row.coins == afterNext,
+			and profile.lastDailyDay == 2001,
 		string.format(
-			"granted=%s coins %d -> %d lastDailyDay=%s storedCoins=%s",
+			"granted=%s coins %d -> %d total=%s lastDailyDay=%s",
 			tostring(grantedNext),
 			afterSame,
 			afterNext,
-			tostring(if row then row.lastDailyDay else nil),
-			tostring(if row then row.coins else nil)
+			tostring(totalNext),
+			tostring(profile.lastDailyDay)
 		)
 	)
 
-	local loaded = DataService.claimUser(player.UserId)
-	local afterClaim = readRow(dataStore, player.UserId)
+	local saved = DataService.readSaved(player.UserId)
 	expect(
-		"daily_survives_claim",
-		loaded.lastDailyDay == 2001
-			and loaded.coins == afterNext
-			and afterClaim ~= nil
-			and afterClaim.lastDailyDay == 2001,
+		"daily_saved_record",
+		saved ~= nil and saved.lastDailyDay == 2001 and saved.coins == afterNext,
 		string.format(
-			"loadedDay=%s loadedCoins=%s storedDay=%s",
-			tostring(loaded.lastDailyDay),
-			tostring(loaded.coins),
-			tostring(if afterClaim then afterClaim.lastDailyDay else nil)
+			"storedDay=%s storedCoins=%s expectedCoins=%d",
+			tostring(if saved then saved.lastDailyDay else nil),
+			tostring(if saved then saved.coins else nil),
+			afterNext
 		)
 	)
 
 	finish()
-	print("TEST SUITE DONE")
 end
 
 return {
 	name = "datastores",
-	milestone = "m06-drone-wrench",
+	milestone = "m14-ship",
 	run = run,
 }

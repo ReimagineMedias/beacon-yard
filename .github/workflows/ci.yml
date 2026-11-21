@@ -5,6 +5,17 @@ on:
   pull_request:
 
 jobs:
+  commits:
+    name: commit subjects
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Validate pull request commit subjects
+        run: node scripts/check-commit-range.mjs ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+
   format:
     name: format
     runs-on: ubuntu-latest

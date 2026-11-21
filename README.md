@@ -17,6 +17,7 @@ The repo is a stack of milestones. Each milestone is a git tag that adds one ide
 ```sh
 git clone <this repo> beacon-yard
 cd beacon-yard
+git config core.hooksPath .githooks
 rokit install
 wally install
 rojo build -o beacon-yard.rbxlx

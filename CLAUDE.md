@@ -1,6 +1,7 @@
 # Beacon Yard (game repo)
 
 The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio by Rojo 7.5.1. Tools are pinned in `rokit.toml`. Rokit's shims only resolve inside a folder that has a `rokit.toml` above it.
+After cloning, run `git config core.hooksPath .githooks`.
 
 ## Milestones
 

@@ -7,15 +7,17 @@ The repo is a stack of milestones. Each milestone is a git tag that adds one ide
 ## What you need
 
 - Roblox Studio.
-- [Rokit](https://github.com/rojo-rbx/rokit). It installs the exact versions of Rojo, StyLua, Selene and Wally that `rokit.toml` pins.
+- [Rokit](https://github.com/rojo-rbx/rokit). It installs the versions of Rojo, StyLua, Selene, Wally and Luau LSP pinned in `rokit.toml`.
 - The Rojo plugin for Studio. `rojo plugin install` installs the version that matches the CLI.
 - Git.
 - Node.js 18 or newer, only for the scripts in `scripts/`.
 
 ## Run it
 
+Replace `YOUR_REPOSITORY_URL` with the Git URL or local path for your copy. If Rokit asks you to trust a tool, review the pin in `rokit.toml` before approving it.
+
 ```sh
-git clone <this repo> beacon-yard
+git clone YOUR_REPOSITORY_URL beacon-yard
 cd beacon-yard
 git config core.hooksPath .githooks
 rokit install
@@ -123,7 +125,7 @@ Anything tied to a Roblox account has a number: your experience, the Coin Pack d
 To use your own:
 
 1. Copy `src/shared/Ids.local.example.luau` to `src/shared/Ids.local.luau`. Git ignores that file.
-2. Replace the zeros you have ids for. Leave out the rest.
+2. Replace the zeros you have IDs for. Keep one `KEY = number` entry per line so the asset and deployment scripts can read the file. Omitted keys keep their default of 0.
 3. For meshes and textures (from `m06`), run `node scripts/gen-assets.mjs`. It fills the templates in `assets/templates/` with your ids and writes the models to `assets/roblox/` and the material variants to `assets/materials/`. Both folders are git-ignored. Rebuild the place file so Studio picks them up.
 
 From `m13` the textures are four CC0 sets from ambientCG, committed in `assets/textures/` with their sources in [CREDITS.md](assets/textures/CREDITS.md): metal plate, concrete, painted metal and rust. Import those images, put their ids under the `METAL_PLATE_`, `CONCRETE_`, `PAINTED_METAL_` and `RUST_` keys, and run `gen-assets` again. The texture keys from earlier milestones (`STEEL_`, `ASPHALT_`, `PLATE_`, `COIN_GOLD_`, `STEEL_PLATE_`) are gone, so the server warns about them with `[Ids]` until you remove them from `Ids.local.luau`. `gen-assets` deletes the variants it no longer has a template for.
@@ -171,20 +173,21 @@ MemoryStore, MessagingService and the leaderboard only work in a published place
 
 You can publish from Studio (`File` > `Publish to Roblox`). From `m14` you can also publish from the command line, or from GitHub, with Open Cloud.
 
-**Publish a build yourself.** Make an API key on the Creator Hub (`Creations` > `API Keys` > `Create API Key`). Add the Assets API to it, choose your experience, and give it Read and Write. Set it as an environment variable and publish:
+**Publish a build yourself.** Create the places in Studio first and set `PLACE_ID` and `YARD_PLACE_ID` in `src/shared/Ids.local.luau`. On the Creator Dashboard, create an API key with Assets Read and Write access to your experience. Set `ROBLOX_API_KEY` in your shell before publishing. See the [Roblox place publishing guide](https://create.roblox.com/docs/cloud/guides/usage-place-publishing).
 
 ```sh
-export ROBLOX_API_KEY=<your key>
+wally install
+node scripts/gen-assets.mjs
 rojo build -o beacon-yard.rbxlx
-node scripts/publish-place.mjs both beacon-yard.rbxlx
+node scripts/publish-place.mjs both beacon-yard.rbxlx --dry-run
 ```
 
-`both` publishes the same file to the lobby (`PLACE_ID`) and the yard (`YARD_PLACE_ID`); `lobby` and `yard` do one. Add `--dry-run` to see the request without sending it. The script waits until Roblox reports the new version as published.
+`both` targets the lobby and the yard with the same place file. Use `lobby` or `yard` to target one place. The dry run prints the requests without a key or a network call. Remove `--dry-run` to publish and wait for Roblox to report the result. Roblox requires publishing from Studio when changing certain instance types, including `SurfaceAppearance` on generated art.
 
-**Publish from GitHub.** `.github/workflows/deploy.yml` does the same on request. It runs only from the Actions tab or when you publish a GitHub Release, never on a push. Set it up once:
+**Publish from GitHub.** `.github/workflows/deploy.yml` does the same on request. It runs from the Actions tab or when you publish a GitHub Release. A manual run offers `both`, `lobby` and `yard`. A release targets both places.
 
 1. In the repository's `Settings` > `Environments`, create an environment named `production`. Add yourself as a required reviewer, so every deploy waits for your approval.
-2. In that environment, add the secrets `ROBLOX_API_KEY` (the key above) and `IDS_LOCAL_LUAU` (the whole text of your `src/shared/Ids.local.luau`). The workflow writes the file, builds the art from your ids, checks the code, builds the place and publishes it.
+2. In that environment, add `ROBLOX_API_KEY` and `IDS_LOCAL_LUAU` as secrets. Use the full contents of `src/shared/Ids.local.luau` for `IDS_LOCAL_LUAU`. The workflow installs the packages, writes the IDs file, generates the art, checks the code, builds the place and publishes it.
 
 Secrets in an environment are readable only by a job that runs in it, so a pull request from a fork cannot get them, and the key never appears in a log. Scope the key to one experience. GitHub's runners have no fixed address, so leave the key's IP restriction off and set an expiry you will remember to renew.
 
@@ -216,4 +219,4 @@ From `m14`, CI also type-checks `src/` and `tests/` with `luau-lsp`: run `bash s
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). Art and written content (meshes, textures, images, and the prose in the docs) are under [CC BY 4.0](LICENSE-ART.md). Studio's built-in sounds, fonts and particle textures belong to Roblox and are not covered by either licence.
+The code is under the [MIT licence](LICENSE). The project's original art and written content are under [CC BY 4.0](LICENSE-ART.md). The art licence excludes the [ambientCG textures](assets/textures/CREDITS.md), which remain under CC0 1.0, and built-in Roblox assets such as Studio sounds, fonts and particle textures, which belong to Roblox.

@@ -99,7 +99,12 @@ async function publish(place) {
 	if (!response.ok) {
 		fail(`${place.name}: ${response.status} ${text}`);
 	}
-	const operation = JSON.parse(text).path;
+	let operation;
+	try {
+		operation = JSON.parse(text).path;
+	} catch {
+		fail(`${place.name}: unexpected response ${text}`);
+	}
 	if (typeof operation !== "string" || !operation.startsWith("operations/")) {
 		fail(`${place.name}: unexpected response ${text}`);
 	}
@@ -108,13 +113,26 @@ async function publish(place) {
 	for (let attempt = 1; attempt <= 60; attempt++) {
 		await new Promise((resolve) => setTimeout(resolve, 2000));
 		const poll = await fetch(`${API}/${operation}`, { headers: { "x-api-key": key } });
-		const body = await poll.json();
+		const pollText = await poll.text();
+		let body;
+		try {
+			body = JSON.parse(pollText);
+		} catch {
+			fail(`${place.name}: polling ${operation} gave ${poll.status} ${pollText}`);
+		}
 		if (!poll.ok) {
-			fail(`${place.name}: polling ${operation} gave ${poll.status} ${JSON.stringify(body)}`);
+			fail(`${place.name}: polling ${operation} gave ${poll.status} ${pollText}`);
 		}
 		if (body.done) {
 			if (body.error) {
 				fail(`${place.name}: publish failed: ${body.error.code} ${body.error.message}`);
+			}
+			// A finished upload that is not published is a saved draft, not a
+			// deploy: players still run the old version, so the job must fail.
+			if (body.response?.isPublished !== true) {
+				fail(
+					`${place.name}: version ${body.response?.revisionId} was saved but is not published (isPublished ${body.response?.isPublished}). Players still run the old version`,
+				);
 			}
 			console.log(
 				`${place.name}: published version ${body.response?.revisionId} (isPublished ${body.response?.isPublished})`,
@@ -125,7 +143,12 @@ async function publish(place) {
 	fail(`${place.name}: ${operation} did not finish in two minutes`);
 }
 
-for (const place of placeIds()) {
-	await publish(place);
+try {
+	for (const place of placeIds()) {
+		await publish(place);
+	}
+} catch (error) {
+	// Network errors and anything unexpected must still end the job red.
+	fail(error instanceof Error ? error.message : String(error));
 }
 console.log(dryRun ? "publish-place: dry run, nothing was sent" : "publish-place: done");

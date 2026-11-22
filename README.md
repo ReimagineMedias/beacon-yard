@@ -182,7 +182,7 @@ rojo build -o beacon-yard.rbxlx
 node scripts/publish-place.mjs both beacon-yard.rbxlx --dry-run
 ```
 
-`both` targets the lobby and the yard with the same place file. Use `lobby` or `yard` to target one place. The dry run prints the requests without a key or a network call. Remove `--dry-run` to publish and wait for Roblox to report the result. Roblox requires publishing from Studio when changing certain instance types, including `SurfaceAppearance` on generated art.
+`both` targets the lobby and the yard with the same place file. Use `lobby` or `yard` to target one place. The dry run prints the requests without a key or a network call. Remove `--dry-run` to publish and wait for Roblox to report the result. The script exits with a non-zero code if the upload is rejected, the operation reports an error, or the finished version is saved but not published (`isPublished` is not `true`), so a deploy job fails instead of leaving players on the old version. Roblox requires publishing from Studio when changing certain instance types, including `SurfaceAppearance` on generated art.
 
 **Publish from GitHub.** `.github/workflows/deploy.yml` does the same on request. It runs from the Actions tab or when you publish a GitHub Release. A manual run offers `both`, `lobby` and `yard`. A release targets both places.
 

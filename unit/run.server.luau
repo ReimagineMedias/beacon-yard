@@ -11,7 +11,7 @@
 -- mapped into ServerStorage, where scripts do not run.
 --
 -- The specs cover the plain-function modules (MatchRules, CrawlerBrain,
--- ShopLabels, PlaceRole, DataMigration). They need no Play session of
+-- ShopLabels, PlaceRole, DataMigration, ReceiptRules). They need no Play session of
 -- their own, so a spec fails in a fraction of a second, long before the
 -- playtest in tests/ would get to it.
 

@@ -282,6 +282,19 @@ function DataService.get(player: Player): ProfileData
 	return data
 end
 
+-- The profile, or nil when the player has none or left while it loaded.
+-- Unlike get, it never errors, so a receipt handler can answer
+-- NotProcessedYet instead.
+function DataService.tryGet(player: Player): ProfileData?
+	return waitProfile(player)
+end
+
+-- Copies data.coins to the Coins leaderstat after code outside this
+-- module changed the profile directly (ReceiptRules.applyReceipt).
+function DataService.syncCoins(player: Player)
+	pushCoins(player)
+end
+
 function DataService.addCoins(player: Player, amount: number): number
 	local data = waitProfile(player)
 	if not data then
@@ -345,8 +358,10 @@ function DataService.readSaved(userId: number): ProfileData?
 	return profile.Data
 end
 
--- Developer product receipts still live in their own keys in
--- Config.DATASTORE_NAME. Nil without DataStore access.
+-- The old BeaconYard_v1 DataStore. Receipts from m12 to m13 live in it as
+-- r_<purchaseId> rows, which MonetizationService still reads once for a
+-- purchase it cannot find in the profile. New receipts are saved inside
+-- the profile (recentPurchaseIds). Nil without DataStore access.
 function DataService.store(): DataStore?
 	if receiptStore ~= nil then
 		return receiptStore

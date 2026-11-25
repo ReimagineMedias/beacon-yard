@@ -1,25 +1,27 @@
 --!strict
 
--- Starts from m06-drone-wrench.
+-- Starts from m14-ship.
 -- Level 3 check for a second developer product. Not part of the default suite.
 -- The product id is the TestSecondProductId attribute on workspace (workspace:GetAttribute("TestSecondProductId")). Do not create a real product.
--- Require this module from the server script's require cache.
+-- Run it with RunGameTests:Invoke("monetization", "monetization-second-product") (see challenges/README.md); the
+-- Course Runner requires it from the server script's require cache.
+-- A receipt's purchase id is saved inside the player's profile with the
+-- coins (recentPurchaseIds), so the record check reads the profile.
 
 local Players = game:GetService("Players")
-local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: {
-	DATASTORE_NAME: string,
-}
 
 local TEST_PRODUCT_ID = 424242
 local SECOND_PACK_COINS = 20
 
 type MonetizationApi = {
 	process: (raw: unknown) -> Enum.ProductPurchaseDecision,
+}
+
+type ProfileApi = {
+	get: (player: Player) -> { coins: number, recentPurchaseIds: { string } },
+	readSaved: (userId: number) -> { coins: number, recentPurchaseIds: { string } }?,
 }
 
 type Ctx = {
@@ -37,6 +39,7 @@ local function serverModule(name: string): ModuleScript
 end
 
 local MonetizationService = require(serverModule("MonetizationService")) :: MonetizationApi
+local DataService = require(serverModule("DataService")) :: ProfileApi
 
 local function coinValue(player: Player): number
 	local stats = player:FindFirstChild("leaderstats")
@@ -45,15 +48,6 @@ local function coinValue(player: Player): number
 		return coins.Value
 	end
 	return -1
-end
-
-local function receiptKey(purchaseId: string): string
-	local cleaned = string.gsub(purchaseId, "[^%w%-]", "")
-	local key = "r_" .. cleaned
-	if #key > 50 then
-		return string.sub(key, 1, 50)
-	end
-	return key
 end
 
 local function run(ctx: Ctx?)
@@ -73,16 +67,6 @@ local function run(ctx: Ctx?)
 		print("TEST SUITE DONE")
 		return
 	end
-
-	local storeOk, storeOrErr = pcall(function()
-		return DataStoreService:GetDataStore(Config.DATASTORE_NAME)
-	end)
-	if not storeOk or storeOrErr == nil then
-		expect("second_product", false, "store unavailable: " .. tostring(storeOrErr))
-		print("TEST SUITE DONE")
-		return
-	end
-	local dataStore = storeOrErr :: DataStore
 
 	local function finish()
 		workspace:SetAttribute("TestSecondProductId", nil)
@@ -115,18 +99,33 @@ local function run(ctx: Ctx?)
 		)
 	)
 
-	local key = receiptKey(purchaseId)
-	local readOk, raw = pcall(function()
-		return dataStore:GetAsync(key)
-	end)
-	local record = if readOk and typeof(raw) == "table" then raw :: { [string]: unknown } else nil
+	-- The id is in the profile exactly once, next to the coins it paid for.
+	-- readSaved needs DataStore access, the same as the save that
+	-- process waits for.
+	local profile = DataService.get(player)
+	local inProfile = 0
+	for _, id in profile.recentPurchaseIds do
+		if id == purchaseId then
+			inProfile += 1
+		end
+	end
+	local saved = DataService.readSaved(player.UserId)
+	local savedCount = 0
+	if saved ~= nil then
+		for _, id in saved.recentPurchaseIds do
+			if id == purchaseId then
+				savedCount += 1
+			end
+		end
+	end
 	expect(
 		"second_product_record",
-		record ~= nil
-			and record.granted == true
-			and record.coins == SECOND_PACK_COINS
-			and record.productId == TEST_PRODUCT_ID,
-		string.format("key=%s raw=%s", key, if record then HttpService:JSONEncode(record) else tostring(raw))
+		inProfile == 1 and saved ~= nil and savedCount == 1 and saved.coins == profile.coins,
+		string.format(
+			"in profile=%d saved=%s",
+			inProfile,
+			if saved then HttpService:JSONEncode({ count = savedCount, coins = saved.coins }) else "nil"
+		)
 	)
 
 	finish()
@@ -135,6 +134,6 @@ end
 
 return {
 	name = "monetization",
-	milestone = "m06-drone-wrench",
+	milestone = "m14-ship",
 	run = run,
 }

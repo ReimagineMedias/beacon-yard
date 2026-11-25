@@ -19,6 +19,10 @@ export type ProfileData = {
 	legacyImported: boolean,
 	-- The furthest onboarding funnel step logged for this player (m12).
 	onboardingStep: number,
+	-- The last 50 developer product purchase ids this profile was paid
+	-- for (m14). The id is saved in the same write as the coins, so a
+	-- receipt Roblox delivers again is recognised. See ReceiptRules.
+	recentPurchaseIds: { string },
 }
 
 export type LegacyRecord = {
@@ -30,13 +34,15 @@ local DataMigration = {}
 
 -- What a brand-new player starts with. ProfileStore copies this table
 -- for a key that has never been saved, and Reconcile() fills any field a
--- later milestone adds.
+-- later milestone adds: a profile saved before recentPurchaseIds existed
+-- gets an empty list the next time it loads.
 function DataMigration.template(): ProfileData
 	return {
 		coins = 0,
 		speedOwned = false,
 		legacyImported = false,
 		onboardingStep = 0,
+		recentPurchaseIds = {},
 	}
 end
 

@@ -1,15 +1,26 @@
 --!strict
 
 -- ProcessReceipt is the only place a developer product becomes coins.
--- The handler grants 50, writes the profile, then records the purchase id.
--- PurchaseGranted is returned only after both saves. The same id a second
--- time reads that record and does not grant again. Studio simulates the
--- prompt, so a test click does not spend Robux. The product id lives in
--- Ids.luau; at 0 the Coin Pack is off and the prompt is refused.
+-- Roblox's safe order keeps the purchase id in the same saved record as
+-- the coins: check the id is not in the player's data, add the 50 coins
+-- and write the id into that same data (ReceiptRules.applyReceipt), save
+-- that one record and wait, and return PurchaseGranted only when the
+-- save landed. A server that stops at any point leaves both facts saved
+-- or neither, so a receipt Roblox delivers again never pays twice. Studio
+-- simulates the prompt, so a test click does not spend Robux. The product
+-- id lives in Ids.luau; at 0 the Coin Pack is off and the prompt is
+-- refused.
+--
+-- m12 to m13 recorded each purchase in a separate DataStore row,
+-- r_<purchaseId>, after the profile save. That is two writes with a gap
+-- between them. Nothing writes those rows any more. They are still read
+-- once for a purchase that is not in the profile, because a receipt that
+-- an older server recorded there but did not finish returning can still
+-- be delivered again, for example while old and new servers run side by
+-- side during an update.
 
-local DataStoreService = game:GetService("DataStoreService")
-local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local serverFolder = script.Parent
@@ -29,7 +40,6 @@ end
 
 local Config = require(childModule(sharedFolder, "Config")) :: {
 	COIN_PACK_COINS: number,
-	DATASTORE_NAME: string,
 }
 local Ids = require(childModule(sharedFolder, "Ids")) :: {
 	COIN_PACK_PRODUCT_ID: number,
@@ -41,26 +51,24 @@ local Analytics = require(childModule(serverFolder, "Analytics")) :: {
 	coinSource: (player: Player, amount: number, balance: number, transactionType: string, sku: string) -> (),
 	coinSink: (player: Player, amount: number, balance: number, transactionType: string, sku: string) -> (),
 }
+local ReceiptRules = require(script.Parent.ReceiptRules)
 local DataService = require(childModule(serverFolder, "DataService")) :: {
-	addCoins: (player: Player, amount: number) -> number,
+	tryGet: (player: Player) -> ReceiptRules.ReceiptData?,
+	syncCoins: (player: Player) -> (),
 	save: (player: Player) -> boolean,
 	store: () -> DataStore?,
-}
-
-type ReceiptRecord = {
-	granted: boolean,
-	userId: number,
-	productId: number,
-	coins: number,
-	at: number,
 }
 
 local MonetizationService = {}
 
 local started = false
-local grantedIds: { [string]: boolean } = {}
+-- Purchase ids a handler is working on right now. A second delivery of the
+-- same id while the save is still waiting must not read the unsaved id in
+-- memory as a finished grant.
+local inFlight: { [string]: boolean } = {}
 
-local function receiptKey(purchaseId: string): string
+-- The key of the row older servers wrote (see the header).
+local function legacyReceiptKey(purchaseId: string): string
 	local cleaned = string.gsub(purchaseId, "[^%w%-]", "")
 	local key = "r_" .. cleaned
 	if #key > 50 then
@@ -69,7 +77,7 @@ local function receiptKey(purchaseId: string): string
 	return key
 end
 
-local function readReceipt(raw: unknown): { PurchaseId: string, PlayerId: number, ProductId: number }?
+local function readReceipt(raw: unknown): ReceiptRules.ReceiptInfo?
 	if typeof(raw) ~= "table" then
 		return nil
 	end
@@ -90,24 +98,77 @@ local function readReceipt(raw: unknown): { PurchaseId: string, PlayerId: number
 	}
 end
 
-local function alreadyGranted(dataStore: DataStore, purchaseId: string): boolean?
-	if grantedIds[purchaseId] then
-		return true
-	end
+-- True or false from the old r_ row, nil when it could not be read.
+local function legacyGranted(dataStore: DataStore, purchaseId: string): boolean?
 	local ok, previous = pcall(function()
-		return dataStore:GetAsync(receiptKey(purchaseId))
+		return dataStore:GetAsync(legacyReceiptKey(purchaseId))
 	end)
 	if not ok then
 		return nil
 	end
 	if typeof(previous) == "table" then
-		local record = previous :: { granted: unknown }
-		if record.granted == true then
-			grantedIds[purchaseId] = true
-			return true
-		end
+		return (previous :: { granted: unknown }).granted == true
 	end
 	return false
+end
+
+local function grantReceipt(receipt: ReceiptRules.ReceiptInfo): Enum.ProductPurchaseDecision
+	local granted = Enum.ProductPurchaseDecision.PurchaseGranted
+	local notYet = Enum.ProductPurchaseDecision.NotProcessedYet
+
+	-- The player must be in this server: their profile is locked to it.
+	-- Roblox delivers the receipt again when they next join.
+	local player = Players:GetPlayerByUserId(receipt.PlayerId)
+	if player == nil or player.Parent == nil then
+		return notYet
+	end
+	local data = DataService.tryGet(player)
+	if data == nil then
+		return notYet
+	end
+
+	-- Anything in the profile was saved with its coins (a failed save is
+	-- undone below), so it is a finished grant.
+	if ReceiptRules.hasPurchase(data, receipt.PurchaseId) then
+		return granted
+	end
+
+	local dataStore = DataService.store()
+	if dataStore == nil then
+		-- No DataStore access: the save below could not land either.
+		return notYet
+	end
+	local legacy = legacyGranted(dataStore, receipt.PurchaseId)
+	if legacy == nil then
+		return notYet
+	end
+	if legacy then
+		return granted
+	end
+
+	local applied = ReceiptRules.applyReceipt(data, receipt, Config.COIN_PACK_COINS)
+	if applied == nil then
+		-- The id appeared in the profile while the old row was being read.
+		return granted
+	end
+	DataService.syncCoins(player)
+
+	if not DataService.save(player) then
+		ReceiptRules.undoReceipt(data, receipt, Config.COIN_PACK_COINS, applied)
+		DataService.syncCoins(player)
+		return notYet
+	end
+
+	Analytics.coinSource(
+		player,
+		Config.COIN_PACK_COINS,
+		data.coins,
+		Enum.AnalyticsEconomyTransactionType.IAP.Name,
+		"CoinPack"
+	)
+	Analytics.onboarding(player, "FirstPurchase")
+	Remotes.fireClient("Feedback", player, "buy", "Coin Pack")
+	return granted
 end
 
 function MonetizationService.process(raw: unknown): Enum.ProductPurchaseDecision
@@ -115,90 +176,17 @@ function MonetizationService.process(raw: unknown): Enum.ProductPurchaseDecision
 	if receipt == nil or Ids.COIN_PACK_PRODUCT_ID <= 0 or receipt.ProductId ~= Ids.COIN_PACK_PRODUCT_ID then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-
-	local dataStore = DataService.store()
-	if dataStore == nil then
-		local ok, fallback = pcall(function()
-			return DataStoreService:GetDataStore(Config.DATASTORE_NAME)
-		end)
-		if not ok or fallback == nil then
-			return Enum.ProductPurchaseDecision.NotProcessedYet
-		end
-		dataStore = fallback
-	end
-	if dataStore == nil then
+	if inFlight[receipt.PurchaseId] then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-
-	local prior = alreadyGranted(dataStore, receipt.PurchaseId)
-	if prior == nil then
+	inFlight[receipt.PurchaseId] = true
+	local ok, decision = pcall(grantReceipt, receipt)
+	inFlight[receipt.PurchaseId] = nil
+	if not ok then
+		warn("[Monetization] receipt " .. receipt.PurchaseId .. " failed: " .. tostring(decision))
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	if prior then
-		return Enum.ProductPurchaseDecision.PurchaseGranted
-	end
-
-	local player = Players:GetPlayerByUserId(receipt.PlayerId)
-	if player == nil or player.Parent == nil then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-
-	DataService.addCoins(player, Config.COIN_PACK_COINS)
-	if not DataService.save(player) then
-		DataService.addCoins(player, -Config.COIN_PACK_COINS)
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-
-	local wrote = false
-	local writeOk, stored = pcall(function()
-		return dataStore:UpdateAsync(receiptKey(receipt.PurchaseId), function(previous: unknown): ReceiptRecord?
-			if typeof(previous) == "table" and (previous :: { granted: unknown }).granted == true then
-				return previous :: ReceiptRecord
-			end
-			wrote = true
-			return {
-				granted = true,
-				userId = receipt.PlayerId,
-				productId = receipt.ProductId,
-				coins = Config.COIN_PACK_COINS,
-				at = os.time(),
-			}
-		end)
-	end)
-
-	if not writeOk or typeof(stored) ~= "table" then
-		DataService.addCoins(player, -Config.COIN_PACK_COINS)
-		DataService.save(player)
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-
-	local record = stored :: { granted: unknown }
-	if record.granted ~= true then
-		DataService.addCoins(player, -Config.COIN_PACK_COINS)
-		DataService.save(player)
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-
-	-- Another server stored the receipt first. This server already added
-	-- coins, so take them back and keep the recorded grant.
-	if not wrote then
-		DataService.addCoins(player, -Config.COIN_PACK_COINS)
-		DataService.save(player)
-	else
-		local balance = DataService.addCoins(player, 0)
-		Analytics.coinSource(
-			player,
-			Config.COIN_PACK_COINS,
-			balance,
-			Enum.AnalyticsEconomyTransactionType.IAP.Name,
-			"CoinPack"
-		)
-		Analytics.onboarding(player, "FirstPurchase")
-		Remotes.fireClient("Feedback", player, "buy", "Coin Pack")
-	end
-
-	grantedIds[receipt.PurchaseId] = true
-	return Enum.ProductPurchaseDecision.PurchaseGranted
+	return decision :: Enum.ProductPurchaseDecision
 end
 
 function MonetizationService.prompt(player: Player)

@@ -50,6 +50,7 @@ type ProfileData = {
 	speedOwned: boolean,
 	legacyImported: boolean,
 	onboardingStep: number,
+	recentPurchaseIds: { string },
 }
 type MockProfile = {
 	Data: ProfileData,
@@ -75,6 +76,21 @@ type DataApi = {
 type MigrationApi = {
 	template: () -> ProfileData,
 	apply: (data: ProfileData, raw: unknown) -> boolean,
+}
+type ReceiptRulesApi = {
+	RECENT_LIMIT: number,
+	hasPurchase: (data: ProfileData, purchaseId: string) -> boolean,
+	applyReceipt: (
+		data: ProfileData,
+		receipt: { PurchaseId: string, PlayerId: number, ProductId: number },
+		grant: number
+	) -> { evicted: string? }?,
+	undoReceipt: (
+		data: ProfileData,
+		receipt: { PurchaseId: string, PlayerId: number, ProductId: number },
+		grant: number,
+		applied: { evicted: string? }
+	) -> (),
 }
 type MonetizationApi = {
 	process: (raw: unknown) -> Enum.ProductPurchaseDecision,
@@ -152,6 +168,7 @@ end
 local DataService = require(serverModule("DataService")) :: DataApi
 local DataMigration = require(serverModule("DataMigration")) :: MigrationApi
 local MonetizationService = require(serverModule("MonetizationService")) :: MonetizationApi
+local ReceiptRules = require(serverModule("ReceiptRules")) :: ReceiptRulesApi
 local ShopService = require(serverModule("ShopService")) :: ShopApi
 local RoundService = require(serverModule("RoundService")) :: RoundApi
 local CombatService = require(serverModule("CombatService")) :: CombatApi
@@ -1070,6 +1087,41 @@ local function run()
 		)
 	)
 
+	-- The receipt rules are pure too: the id lands with the coins, a repeat
+	-- grants nothing, the list stays bounded, and a failed save is undone.
+	local ledger = DataMigration.template()
+	local ledgerReceipt = { PurchaseId = "p-1", PlayerId = 1, ProductId = 1 }
+	local ledgerFirst = ReceiptRules.applyReceipt(ledger, ledgerReceipt, 50)
+	local ledgerRepeat = ReceiptRules.applyReceipt(ledger, ledgerReceipt, 50)
+	local ledgerCoins = ledger.coins
+	if ledgerFirst ~= nil then
+		ReceiptRules.undoReceipt(ledger, ledgerReceipt, 50, ledgerFirst)
+	end
+	local ledgerUndone = ledger.coins == 0 and not ReceiptRules.hasPurchase(ledger, "p-1")
+	local crowded = DataMigration.template()
+	for index = 1, ReceiptRules.RECENT_LIMIT + 5 do
+		ReceiptRules.applyReceipt(crowded, { PurchaseId = "c-" .. index, PlayerId = 1, ProductId = 1 }, 1)
+	end
+	expect(
+		"receipt_rules",
+		ledgerFirst ~= nil
+			and ledgerRepeat == nil
+			and ledgerCoins == 50
+			and ledgerUndone
+			and #crowded.recentPurchaseIds == ReceiptRules.RECENT_LIMIT
+			and not ReceiptRules.hasPurchase(crowded, "c-5")
+			and ReceiptRules.hasPurchase(crowded, "c-6")
+			and DataMigration.template().recentPurchaseIds ~= DataMigration.template().recentPurchaseIds,
+		string.format(
+			"first=%s repeat=%s coins=%d undone=%s kept=%d",
+			tostring(ledgerFirst ~= nil),
+			tostring(ledgerRepeat ~= nil),
+			ledgerCoins,
+			tostring(ledgerUndone),
+			#crowded.recentPurchaseIds
+		)
+	)
+
 	-- ProfileStore's Mock is the same store kept in server memory, so
 	-- load, lock and save are testable without DataStore access.
 	local mock = DataService.profileStore().Mock
@@ -1192,6 +1244,7 @@ local function run()
 		local reason = "DataStores are unavailable in this place"
 		skip("datastore_roundtrip", reason)
 		skip("receipt_idempotent", reason)
+		skip("receipt_saved_with_coins", reason)
 	else
 		local saved = DataService.save(player)
 		local profile = DataService.get(player)
@@ -1211,7 +1264,9 @@ local function run()
 		)
 
 		if Ids.COIN_PACK_PRODUCT_ID <= 0 then
-			skip("receipt_idempotent", "set COIN_PACK_PRODUCT_ID in Ids.local.luau")
+			local reason = "set COIN_PACK_PRODUCT_ID in Ids.local.luau"
+			skip("receipt_idempotent", reason)
+			skip("receipt_saved_with_coins", reason)
 			print("TEST SUITE DONE")
 			return
 		end
@@ -1238,6 +1293,38 @@ local function run()
 				mid,
 				afterCoins,
 				Ids.COIN_PACK_PRODUCT_ID
+			)
+		)
+
+		-- The purchase id must be saved in the same record as the coins, so a
+		-- server that stops after the save still knows the receipt was paid.
+		-- The old separate r_<purchaseId> row must not be written any more.
+		local savedAfter = DataService.readSaved(player.UserId)
+		local savedCount = 0
+		if savedAfter ~= nil then
+			for _, id in savedAfter.recentPurchaseIds do
+				if id == purchaseId then
+					savedCount += 1
+				end
+			end
+		end
+		local oldRowOk, oldRow = pcall(function()
+			return dataStore:GetAsync("r_" .. purchaseId)
+		end)
+		expect(
+			"receipt_saved_with_coins",
+			savedAfter ~= nil
+				and savedCount == 1
+				and savedAfter.coins == afterCoins
+				and oldRowOk
+				and oldRow == nil
+				and #DataService.get(player).recentPurchaseIds <= 50,
+			string.format(
+				"saved=%s count=%d oldRowOk=%s oldRow=%s",
+				if savedAfter then HttpService:JSONEncode(savedAfter) else "nil",
+				savedCount,
+				tostring(oldRowOk),
+				tostring(oldRow)
 			)
 		)
 	end

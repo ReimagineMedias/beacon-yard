@@ -39,7 +39,7 @@ Start from `m14-ship` unless the row names a different tag. The [milestone list]
 | `math-3d` | `m14-ship` | Range, direction, facing, chase step and lerp in `work/math_3d.luau` |
 | `luau-modules` | `m06-drone-wrench` | Publish the remote count on the Remotes folder |
 | `leaderboards-badges` | `m14-ship` | Score, badge and board-row rules in `work/leaderboard_badges.luau` |
-| `monetization` | `m06-drone-wrench` | A second developer product, tested without creating one |
+| `monetization` | `m14-ship` | A second developer product, tested without creating one. The receipt id is saved in the profile with the coins |
 | `monetization-economy` | `m14-ship` | Economy arithmetic in `work/economy_math.luau`: income, rounds to afford, regional floor |
 | `npc-pathfinding` | `m14-ship` | The crawler state table and a re-path throttle, in `npc_pathfinding_work.luau` |
 | `oop-and-types` | `m06-drone-wrench` | Record whether the DataStore opened |

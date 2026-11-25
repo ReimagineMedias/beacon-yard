@@ -2,14 +2,13 @@
 
 Starts from `m06-drone-wrench`.
 
-Show these after you have tried each project. Each test file stays as it is. Edit only the matching file under `challenges/work/`. None of these run from `RunGameTests`.
+Show these after you have tried each project. Each test file stays as it is. Edit only the matching file under `challenges/work/`. Run a test in Studio Play from the server command bar with the Course Runner, `RunGameTests:Invoke("<test>")`. Two of them are course challenges with pass codes, so pass their id as the second argument.
 
 ```lua
-local challenge = require(game.ReplicatedStorage.GameTests.challenges.capstone_drone)
-challenge.run(nil)
+game.ServerScriptService.RunGameTests:Invoke("capstone_drone")
 ```
 
-Swap `capstone_drone` for `capstone_daily`, `capstone_pass`, `capstone_leaderboard`, `capstone_mobile`, `capstone_receipt`, or `capstone_lobby`.
+Swap `capstone_drone` for `capstone_daily`, `capstone_pass`, `capstone_leaderboard`, `capstone_receipt`, `capstone_mobile` or `capstone_lobby`. For the last two add the challenge id: `Invoke("capstone_mobile", "capstone-mobile")` and `Invoke("capstone_lobby", "memory-form-matches")`.
 
 ## Second drone
 

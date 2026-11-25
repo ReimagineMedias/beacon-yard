@@ -3,7 +3,7 @@
 -- Starts from m14-ship.
 -- Not part of the default suite. Capstone project 7: Ship-ready staging check.
 -- Run on your privately published m14-ship staging place (with Studio Access
--- to API Services enabled) from a BindableFunction in src/server/init.server.luau.
+-- to API Services enabled) with RunGameTests:Invoke("capstone_ship", "capstone-ship").
 
 local LocalizationService = game:GetService("LocalizationService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

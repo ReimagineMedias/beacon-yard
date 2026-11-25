@@ -18,7 +18,7 @@ canopy.CanCollide = false
 
 Parent is `yard`, so the instance path is `Workspace.Yard.Canopy`. The center Y is 14, which is above `CrystalAnchor` at y 6. X and Z are 0.
 
-Run `challenges/world-building.luau` from the server script's require cache during Play. The command bar is a different cache. `challenges/README.md` describes the runner. The module returns `{ name, run }`. Call `run({})`.
+Run `challenges/world-building.luau` during Play from the server command bar with `game.ServerScriptService.RunGameTests:Invoke("world-building", "world-building-canopy")`. A plain command-bar `require` would use a different cache; the Course Runner (`challenges/README.md`) runs the test in the server script's.
 
 Passing lines:
 

@@ -2,26 +2,13 @@
 
 Starts from `m14-ship` (your own completed Beacon Yard repository).
 
-Both challenges talk to live server services (`CombatService`, `DataService`, `DataMigration`), so run them through a temporary `BindableFunction` in `src/server/init.server.luau` so they share the server's `require` cache. Remove the bindable when both checks pass.
+Both challenges talk to live server services (`CombatService`, `DataService`, `DataMigration`), so run them with the Course Runner, which requires the test inside the server script's `require` cache. In Studio's server command bar during Play:
 
 ```lua
-local challenge = require(ReplicatedStorage:WaitForChild("GameTests"):WaitForChild("challenges"):WaitForChild("capstone_swarm"))
-local runner = Instance.new("BindableFunction")
-runner.Name = "RunCapstoneCheck"
-runner.Parent = ServerScriptService
-function runner.OnInvoke(): string
-	challenge.run(nil)
-	return "ran"
-end
+game.ServerScriptService.RunGameTests:Invoke("capstone_swarm", "capstone-swarm")
 ```
 
-Then in Studio's server command bar during Play:
-
-```lua
-game.ServerScriptService.RunCapstoneCheck:Invoke()
-```
-
-Swap `"capstone_swarm"` for `"capstone_daily_profile"` for Project 2.
+For Project 2 use `Invoke("capstone_daily_profile", "capstone-daily-profile")`.
 
 ---
 

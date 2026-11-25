@@ -2,8 +2,9 @@
 
 -- Starts from m07-feel.
 -- Level 3 for the accessibility section: a third option, HighContrast.
--- Run it from a bindable in the server script's require cache (see the
--- challenges README), because it calls the live SettingsService.
+-- Run it with RunGameTests:Invoke("accessibility") (see the challenges README),
+-- because it calls the live SettingsService and the runner requires it in the
+-- server script's require cache.
 -- HighContrast starts false on every player, SetSetting accepts a
 -- boolean for it, and anything else is still refused. Not part of the
 -- default suite.

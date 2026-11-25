@@ -18,7 +18,7 @@ Each milestone is an annotated git tag on `main`. Every tag adds one idea to the
 | [`m11-two-places`](#m11-two-places) | Milestone m11-two-places (course order) | 20 | 1323 | 37 |
 | [`m12-money`](#m12-money) | Milestone m12-money (course order) | 30 | 812 | 44 |
 | [`m13-art-pass`](#m13-art-pass) | Milestone m13-art-pass (course order) | 45 | 648 | 158 |
-| [`m14-ship`](#m14-ship) | Milestone m14-ship (course order, with every course challenge) | 212 | 11324 | 818 |
+| [`m14-ship`](#m14-ship) | Milestone m14-ship (course order, with every course challenge) | 230 | 11625 | 867 |
 
 ## m00-baseplate
 
@@ -683,31 +683,40 @@ Commits:
 - docs: regenerate MILESTONES.md for the final m14-ship
 - docs: describe the course-order milestones and the course runner
 - fix(challenges): retarget datastores daily test to m14-ship DataService
+- docs: regenerate MILESTONES.md for the final m14-ship
+- ci: check that every commit follows conventional commits
+- docs: clarify game setup deployment and art licences
+- fix(scripts): publish-place exits non-zero when the place is not published
+- docs(challenges): blender-basics cites the real 20,000 triangle limit, not a 249 cap
+- fix(challenges): round-loop solution gives overtime the same length as active
+- docs(challenges): solutions and test headers run checks with the course runner
+- docs: note the publish script's exit rule and how to run script tests
 
-Diff: `git diff m13-art-pass m14-ship` (212 files, +11324 -818)
+Diff: `git diff m13-art-pass m14-ship` (230 files, +11625 -867)
 
 <details><summary>Files changed</summary>
 
 | File | Added | Removed |
 |---|---|---|
+| `.githooks/commit-msg` | +2 | -0 |
 | `.github/dependabot.yml` | +6 | -0 |
-| `.github/workflows/ci.yml` | +43 | -10 |
+| `.github/workflows/ci.yml` | +54 | -10 |
 | `.github/workflows/deploy.yml` | +71 | -0 |
 | `.github/workflows/event.yml` | +52 | -0 |
 | `.gitignore` | +4 | -0 |
-| `CLAUDE.md` | +17 | -1 |
-| `MILESTONES.md` | +574 | -0 |
-| `README.md` | +105 | -8 |
+| `CLAUDE.md` | +18 | -1 |
+| `MILESTONES.md` | +578 | -0 |
+| `README.md` | +113 | -12 |
 | `assets/templates/README.md` | +1 | -1 |
 | `challenges/README.md` | +69 | -39 |
-| `challenges/accessibility.luau` | +15 | -12 |
-| `challenges/analytics-funnel.luau` | +19 | -13 |
+| `challenges/accessibility.luau` | +18 | -14 |
+| `challenges/analytics-funnel.luau` | +21 | -15 |
 | `challenges/analytics.luau` | +13 | -18 |
 | `challenges/animation.luau` | +112 | -0 |
 | `challenges/animation_work.luau` | +38 | -0 |
 | `challenges/audio-vfx.luau` | +14 | -19 |
 | `challenges/audio.luau` | +68 | -0 |
-| `challenges/badges.luau` | +15 | -13 |
+| `challenges/badges.luau` | +17 | -15 |
 | `challenges/blender-rigging.luau` | +101 | -0 |
 | `challenges/blender-to-roblox.luau` | +92 | -0 |
 | `challenges/boot-order.luau` | +15 | -12 |
@@ -769,7 +778,7 @@ Diff: `git diff m13-art-pass m14-ship` (212 files, +11324 -818)
 | `challenges/players-teams-chat.luau` | +10 | -16 |
 | `challenges/playtesting.luau` | +17 | -14 |
 | `challenges/procedural-generation.luau` | +107 | -0 |
-| `challenges/profilestore.luau` | +16 | -14 |
+| `challenges/profilestore.luau` | +19 | -16 |
 | `challenges/react-pluralize.luau` | +14 | -12 |
 | `challenges/react-title.luau` | +15 | -12 |
 | `challenges/remotes.luau` | +17 | -14 |
@@ -778,22 +787,29 @@ Diff: `git diff m13-art-pass m14-ship` (212 files, +11324 -818)
 | `challenges/safety_compliance_work.luau` | +34 | -0 |
 | `challenges/security.luau` | +19 | -15 |
 | `challenges/setup.luau` | +83 | -0 |
+| `challenges/solutions/accessibility.md` | +1 | -1 |
+| `challenges/solutions/analytics-funnel.md` | +1 | -1 |
+| `challenges/solutions/analytics.md` | +3 | -10 |
 | `challenges/solutions/animation.md` | +69 | -0 |
 | `challenges/solutions/art-tools-alternatives.md` | +24 | -0 |
+| `challenges/solutions/audio-vfx.md` | +1 | -1 |
 | `challenges/solutions/audio.md` | +36 | -0 |
+| `challenges/solutions/badges.md` | +1 | -1 |
+| `challenges/solutions/blender-basics.md` | +1 | -1 |
 | `challenges/solutions/blender-rigging.md` | +47 | -0 |
 | `challenges/solutions/blender-to-roblox.md` | +19 | -1 |
 | `challenges/solutions/building-in-studio.md` | +31 | -0 |
 | `challenges/solutions/capstone-ship.md` | +58 | -0 |
 | `challenges/solutions/capstone-systems.md` | +123 | -0 |
 | `challenges/solutions/capstone-trail-ui.md` | +115 | -0 |
-| `challenges/solutions/capstone-yard-extensions.md` | +178 | -0 |
-| `challenges/solutions/capstone.md` | +34 | -1 |
+| `challenges/solutions/capstone-yard-extensions.md` | +165 | -0 |
+| `challenges/solutions/capstone.md` | +36 | -4 |
 | `challenges/solutions/career.md` | +57 | -0 |
 | `challenges/solutions/ci.md` | +11 | -0 |
 | `challenges/solutions/custom-character-controllers.md` | +49 | -0 |
 | `challenges/solutions/datastores.md` | +22 | -28 |
 | `challenges/solutions/deploy.md` | +103 | -0 |
+| `challenges/solutions/drone.md` | +1 | -1 |
 | `challenges/solutions/ecosystem-tools.md` | +82 | -0 |
 | `challenges/solutions/flag-schedule.md` | +42 | -0 |
 | `challenges/solutions/game-design.md` | +48 | -0 |
@@ -807,15 +823,18 @@ Diff: `git diff m13-art-pass m14-ship` (212 files, +11324 -818)
 | `challenges/solutions/math-3d.md` | +66 | -0 |
 | `challenges/solutions/mobile-budgets.md` | +30 | -0 |
 | `challenges/solutions/monetization-economy.md` | +33 | -0 |
-| `challenges/solutions/monetization.md` | +1 | -1 |
+| `challenges/solutions/monetization.md` | +5 | -10 |
 | `challenges/solutions/npc-pathfinding.md` | +57 | -0 |
 | `challenges/solutions/oop.md` | +40 | -0 |
 | `challenges/solutions/open-cloud-automation.md` | +53 | -0 |
 | `challenges/solutions/parallel-luau.md` | +40 | -0 |
 | `challenges/solutions/pbr-textures.md` | +1 | -1 |
+| `challenges/solutions/physics.md` | +2 | -2 |
 | `challenges/solutions/platform.md` | +4 | -5 |
 | `challenges/solutions/procedural-generation.md` | +93 | -0 |
+| `challenges/solutions/profilestore.md` | +1 | -1 |
 | `challenges/solutions/react-pluralize.md` | +14 | -0 |
+| `challenges/solutions/round-loop.md` | +3 | -4 |
 | `challenges/solutions/safety-compliance.md` | +26 | -0 |
 | `challenges/solutions/setup.md` | +30 | -0 |
 | `challenges/solutions/studio-plugins.md` | +63 | -0 |
@@ -828,6 +847,8 @@ Diff: `git diff m13-art-pass m14-ship` (212 files, +11324 -818)
 | `challenges/solutions/ui-react.md` | +46 | -0 |
 | `challenges/solutions/ui.md` | +32 | -42 |
 | `challenges/solutions/unit-tests.md` | +63 | -0 |
+| `challenges/solutions/world-building.md` | +1 | -1 |
+| `challenges/solutions/wrench.md` | +1 | -1 |
 | `challenges/studio-plugins.luau` | +91 | -0 |
 | `challenges/studio-tour.luau` | +22 | -18 |
 | `challenges/team-workflow.luau` | +153 | -0 |
@@ -859,10 +880,15 @@ Diff: `git diff m13-art-pass m14-ship` (212 files, +11324 -818)
 | `rokit.toml` | +1 | -0 |
 | `scripts/check-actions-pinned.mjs` | +32 | -0 |
 | `scripts/check-challenges.mjs` | +89 | -0 |
+| `scripts/check-commit-msg.mjs` | +57 | -0 |
+| `scripts/check-commit-msg.test.mjs` | +33 | -0 |
+| `scripts/check-commit-range.mjs` | +29 | -0 |
 | `scripts/check-pass-codes.mjs` | +92 | -0 |
 | `scripts/gen-assets.mjs` | +3 | -19 |
 | `scripts/lib/ids.mjs` | +36 | -0 |
-| `scripts/publish-place.mjs` | +131 | -0 |
+| `scripts/lib/mock-fetch.mjs` | +23 | -0 |
+| `scripts/publish-place.mjs` | +154 | -0 |
+| `scripts/publish-place.test.mjs` | +90 | -0 |
 | `scripts/set-config.mjs` | +128 | -0 |
 | `scripts/typecheck.sh` | +54 | -0 |
 | `src/client/Accessibility.luau` | +2 | -1 |

@@ -3,8 +3,8 @@
 -- Starts from m12-money.
 -- Level 3 for the analytics chapter: a new onboarding step, OpenedShop,
 -- between SurvivedDrill and FirstPurchase, logged when the quartermaster
--- prompt opens the shop. Run it from a bindable in the server script's
--- require cache (see the challenges README), because it calls the live
+-- prompt opens the shop. Run it with RunGameTests:Invoke("analytics-funnel", "analytics-opened-shop")
+-- (see the challenges README), because it calls the live
 -- Analytics module and your profile. Not part of the default suite.
 
 local Players = game:GetService("Players")

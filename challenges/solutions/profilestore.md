@@ -2,7 +2,7 @@
 
 Starts from `m10-memory`.
 
-The check is `challenges/profilestore.luau`. It reads the live `DataService`, so run it from a bindable in the server script, as the challenges README shows. It uses ProfileStore's `Mock`, so it works in an unpublished place too.
+The check is `challenges/profilestore.luau`. It reads the live `DataService`, so run it in Studio Play from the server command bar with `game.ServerScriptService.RunGameTests:Invoke("profilestore", "profilestore-new-field")`. The Course Runner requires the test inside the server script's require cache, so it sees the live services. It uses ProfileStore's `Mock`, so it works in an unpublished place too.
 
 With the hand-rolled DataService (`m09`), a new field meant touching the load transform, the save snapshot and the BindToClose copy. With ProfileStore it is the template plus one call that is already there.
 

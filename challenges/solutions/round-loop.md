@@ -15,8 +15,7 @@ In `runRound`, pay survival at the end of Active, then wait out Overtime, then r
 ```lua
 awardSurvival()
 
-local overtimeSeconds = positiveOverride("TestRoundSeconds") or 15
-local overtimeEnds = workspace:GetServerTimeNow() + overtimeSeconds
+local overtimeEnds = workspace:GetServerTimeNow() + activeSeconds
 phase = "Overtime"
 publish(phase, overtimeEnds)
 waitUntil(overtimeEnds)
@@ -31,11 +30,11 @@ options.setDroneActive(false)
 waitUntil(cooldownEnds)
 ```
 
-`positiveOverride` already requires a number greater than 0. With `TestRoundSeconds` set to 1.5, both Active and Overtime last about 1.5 seconds. Cooldown still follows `TestCooldownSeconds`.
+Overtime reuses `activeSeconds`, the value `runRound` already computed for Active with `positiveOverride("TestRoundSeconds") or Config.ROUND_SECONDS`. Without an override, Overtime lasts `Config.ROUND_SECONDS` (40 seconds), the same as Active, as the criterion says. With `TestRoundSeconds` set to 1.5, both Active and Overtime last about 1.5 seconds. Cooldown still follows `TestCooldownSeconds`. Do not write a separate number such as `or 15` for Overtime: the test only runs with the override set, so a hard-coded fallback would pass the test and still break the criterion in a real round.
 
 The prompt stays disabled from the start of `runRound` until Idle. The gates and the drill light stay as Active left them. The drone stays on because `setDroneActive(true)` already ran and you do not clear it yet.
 
-Run `challenges/round-loop.luau` from the server script's require cache. `requestStart` on a second copy of the module is an empty function. The test sets `TestRoundSeconds` to 1.5 and `TestCooldownSeconds` to 0.6, then reads `RoundPhase`.
+Run `challenges/round-loop.luau` in Studio Play from the server command bar with `game.ServerScriptService.RunGameTests:Invoke("round-loop", "round-overtime")`. The runner requires the test inside the server script's require cache. `requestStart` on a second copy of the module, which a plain command-bar `require` would load, is an empty function. The test sets `TestRoundSeconds` to 1.5 and `TestCooldownSeconds` to 0.6, then reads `RoundPhase`.
 
 ## The suite's round_sequence and round_idle
 

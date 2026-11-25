@@ -28,7 +28,7 @@ Then run `ServerScriptService.RunGameTests:Invoke()` in Studio Play mode and con
 
 ## 3. Run the `capstone_ship` check in Studio
 
-Wire `capstone_ship` to a temporary `BindableFunction` in `src/server/init.server.luau` (same pattern as `capstone-yard-extensions.md`), press Play, and invoke it from the server command bar.
+Press Play and run `game.ServerScriptService.RunGameTests:Invoke("capstone_ship", "capstone-ship")` in the server command bar.
 
 Expected Output:
 
@@ -40,7 +40,7 @@ Expected Output:
 - `TEST PASS ship_flag_clamp`
 - `TEST PASS ship_api_access`
 
-Remove the temporary bindable when all seven pass.
+The runner prints a pass code when all seven pass.
 
 ## 4. Dry-run and trigger the staging deploy workflow
 

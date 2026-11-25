@@ -2,7 +2,7 @@
 
 Starts from `m07-feel`.
 
-The check is `challenges/accessibility.luau`. It calls the live `SettingsService`, so run it from a bindable in the server script, as the challenges README shows, and invoke that bindable from the server command bar.
+The check is `challenges/accessibility.luau`. It calls the live `SettingsService`, so run it in Studio Play from the server command bar with `game.ServerScriptService.RunGameTests:Invoke("accessibility")`. The Course Runner requires the test inside the server script's require cache, so it sees the live services.
 
 An option is three things: a name the server accepts, an attribute every player starts with, and a client that reacts to it.
 

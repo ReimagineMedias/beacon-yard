@@ -2,8 +2,9 @@
 
 -- Starts from m10-memory.
 -- Level 3 for the ProfileStore chapter: a new saved field, dronesDowned.
--- Run it from a bindable in the server script's require cache (see the
--- challenges README), because it reads the live DataService.
+-- Run it with RunGameTests:Invoke("profilestore", "profilestore-new-field")
+-- (see the challenges README), because it reads the live DataService and the
+-- runner requires it in the server script's require cache.
 -- The template must hold dronesDowned = 0, and Reconcile() must add it to
 -- a profile saved before the field existed. Uses ProfileStore's Mock, so
 -- no DataStore access is needed. Not part of the default suite.

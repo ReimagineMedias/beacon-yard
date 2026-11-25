@@ -6,10 +6,10 @@ The check is `challenges/physics.luau`. It is not part of the default suite. It 
 
 `Length` is 4. `Visible` is true. `Attachment0` and `Attachment1` are parented to anchored parts. The crate rope stays `CrateRope` at length 8.
 
-No bindable is required. The exhibit already exists on the server after `ExhibitService.start`. Invoke from the server command:
+The exhibit already exists on the server after `ExhibitService.start`. Invoke from the server command bar during Play:
 
 ```lua
-require(game.ReplicatedStorage.GameTests.challenges.physics).run(nil)
+game.ServerScriptService.RunGameTests:Invoke("physics", "physics-guide-rope")
 ```
 
 ## Sketch

@@ -2,8 +2,8 @@
 
 -- Starts from m12-money.
 -- Level 2 for the badges chapter: a third badge, SHIELD_SAVE, for the
--- first time a shield absorbs a drone hit. Run it from a bindable in the
--- server script's require cache (see the challenges README).
+-- first time a shield absorbs a drone hit. Run it with
+-- RunGameTests:Invoke("badges") (see the challenges README).
 -- Ids.BADGE_SHIELD_SAVE must exist (0 in the repo), and BadgeAwards must
 -- follow the same rules for it: off at 0, one try per session with an id.
 -- Not part of the default suite.

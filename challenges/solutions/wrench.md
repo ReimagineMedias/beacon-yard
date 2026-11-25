@@ -63,7 +63,7 @@ end)
 
 The client should call a new remote, or the same remote with no charge, on button down so the server can run `beginCharge`. The test does not need that remote. It calls `beginCharge` and `trySwing` on the module.
 
-Run `challenges/wrench.luau` from the server script's require cache during a Play with a character. It expects:
+Run `challenges/wrench.luau` during a Play with a character, from the server command bar with `game.ServerScriptService.RunGameTests:Invoke("wrench", "wrench-charge")`. It expects:
 
 - charge 2, after a real 1.25 second hold, returns `rejected` and does not change health
 - charge 1, after 0.12 seconds, returns `rejected`

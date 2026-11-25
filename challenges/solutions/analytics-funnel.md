@@ -2,7 +2,7 @@
 
 Starts from `m12-money`.
 
-The check is `challenges/analytics-funnel.luau`. It calls the live `Analytics` module and your profile, so run it from a bindable in the server script, as the challenges README shows.
+The check is `challenges/analytics-funnel.luau`. It calls the live `Analytics` module and your profile, so run it in Studio Play from the server command bar with `game.ServerScriptService.RunGameTests:Invoke("analytics-funnel", "analytics-opened-shop")`. The Course Runner requires the test inside the server script's require cache, so it sees the live services.
 
 The funnel is the `ONBOARDING` list in `src/server/Analytics.luau`. A step's number is its position, so a new step in the middle renumbers everything after it.
 

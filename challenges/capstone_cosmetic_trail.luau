@@ -3,8 +3,8 @@
 -- Starts from m14-ship.
 -- Not part of the default suite. Capstone project 3: Cosmetic pass trail,
 -- localized shop label and React shop touch target check.
--- Run from a BindableFunction in src/server/init.server.luau so it shares the
--- server's require cache (see challenges/README.md).
+-- Run it with RunGameTests:Invoke("capstone_cosmetic_trail", "capstone-cosmetic-trail") (see challenges/README.md); the
+-- runner requires it in the server script's require cache.
 
 local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")

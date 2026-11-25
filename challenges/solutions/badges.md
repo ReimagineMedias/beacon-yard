@@ -2,7 +2,7 @@
 
 Starts from `m12-money`.
 
-The check is `challenges/badges.luau`. Run it from a bindable in the server script, as the challenges README shows.
+The check is `challenges/badges.luau`. Run it in Studio Play from the server command bar with `game.ServerScriptService.RunGameTests:Invoke("badges")`. The Course Runner requires the test inside the server script's require cache, so it sees the live services.
 
 A badge is an id, a key in `BadgeAwards`, and one call where the moment happens. The rules (id not 0, one try per session, enabled, not already owned, pcall on every call) are already in `BadgeAwards.award`, so a new badge reuses them.
 

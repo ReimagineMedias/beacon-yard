@@ -38,7 +38,7 @@ touchNearby(drone)
 
 `stun` already sets `StunnedUntil`. You do not need a new attribute. The root stays anchored. Damage stays a distance check.
 
-Run `challenges/drone.luau` from the server script's require cache so `DroneService.damage(1)` hits the live drone. The test puts you 10 studs out, applies that 1 damage to start the stun, and expects the root to move away. After `StunnedUntil` passes, it expects the drone to close distance again.
+Run `challenges/drone.luau` from the server command bar with `game.ServerScriptService.RunGameTests:Invoke("drone", "drone-retreat")` so `DroneService.damage(1)` hits the live drone. The test puts you 10 studs out, applies that 1 damage to start the stun, and expects the root to move away. After `StunnedUntil` passes, it expects the drone to close distance again.
 
 ## The suite's wrench_kill
 

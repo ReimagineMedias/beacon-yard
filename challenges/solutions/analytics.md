@@ -4,18 +4,11 @@ Starts from `m06-drone-wrench`.
 
 The check is `challenges/analytics.luau`. It is not part of the default suite. It wraps the live `Analytics.log`, so it has to run inside the server script's require cache. A command-bar require wraps a different copy, and the round never calls that copy.
 
-```lua
-local analyticsChallenge = require(ReplicatedStorage:WaitForChild("GameTests"):WaitForChild("challenges"):WaitForChild("analytics"))
-local analyticsRunner = Instance.new("BindableFunction")
-analyticsRunner.Name = "RunAnalyticsChallenge"
-analyticsRunner.Parent = ServerScriptService
-function analyticsRunner.OnInvoke()
-	analyticsChallenge.run(nil)
-	return "ran"
-end
-```
+Run it in Studio Play from the server command bar. The Course Runner requires the test inside the server script's require cache:
 
-Paste that next to `RunGameTests` in `init.server.luau`. Play, invoke it, then delete it.
+```lua
+game.ServerScriptService.RunGameTests:Invoke("analytics")
+```
 
 ## Contract
 

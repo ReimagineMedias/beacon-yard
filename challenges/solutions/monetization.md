@@ -4,18 +4,13 @@ Starts from `m06-drone-wrench`.
 
 The check is `challenges/monetization.luau`. It is not part of the default suite. Do not create a developer product. The test sets the `TestSecondProductId` attribute on `workspace` to `424242` and calls `MonetizationService.process` twice with that `ProductId`.
 
-Run it from the server script cache:
+Run it in Studio Play from the server command bar:
 
 ```lua
-local moneyChallenge = require(ReplicatedStorage:WaitForChild("GameTests"):WaitForChild("challenges"):WaitForChild("monetization"))
-local moneyRunner = Instance.new("BindableFunction")
-moneyRunner.Name = "RunMonetizationChallenge"
-moneyRunner.Parent = ServerScriptService
-function moneyRunner.OnInvoke()
-	moneyChallenge.run(nil)
-	return "ran"
-end
+game.ServerScriptService.RunGameTests:Invoke("monetization", "monetization-second-product")
 ```
+
+The Course Runner requires the test inside the server script's require cache, so it sees the live services (a command-bar `require` would get a second, empty copy).
 
 ## Contract
 

@@ -2,8 +2,8 @@
 
 -- Starts from m14-ship.
 -- Not part of the default suite. Capstone project 2: ProfileStore daily grant.
--- Run from a BindableFunction in src/server/init.server.luau so it shares the
--- server's require cache (see challenges/README.md).
+-- Run it with RunGameTests:Invoke("capstone_daily_profile", "capstone-daily-profile") (see challenges/README.md); the
+-- runner requires it in the server script's require cache.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")

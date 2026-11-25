@@ -6,7 +6,7 @@ The check is `challenges/audio-vfx.luau`. It is not part of the default suite. `
 
 The test sets `TestRoundSeconds` and `TestCooldownSeconds` to 1, calls `RoundService.requestStart`, and reads `Workspace.Yard.PhysicsExhibit.Lamp.LampMotes`.
 
-Run it from the server script cache with a temporary bindable named `RunAudioChallenge`, on the same pattern as `RunGameTests`. Delete the bindable after.
+Run it in Studio Play with `game.ServerScriptService.RunGameTests:Invoke("audio-vfx", "vfx-busy-motes")` in the server command bar. The Course Runner requires the test inside the server script's require cache, so it sees the live services (a command-bar `require` would get a second, empty copy). It needs no bindable of your own.
 
 ## Sketch
 

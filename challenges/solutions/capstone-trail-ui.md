@@ -2,7 +2,7 @@
 
 Starts from `m14-ship`.
 
-Run `capstone_cosmetic_trail` through a temporary `BindableFunction` in `src/server/init.server.luau` (same pattern as `capstone-yard-extensions.md`) so it shares the server's `require` cache.
+Run `capstone_cosmetic_trail` in Studio Play from the server command bar with `game.ServerScriptService.RunGameTests:Invoke("capstone_cosmetic_trail", "capstone-cosmetic-trail")`. The Course Runner requires the test inside the server script's `require` cache.
 
 ---
 

@@ -23,12 +23,13 @@ Add `"corrugated"` to the `Slot` type, then call `WorldLook.apply(part, "corruga
 
 ## Check
 
-Press Play, switch the command bar to the server and run:
+Press Play, switch the command bar to the server and run the Course Runner:
 
 ```lua
-local challenge = require(game.ReplicatedStorage.GameTests.challenges["textures-pbr"])
-challenge.run(nil)
+game.ServerScriptService.RunGameTests:Invoke("textures-pbr", "textures-pbr-variant")
 ```
+
+The runner requires the test inside the server script's require cache, so it sees the built yard. It prints `PASS CODE: BY-XXXX-XXXX` when every check passes.
 
 Output should include `TEST PASS variant_present`, `TEST PASS variant_base` and `TEST PASS variant_applied`.
 

@@ -57,6 +57,7 @@ local function run(ctx: ChallengeCtx?)
 	local Ids = require(idsModule) :: {
 		UNIVERSE_ID: number,
 		PLACE_ID: number,
+		YARD_PLACE_ID: number,
 	}
 	local Config = require(configModule) :: {
 		COIN_VALUE: number,
@@ -81,6 +82,31 @@ local function run(ctx: ChallengeCtx?)
 			Ids.PLACE_ID
 		)
 	)
+
+	-- In a published place the ids must be the ones this place runs as:
+	-- game.GameId is the universe id and game.PlaceId the place id. An
+	-- unpublished place has both at 0, so there is nothing to compare yet.
+	-- The second place (YARD_PLACE_ID) counts too, when it is set.
+	if game.GameId == 0 or game.PlaceId == 0 then
+		print(
+			"TEST SKIP ship_ids_match: this place is not published (GameId and PlaceId are 0), so the ids cannot be compared"
+		)
+	else
+		local placeOk = game.PlaceId == Ids.PLACE_ID or (Ids.YARD_PLACE_ID > 0 and game.PlaceId == Ids.YARD_PLACE_ID)
+		report(
+			ctx,
+			"ship_ids_match",
+			game.GameId == Ids.UNIVERSE_ID and placeOk,
+			string.format(
+				"Ids.local.luau has UNIVERSE_ID %d, PLACE_ID %d, YARD_PLACE_ID %d, but this place runs as GameId %d, PlaceId %d",
+				Ids.UNIVERSE_ID,
+				Ids.PLACE_ID,
+				Ids.YARD_PLACE_ID,
+				game.GameId,
+				game.PlaceId
+			)
+		)
+	end
 
 	report(
 		ctx,

@@ -2,11 +2,11 @@
 
 Starts from `m14-ship`.
 
-Both projects are pure Luau and can be graded in the browser code cells in the lesson OR in Studio from the server command bar:
+Both projects are pure Luau and can be graded in the browser code cells in the lesson OR in Studio, from the server command bar during Play, with the Course Runner:
 
 ```lua
-require(game.ReplicatedStorage.GameTests.challenges.capstone_catalog).run(nil)
-require(game.ReplicatedStorage.GameTests.challenges.capstone_party_queue).run(nil)
+game.ServerScriptService.RunGameTests:Invoke("capstone_catalog", "capstone-catalog")
+game.ServerScriptService.RunGameTests:Invoke("capstone_party_queue", "capstone-party-queue")
 ```
 
 ---
@@ -48,6 +48,8 @@ Why the order matters:
 1. Reject `productId <= 0` or unknown catalog entries before touching `seen` or `balance`.
 2. Return `PurchaseGranted` with `nil` SKU on a replay so Roblox stops redelivering and analytics does not double-count the sale.
 3. If either the profile save (`saveOk`) or the receipt record write (`recordOk`) fails, leave `balance` and `seen` untouched and return `NotProcessedYet` so Roblox safely retries.
+
+The two flags exist so the test can fail each write on purpose. The game itself no longer has two writes: `MonetizationService` saves the purchase id inside the player's profile with the coins (`recentPurchaseIds`, see `ReceiptRules`), so one save carries both facts and a server that stops mid-purchase leaves both or neither. Compare it with this drill after you pass it.
 
 ---
 

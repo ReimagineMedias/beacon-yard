@@ -19,11 +19,10 @@ end
 
 Distance 1 pays 5. Distance 12 pays 5. Distance 13 and 20 pay 0.
 
-Run it from the server during Play so a server breakpoint can hit:
+Run it from the server during Play with the Course Runner, so a server breakpoint can hit:
 
 ```lua
-local challenge = require(game.ReplicatedStorage.GameTests.challenges.debugging)
-challenge.run(nil)
+game.ServerScriptService.RunGameTests:Invoke("debugging", "debugging")
 ```
 
-Output should show `TEST PASS payout_on_pad`, `payout_at_12`, `payout_past_12`, `payout_far`, and `payout_not_doubled`. This module is not called by `RunGameTests`.
+Output should show `TEST PASS payout_on_pad`, `payout_at_12`, `payout_past_12`, `payout_far`, and `payout_not_doubled`. It is not part of the default suite that `RunGameTests:Invoke()` runs, but the runner runs it by name.

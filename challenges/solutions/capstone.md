@@ -8,7 +8,7 @@ Show these after you have tried each project. Each test file stays as it is. Edi
 game.ServerScriptService.RunGameTests:Invoke("capstone_drone")
 ```
 
-Swap `capstone_drone` for `capstone_daily`, `capstone_pass`, `capstone_leaderboard`, `capstone_receipt`, `capstone_mobile` or `capstone_lobby`. For the last two add the challenge id: `Invoke("capstone_mobile", "capstone-mobile")` and `Invoke("capstone_lobby", "memory-form-matches")`.
+Swap `capstone_drone` for `capstone_daily`, `capstone_pass`, `capstone_leaderboard`, `capstone_receipt`, `capstone_mobile` or `capstone_lobby`. These projects are pure Luau, so they run from `RunGameTests` like any other test. The last two are course challenges, so add the challenge id: `Invoke("capstone_mobile", "capstone-mobile")` and `Invoke("capstone_lobby", "memory-form-matches")`.
 
 ## Second drone
 
@@ -109,26 +109,38 @@ end
 `work/capstone_receipt.luau`
 
 ```lua
+export type Profile = {
+	coins: number,
+	recentPurchaseIds: { string },
+}
+
+local LIMIT = 50
+
 function Receipt.apply(
-	balance: number,
-	seen: { [string]: boolean },
+	profile: Profile,
 	purchaseId: string,
 	productId: number,
 	expectedProduct: number,
 	grant: number
-): (number, boolean)
+): boolean
 	if productId ~= expectedProduct then
-		return balance, false
+		return false
 	end
-	if seen[purchaseId] == true then
-		return balance, true
+	if table.find(profile.recentPurchaseIds, purchaseId) ~= nil then
+		return true
 	end
-	seen[purchaseId] = true
-	return balance + grant, true
+	profile.coins += grant
+	table.insert(profile.recentPurchaseIds, purchaseId)
+	if #profile.recentPurchaseIds > LIMIT then
+		table.remove(profile.recentPurchaseIds, 1)
+	end
+	return true
 end
 ```
 
-The Coin Pack product grants 50 once. The same purchase id returns granted and adds 0. Product 0 adds 0 and returns not granted. Nothing here talks to Roblox, so no Robux move.
+The Coin Pack product grants 50 once. The purchase id goes into the same record as the coins, so one save keeps both: a crash leaves both or neither, and a receipt that Roblox delivers again finds its id and adds 0. Product 0 adds 0, records nothing and returns not granted. The list keeps the last 50 ids; Roblox stops redelivering a receipt once it is granted, so older ids are not needed. This is the shape of `MonetizationService.process` and `ReceiptRules.applyReceipt`. Nothing here talks to Roblox, so no Robux move.
+
+Passes: `grant_once`, `id_saved_with_coins`, `replay_no_coins`, `new_purchase`, `product_zero`, `wrong_product`, `list_bounded`.
 
 ## Lobby queue (from scratch)
 

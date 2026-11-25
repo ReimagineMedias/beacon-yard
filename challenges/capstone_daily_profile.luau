@@ -118,16 +118,22 @@ local function run(ctx: ChallengeCtx?)
 	if mockProfile == nil then
 		report(ctx, "daily_reconcile", false, "Mock:StartSessionAsync returned nil")
 	else
-		mockProfile.Data.lastDaily = nil
-		mockProfile:Reconcile()
-		local reconciled = mockProfile.Data.lastDaily
+		local reconciled: unknown = nil
+		local reconcileOk, reconcileErr = pcall(function()
+			mockProfile.Data.lastDaily = nil
+			mockProfile:Reconcile()
+			reconciled = mockProfile.Data.lastDaily
+		end)
+		-- Always end the session and remove the test key, even on an error.
 		mockProfile:EndSession()
 		mock:RemoveAsync(key)
 		report(
 			ctx,
 			"daily_reconcile",
-			reconciled == 0,
-			"after Reconcile(), lastDaily must be 0, got " .. tostring(reconciled)
+			reconcileOk and reconciled == 0,
+			if reconcileOk
+				then "after Reconcile(), lastDaily must be 0, got " .. tostring(reconciled)
+				else "Reconcile errored: " .. tostring(reconcileErr)
 		)
 	end
 
@@ -141,65 +147,71 @@ local function run(ctx: ChallengeCtx?)
 	local savedCoins = if typeof(data.coins) == "number" then data.coins else 0
 	local savedLastDaily = data.lastDaily
 
-	data.lastDaily = 0
-	local t0 = 1000
-	local first = claimDaily(player, t0)
-	local afterFirstCoins = if typeof(data.coins) == "number" then data.coins else -1
-	local firstOk = first == dailyCoins
-		and afterFirstCoins == savedCoins + dailyCoins
-		and leaderstatsCoins(player) == afterFirstCoins
-		and data.lastDaily == t0
-	report(
-		ctx,
-		"daily_first_claim",
-		firstOk,
-		string.format(
-			"paid=%s coins=%d leaderstats=%d lastDaily=%s",
-			tostring(first),
-			afterFirstCoins,
-			leaderstatsCoins(player),
-			tostring(data.lastDaily)
+	local ok, err = pcall(function()
+		data.lastDaily = 0
+		local t0 = 1000
+		local first = claimDaily(player, t0)
+		local afterFirstCoins = if typeof(data.coins) == "number" then data.coins else -1
+		local firstOk = first == dailyCoins
+			and afterFirstCoins == savedCoins + dailyCoins
+			and leaderstatsCoins(player) == afterFirstCoins
+			and data.lastDaily == t0
+		report(
+			ctx,
+			"daily_first_claim",
+			firstOk,
+			string.format(
+				"paid=%s coins=%d leaderstats=%d lastDaily=%s",
+				tostring(first),
+				afterFirstCoins,
+				leaderstatsCoins(player),
+				tostring(data.lastDaily)
+			)
 		)
-	)
 
-	local midTime = t0 + math.max(1, math.floor(dailyInterval / 2))
-	local second = claimDaily(player, midTime)
-	local afterSecondCoins = if typeof(data.coins) == "number" then data.coins else -1
-	report(
-		ctx,
-		"daily_cooldown_blocks",
-		second == 0 and afterSecondCoins == afterFirstCoins and data.lastDaily == t0,
-		string.format(
-			"second claim inside interval paid=%s coins=%d lastDaily=%s",
-			tostring(second),
-			afterSecondCoins,
-			tostring(data.lastDaily)
+		local midTime = t0 + math.max(1, math.floor(dailyInterval / 2))
+		local second = claimDaily(player, midTime)
+		local afterSecondCoins = if typeof(data.coins) == "number" then data.coins else -1
+		report(
+			ctx,
+			"daily_cooldown_blocks",
+			second == 0 and afterSecondCoins == afterFirstCoins and data.lastDaily == t0,
+			string.format(
+				"second claim inside interval paid=%s coins=%d lastDaily=%s",
+				tostring(second),
+				afterSecondCoins,
+				tostring(data.lastDaily)
+			)
 		)
-	)
 
-	local nextTime = t0 + dailyInterval
-	local third = claimDaily(player, nextTime)
-	local afterThirdCoins = if typeof(data.coins) == "number" then data.coins else -1
-	report(
-		ctx,
-		"daily_next_day_pays",
-		third == dailyCoins
-			and afterThirdCoins == savedCoins + dailyCoins * 2
-			and leaderstatsCoins(player) == afterThirdCoins
-			and data.lastDaily == nextTime,
-		string.format(
-			"third claim after interval paid=%s coins=%d lastDaily=%s",
-			tostring(third),
-			afterThirdCoins,
-			tostring(data.lastDaily)
+		local nextTime = t0 + dailyInterval
+		local third = claimDaily(player, nextTime)
+		local afterThirdCoins = if typeof(data.coins) == "number" then data.coins else -1
+		report(
+			ctx,
+			"daily_next_day_pays",
+			third == dailyCoins
+				and afterThirdCoins == savedCoins + dailyCoins * 2
+				and leaderstatsCoins(player) == afterThirdCoins
+				and data.lastDaily == nextTime,
+			string.format(
+				"third claim after interval paid=%s coins=%d lastDaily=%s",
+				tostring(third),
+				afterThirdCoins,
+				tostring(data.lastDaily)
+			)
 		)
-	)
+	end)
 
-	-- Restore the player's pre-test state.
+	-- Restore the player's pre-test state, whether the checks finished or
+	-- claimDaily threw halfway.
 	data.lastDaily = savedLastDaily
 	local currentCoins = if typeof(data.coins) == "number" then data.coins else savedCoins
 	if currentCoins ~= savedCoins then
 		DataService.addCoins(player, savedCoins - currentCoins)
+	end
+	if not ok then
+		report(ctx, "daily_claim_error", false, "claimDaily errored: " .. tostring(err))
 	end
 end
 

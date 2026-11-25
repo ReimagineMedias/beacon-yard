@@ -18,7 +18,7 @@ Each milestone is an annotated git tag on `main`. Every tag adds one idea to the
 | [`m11-two-places`](#m11-two-places) | Milestone m11-two-places (course order) | 20 | 1323 | 37 |
 | [`m12-money`](#m12-money) | Milestone m12-money (course order) | 30 | 812 | 44 |
 | [`m13-art-pass`](#m13-art-pass) | Milestone m13-art-pass (course order) | 45 | 648 | 158 |
-| [`m14-ship`](#m14-ship) | Milestone m14-ship (course order, with every course challenge) | 230 | 11625 | 867 |
+| [`m14-ship`](#m14-ship) | Milestone m14-ship (course order, with every course challenge) | 237 | 12251 | 1056 |
 
 ## m00-baseplate
 
@@ -691,8 +691,14 @@ Commits:
 - fix(challenges): round-loop solution gives overtime the same length as active
 - docs(challenges): solutions and test headers run checks with the course runner
 - docs: note the publish script's exit rule and how to run script tests
+- docs: regenerate MILESTONES.md for the final m14-ship
+- fix(monetization): save the receipt id with the coins in one profile write
+- docs(challenges): run the remaining solutions with the Course Runner
+- fix(challenges): capstone-ship compares the ids with the published place
+- fix(challenges): capstone-daily-profile restores the player when claimDaily throws
+- fix(challenges): open-cloud-automation reads the ProfileStore envelope
 
-Diff: `git diff m13-art-pass m14-ship` (230 files, +11625 -867)
+Diff: `git diff m13-art-pass m14-ship` (237 files, +12251 -1056)
 
 <details><summary>Files changed</summary>
 
@@ -704,11 +710,11 @@ Diff: `git diff m13-art-pass m14-ship` (230 files, +11625 -867)
 | `.github/workflows/deploy.yml` | +71 | -0 |
 | `.github/workflows/event.yml` | +52 | -0 |
 | `.gitignore` | +4 | -0 |
-| `CLAUDE.md` | +18 | -1 |
-| `MILESTONES.md` | +578 | -0 |
+| `CLAUDE.md` | +20 | -2 |
+| `MILESTONES.md` | +604 | -0 |
 | `README.md` | +113 | -12 |
 | `assets/templates/README.md` | +1 | -1 |
-| `challenges/README.md` | +69 | -39 |
+| `challenges/README.md` | +70 | -40 |
 | `challenges/accessibility.luau` | +18 | -14 |
 | `challenges/analytics-funnel.luau` | +21 | -15 |
 | `challenges/analytics.luau` | +13 | -18 |
@@ -724,11 +730,12 @@ Diff: `git diff m13-art-pass m14-ship` (230 files, +11625 -867)
 | `challenges/capstone_catalog.luau` | +93 | -0 |
 | `challenges/capstone_catalog_work.luau` | +48 | -0 |
 | `challenges/capstone_cosmetic_trail.luau` | +192 | -0 |
-| `challenges/capstone_daily_profile.luau` | +210 | -0 |
+| `challenges/capstone_daily_profile.luau` | +222 | -0 |
 | `challenges/capstone_lobby.luau` | +91 | -0 |
 | `challenges/capstone_party_queue.luau` | +133 | -0 |
 | `challenges/capstone_party_queue_work.luau` | +40 | -0 |
-| `challenges/capstone_ship.luau` | +141 | -0 |
+| `challenges/capstone_receipt.luau` | +58 | -18 |
+| `challenges/capstone_ship.luau` | +167 | -0 |
 | `challenges/capstone_swarm.luau` | +199 | -0 |
 | `challenges/career.luau` | +92 | -0 |
 | `challenges/career_work.luau` | +36 | -0 |
@@ -762,13 +769,13 @@ Diff: `git diff m13-art-pass m14-ship` (230 files, +11625 -867)
 | `challenges/mobile-budgets.luau` | +74 | -0 |
 | `challenges/mobile_budgets_work.luau` | +28 | -0 |
 | `challenges/monetization-economy.luau` | +98 | -0 |
-| `challenges/monetization.luau` | +14 | -19 |
+| `challenges/monetization.luau` | +49 | -55 |
 | `challenges/npc-pathfinding.luau` | +75 | -0 |
 | `challenges/npc_pathfinding_work.luau` | +40 | -0 |
 | `challenges/oop-and-types.luau` | +15 | -11 |
 | `challenges/oop.luau` | +69 | -0 |
 | `challenges/oop_work.luau` | +28 | -0 |
-| `challenges/open-cloud-automation.luau` | +108 | -0 |
+| `challenges/open-cloud-automation.luau` | +122 | -0 |
 | `challenges/parallel-luau.luau` | +97 | -0 |
 | `challenges/parallel_luau_work.luau` | +31 | -0 |
 | `challenges/parts-and-world.luau` | +24 | -20 |
@@ -799,15 +806,16 @@ Diff: `git diff m13-art-pass m14-ship` (230 files, +11625 -867)
 | `challenges/solutions/blender-rigging.md` | +47 | -0 |
 | `challenges/solutions/blender-to-roblox.md` | +19 | -1 |
 | `challenges/solutions/building-in-studio.md` | +31 | -0 |
-| `challenges/solutions/capstone-ship.md` | +58 | -0 |
-| `challenges/solutions/capstone-systems.md` | +123 | -0 |
+| `challenges/solutions/capstone-ship.md` | +59 | -0 |
+| `challenges/solutions/capstone-systems.md` | +125 | -0 |
 | `challenges/solutions/capstone-trail-ui.md` | +115 | -0 |
 | `challenges/solutions/capstone-yard-extensions.md` | +165 | -0 |
-| `challenges/solutions/capstone.md` | +36 | -4 |
+| `challenges/solutions/capstone.md` | +57 | -13 |
 | `challenges/solutions/career.md` | +57 | -0 |
 | `challenges/solutions/ci.md` | +11 | -0 |
 | `challenges/solutions/custom-character-controllers.md` | +49 | -0 |
 | `challenges/solutions/datastores.md` | +22 | -28 |
+| `challenges/solutions/debugging.md` | +3 | -4 |
 | `challenges/solutions/deploy.md` | +103 | -0 |
 | `challenges/solutions/drone.md` | +1 | -1 |
 | `challenges/solutions/ecosystem-tools.md` | +82 | -0 |
@@ -823,7 +831,7 @@ Diff: `git diff m13-art-pass m14-ship` (230 files, +11625 -867)
 | `challenges/solutions/math-3d.md` | +66 | -0 |
 | `challenges/solutions/mobile-budgets.md` | +30 | -0 |
 | `challenges/solutions/monetization-economy.md` | +33 | -0 |
-| `challenges/solutions/monetization.md` | +5 | -10 |
+| `challenges/solutions/monetization.md` | +9 | -14 |
 | `challenges/solutions/npc-pathfinding.md` | +57 | -0 |
 | `challenges/solutions/oop.md` | +40 | -0 |
 | `challenges/solutions/open-cloud-automation.md` | +53 | -0 |
@@ -840,7 +848,7 @@ Diff: `git diff m13-art-pass m14-ship` (230 files, +11625 -867)
 | `challenges/solutions/studio-plugins.md` | +63 | -0 |
 | `challenges/solutions/team-workflow.md` | +78 | -0 |
 | `challenges/solutions/textures-and-ai.md` | +11 | -0 |
-| `challenges/solutions/textures-pbr.md` | +35 | -0 |
+| `challenges/solutions/textures-pbr.md` | +36 | -0 |
 | `challenges/solutions/typecheck.md` | +15 | -0 |
 | `challenges/solutions/ugc-avatars.md` | +86 | -0 |
 | `challenges/solutions/ui-design.md` | +44 | -0 |
@@ -862,6 +870,7 @@ Diff: `git diff m13-art-pass m14-ship` (230 files, +11625 -867)
 | `challenges/work/accessory_check.luau` | +26 | -0 |
 | `challenges/work/audio_mix.luau` | +23 | -0 |
 | `challenges/work/capstone_lobby.luau` | +17 | -0 |
+| `challenges/work/capstone_receipt.luau` | +19 | -7 |
 | `challenges/work/code_owners.luau` | +37 | -0 |
 | `challenges/work/deploy_plan.luau` | +70 | -0 |
 | `challenges/work/economy_math.luau` | +36 | -0 |
@@ -870,7 +879,7 @@ Diff: `git diff m13-art-pass m14-ship` (230 files, +11625 -867)
 | `challenges/work/math_3d.luau` | +40 | -0 |
 | `challenges/work/move_check.luau` | +20 | -0 |
 | `challenges/work/onboarding_funnel.luau` | +30 | -0 |
-| `challenges/work/profile_reader.luau` | +39 | -0 |
+| `challenges/work/profile_reader.luau` | +41 | -0 |
 | `challenges/work/scrap_field.luau` | +33 | -0 |
 | `challenges/work/teleport_data.luau` | +29 | -0 |
 | `challenges/work/ui_design.luau` | +29 | -0 |
@@ -903,27 +912,31 @@ Diff: `git diff m13-art-pass m14-ship` (230 files, +11625 -867)
 | `src/server/CoinService.luau` | +4 | -1 |
 | `src/server/CombatService.luau` | +1 | -1 |
 | `src/server/CrawlerService.luau` | +2 | -2 |
+| `src/server/DataMigration.luau` | +7 | -1 |
+| `src/server/DataService.luau` | +17 | -2 |
 | `src/server/DroneService.luau` | +1 | -1 |
 | `src/server/FlagService.luau` | +115 | -0 |
 | `src/server/LeaderboardService.luau` | +7 | -6 |
-| `src/server/MonetizationService.luau` | +1 | -1 |
+| `src/server/MonetizationService.luau` | +91 | -103 |
+| `src/server/ReceiptRules.luau` | +73 | -0 |
 | `src/server/RoundService.luau` | +1 | -1 |
 | `src/server/ShopService.luau` | +1 | -1 |
 | `src/server/init.server.luau` | +7 | -1 |
-| `src/shared/Config.luau` | +4 | -0 |
+| `src/shared/Config.luau` | +7 | -2 |
 | `src/shared/ShopLabels.luau` | +92 | -15 |
 | `test.project.json` | +31 | -0 |
 | `tests/PassCode.luau` | +39 | -0 |
-| `tests/README.md` | +15 | -0 |
+| `tests/README.md` | +16 | -1 |
 | `tests/RunChallenge.luau` | +37 | -0 |
 | `tests/client.luau` | +16 | -0 |
-| `tests/init.luau` | +100 | -6 |
+| `tests/init.luau` | +188 | -7 |
 | `unit/run.server.luau` | +42 | -0 |
 | `unit/specs/CrawlerBrain.spec.luau` | +76 | -0 |
 | `unit/specs/DataMigration.spec.luau` | +53 | -0 |
 | `unit/specs/FlagService.spec.luau` | +40 | -0 |
 | `unit/specs/MatchRules.spec.luau` | +108 | -0 |
 | `unit/specs/PlaceRole.spec.luau` | +33 | -0 |
+| `unit/specs/ReceiptRules.spec.luau` | +120 | -0 |
 | `unit/specs/ShopLabels.spec.luau` | +91 | -0 |
 | `unit/specs/jest.config.luau` | +3 | -0 |
 | `wally.lock` | +176 | -1 |

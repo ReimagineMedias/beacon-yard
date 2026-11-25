@@ -31,6 +31,7 @@ Start from `m14-ship` unless the row names a different tag. The [milestone list]
 | `drone` | `m06-drone-wrench` | A stunned drone backs off, then chases again |
 | `events-and-tasks` | `m06-drone-wrench` | Record the order of `task.spawn`, `task.defer` and the caller |
 | `game-design` | `m14-ship` | An onboarding funnel tracker in `work/onboarding_funnel.luau` |
+| `groups-ownership` | `m14-ship` | A group handover checklist in `work/group_handover.luau`: assets to re-own or check, two-step permissions, the smallest deploy role, API key status |
 | `input-mobile` | `m06-drone-wrench` | A second action, YardHint, that leaves the wrench binding alone |
 | `live-ops` | `m06-drone-wrench` | Decide when old servers can stay up after a data change |
 | `live-ops-migration` | `m06-drone-wrench` | A v1 to v2 to v3 profile migration chain in `work/live_ops_migration.luau`: in order, idempotent, unknown fields kept |
@@ -41,6 +42,8 @@ Start from `m14-ship` unless the row names a different tag. The [milestone list]
 | `leaderboards-badges` | `m14-ship` | Score, badge and board-row rules in `work/leaderboard_badges.luau` |
 | `monetization` | `m14-ship` | A second developer product, tested without creating one. The receipt id is saved in the profile with the coins |
 | `monetization-economy` | `m14-ship` | Economy arithmetic in `work/economy_math.luau`: income, rounds to afford, regional floor |
+| `ads` | `m14-ship` | Rewarded video rules in `work/ad_reward.luau`: when to offer an ad, one receipt handler for the ad reward and the Coin Pack, the boost multiplier |
+| `subscriptions` | `m14-ship` | The Yard Crew daily stipend and the Scrap Rush season track in `work/season_track.luau`: tiers, claims, mid-season members, season rollover |
 | `npc-pathfinding` | `m14-ship` | The crawler state table and a re-path throttle, in `npc_pathfinding_work.luau` |
 | `oop-and-types` | `m06-drone-wrench` | Record whether the DataStore opened |
 | `oop` | `m14-ship` | A `Cooldown` class in `oop_work.luau`, pure Luau |
@@ -55,6 +58,7 @@ Start from `m14-ship` unless the row names a different tag. The [milestone list]
 | `remotes` | `m06-drone-wrench` | A Ping remote that the server answers |
 | `round-loop` | `m06-drone-wrench` | An Overtime phase between Active and Cooldown |
 | `security` | `m06-drone-wrench` | Rate-limit the shop remote |
+| `social-growth` | `m14-ship` | Invite, referral, notification and event rules in `work/social_rules.luau`: when to offer an invite, when a referral pays, the Open Cloud notification body |
 | `studio-plugins` | `m14-ship` | A Yard Ruler plugin that marks the midpoint of two parts |
 | `studio-tour` | `m06-drone-wrench` | A marker part that MapBuilder rebuilds on every Play |
 | `ugc-avatars` | `m14-ship` | A pre-upload accessory check in `work/accessory_check.luau` |
@@ -72,6 +76,8 @@ Start from `m14-ship` unless the row names a different tag. The [milestone list]
 | `localization` | `m14-ship` | The Cooldown line through a translator key with a parameter, tested with a fake translator |
 | `marketing` | `m14-ship` | Thumbnail play through rate, a winner rule that waits for enough impressions, and a LaunchData check in `marketing_work.luau` |
 | `career` | `m14-ship` | Group payout splits and a Developer Exchange check in `career_work.luau` |
+| `experiments-and-alerts` | `m14-ship` | A per-player price guard, an experiment decision and an alert rule in `work/experiment_rules.luau` |
+| `producing-a-live-game` | `m14-ship` | A roadmap cut to fit and a launch verdict written before the playtest, in `work/launch_plan.luau` |
 | `profilestore` | `m10-memory` | A new saved field that `Reconcile` adds to old profiles |
 | `migration` | `m10-memory` | Legacy coins that were saved as text |
 | `analytics-funnel` | `m12-money` | An OpenedShop onboarding step between SurvivedDrill and FirstPurchase |

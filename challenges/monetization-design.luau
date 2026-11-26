@@ -84,10 +84,16 @@ local function check(
 	)
 end
 
+-- A pressure word as a whole word ("now" but not "know" or "snow"), any
+-- case. "!" is not a letter, so it matches anywhere.
 local function hasPressure(text: string): string?
 	local lower = string.lower(text)
 	for _, word in Offer.PRESSURE_WORDS do
-		if string.find(lower, string.lower(word), 1, true) then
+		local lowerWord = string.lower(word)
+		local found = if string.find(lowerWord, "%a") == nil
+			then string.find(lower, lowerWord, 1, true)
+			else string.find(lower, "%f[%w]" .. lowerWord .. "%f[%W]")
+		if found then
 			return word
 		end
 	end
@@ -95,6 +101,8 @@ local function hasPressure(text: string): string?
 end
 
 local function run(ctx: ChallengeCtx?)
+	expect(ctx, "pressure_whole_word", hasPressure("Pick it up now") == "now", "now is a pressure word")
+	expect(ctx, "pressure_inside_words", hasPressure("I know it snows") == nil, "know and snow must not count as now")
 	expect(ctx, "near_miss_downed", Offer.nearMiss(DOWNED) == true, "a downed player had a near miss")
 	expect(ctx, "near_miss_one_hit", Offer.nearMiss(CLOSE) == true, "15 health left is one drone hit from down")
 	expect(ctx, "near_miss_safe", Offer.nearMiss(SAFE) == false, "70 health left is a comfortable win")

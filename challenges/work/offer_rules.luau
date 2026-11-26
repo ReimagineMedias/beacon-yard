@@ -28,8 +28,9 @@
 --
 --   copy(kind, price) is the sentence on the offer banner. For "shield"
 --   and "coin-pack" it must mention the price (as digits), be at most
---   MAX_COPY_LENGTH characters, and contain none of PRESSURE_WORDS in any
---   letter case. For "none" it returns "".
+--   MAX_COPY_LENGTH characters, and contain none of PRESSURE_WORDS as a
+--   whole word, in any letter case: "now" fails, "know" and "snow" pass,
+--   and "!" counts anywhere. For "none" it returns "".
 
 local Offer = {}
 

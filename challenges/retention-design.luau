@@ -177,7 +177,7 @@ local function run(ctx: ChallengeCtx?)
 		ctx,
 		"streak_same_day_noop",
 		stSame == "same_day" and sSame.count == 1 and sSame.lastDay == 100,
-		"rejoining the same UTC day keeps the streak unchanged"
+		"a second day played in the same UTC day keeps the streak unchanged"
 	)
 
 	local s2, st2 = Retention.advanceStreak(s1, 101)
@@ -185,7 +185,7 @@ local function run(ctx: ChallengeCtx?)
 		ctx,
 		"streak_next_day",
 		st2 == "incremented" and s2.count == 2 and s2.lastDay == 101,
-		"returning the next UTC day increments the streak"
+		"playing the next UTC day increments the streak"
 	)
 
 	local sGrace, stGrace = Retention.advanceStreak(s2, 103)

@@ -34,7 +34,7 @@ for (const line of readme.split("\n")) {
 	const cells = line.split("|").map((c) => c.trim());
 	const first = cells[1] ?? "";
 	const names = [...first.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
-	if (names.length === 0 || cells.length < 5 || !/`m\d\d-[a-z0-9-]+`/.test(cells[2] ?? "") || (cells[3] ?? "") === "") {
+	if (names.length === 0 || cells.length < 5 || !/`(m\d\d-[a-z0-9-]+|track\/[a-z0-9-]+)`/.test(cells[2] ?? "") || (cells[3] ?? "") === "") {
 		problems.push(`README row needs a name, a start tag and a description: ${line.slice(0, 80)}`);
 		continue;
 	}

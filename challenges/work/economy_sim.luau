@@ -21,15 +21,21 @@
 --        Spend paid = math.min(balance, dailyUpkeep), updating balance and totalSpent.
 --     3. While the next unbought upgrade in economy.upgrades is affordable
 --        (balance >= cost), buy it, updating balance, totalSpent and upgradesBought.
---   Return { totalEarned, totalSpent, balance, upgradesBought, sinkRatio }
---   where sinkRatio is totalSpent / totalEarned (or 0 when totalEarned <= 0).
+--   Also add each upkeep payment (step 2) to upkeepSpent.
+--   Return { totalEarned, totalSpent, balance, upgradesBought, sinkRatio,
+--   upkeepSpent } where sinkRatio is totalSpent / totalEarned (or 0 when
+--   totalEarned <= 0).
 --
 --   inTargetBands(result, bands) returns (ok, reason), checking in order:
 --     - result.sinkRatio < bands.minSinkRatio   -> false, "inflation"
---     - result.sinkRatio > bands.maxSinkRatio   -> false, "starved"
---     - result.balance < bands.minBalance       -> false, "balance-low"
 --     - result.balance > bands.maxBalance       -> false, "balance-high"
+--     - upkeepSpent / totalEarned > bands.maxUpkeepShare
+--                                               -> false, "starved"
+--     - result.balance < bands.minBalance       -> false, "balance-low"
 --     - otherwise                               -> true, "ok"
+--   A sink ratio near 1 is healthy (sources minus sinks close to zero), so
+--   there is no maximum sink ratio. "starved" means upkeep eats too much
+--   of the income. Guard the division when totalEarned is 0.
 
 export type Outcome = {
 	name: string,
@@ -64,13 +70,14 @@ export type SimResult = {
 	balance: number,
 	upgradesBought: number,
 	sinkRatio: number,
+	upkeepSpent: number,
 }
 
 export type TargetBands = {
 	minBalance: number,
 	maxBalance: number,
 	minSinkRatio: number,
-	maxSinkRatio: number,
+	maxUpkeepShare: number,
 }
 
 local EconomySim = {}
@@ -90,6 +97,7 @@ function EconomySim.simulateDays(archetype: Archetype, economy: EconomyConfig, d
 		balance = 0,
 		upgradesBought = 0,
 		sinkRatio = 0,
+		upkeepSpent = 0,
 	}
 end
 

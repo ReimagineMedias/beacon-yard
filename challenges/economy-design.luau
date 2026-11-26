@@ -38,13 +38,14 @@ type SimResult = {
 	balance: number,
 	upgradesBought: number,
 	sinkRatio: number,
+	upkeepSpent: number,
 }
 
 type TargetBands = {
 	minBalance: number,
 	maxBalance: number,
 	minSinkRatio: number,
-	maxSinkRatio: number,
+	maxUpkeepShare: number,
 }
 
 local EconomySim = require(script.Parent:WaitForChild("work"):WaitForChild("economy_sim")) :: {
@@ -164,7 +165,7 @@ return {
 			minBalance = 100,
 			maxBalance = 2000,
 			minSinkRatio = 0.70,
-			maxSinkRatio = 0.95,
+			maxUpkeepShare = 0.5,
 		}
 		local okGood, reasonGood = EconomySim.inTargetBands(sim, bands)
 		expect(
@@ -174,22 +175,54 @@ return {
 			"healthy sim should pass, got " .. reasonGood
 		)
 
-		local okInf, reasonInf = EconomySim.inTargetBands(
-			{ totalEarned = 1000, totalSpent = 500, balance = 500, upgradesBought = 2, sinkRatio = 0.50 },
-			bands
-		)
+		local okInf, reasonInf = EconomySim.inTargetBands({
+			totalEarned = 1000,
+			totalSpent = 500,
+			balance = 500,
+			upgradesBought = 2,
+			sinkRatio = 0.50,
+			upkeepSpent = 300,
+		}, bands)
 		expect(ctx, "bands_inflation", okInf == false and reasonInf == "inflation", "0.50 ratio must return inflation")
 
-		local okStarve, reasonStarve = EconomySim.inTargetBands(
-			{ totalEarned = 1000, totalSpent = 980, balance = 20, upgradesBought = 2, sinkRatio = 0.98 },
-			bands
+		local okStarve, reasonStarve = EconomySim.inTargetBands({
+			totalEarned = 1000,
+			totalSpent = 900,
+			balance = 100,
+			upgradesBought = 2,
+			sinkRatio = 0.90,
+			upkeepSpent = 600,
+		}, bands)
+		expect(
+			ctx,
+			"bands_starved",
+			okStarve == false and reasonStarve == "starved",
+			"upkeep of 600 on 1000 earned is 0.6, above 0.5, so it must return starved"
 		)
-		expect(ctx, "bands_starved", okStarve == false and reasonStarve == "starved", "0.98 ratio must return starved")
 
-		local okHigh, reasonHigh = EconomySim.inTargetBands(
-			{ totalEarned = 20000, totalSpent = 16000, balance = 4000, upgradesBought = 9, sinkRatio = 0.80 },
-			bands
+		local okTight, reasonTight = EconomySim.inTargetBands({
+			totalEarned = 1000,
+			totalSpent = 980,
+			balance = 120,
+			upgradesBought = 2,
+			sinkRatio = 0.98,
+			upkeepSpent = 300,
+		}, bands)
+		expect(
+			ctx,
+			"bands_high_sink_ok",
+			okTight == true and reasonTight == "ok",
+			"a 0.98 sink ratio with low upkeep is healthy, got " .. reasonTight
 		)
+
+		local okHigh, reasonHigh = EconomySim.inTargetBands({
+			totalEarned = 20000,
+			totalSpent = 16000,
+			balance = 4000,
+			upgradesBought = 9,
+			sinkRatio = 0.80,
+			upkeepSpent = 5000,
+		}, bands)
 		expect(
 			ctx,
 			"bands_balance_high",

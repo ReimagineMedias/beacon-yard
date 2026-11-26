@@ -11,7 +11,7 @@ game.ServerScriptService.RunGameTests:Invoke("retention-design", "retention-rule
 - `utc_day_rollover`, `utc_week_rollover`: integer division of Unix seconds by `86400` and `604800` so every server agrees on the reset boundary in UTC.
 - `dailies_deterministic_distinct`, `dailies_rotate_across_days`, `dailies_clamped_to_pool`: seeded deterministic selection from the daily pool gives every player three unique quests for a given UTC day, rotates across days, and clamps cleanly when asked for more than the pool holds.
 - `progress_clamps_and_filters`, `claim_rejects_incomplete`, `claim_once_only`: only positive amounts for matching event names advance a slot, progress caps at `target`, and claiming sets `slot.claimed = true` so a second claim pays nothing.
-- `streak_start`, `streak_same_day_noop`, `streak_next_day`, `streak_grace_day`, `streak_grace_cooldown`, `streak_grace_recharges`, `streak_multi_day_gap_resets`: returning tomorrow increments the streak, rejoining the same UTC day is a no-op, missing one day consumes the grace window if at least `GRACE_COOLDOWN_DAYS` (7) have passed since the last grace, and missing two or more days resets the streak to 1.
+- `streak_start`, `streak_same_day_noop`, `streak_next_day`, `streak_grace_day`, `streak_grace_cooldown`, `streak_grace_recharges`, `streak_multi_day_gap_resets`: playing tomorrow increments the streak, playing again the same UTC day is a no-op, missing one day consumes the grace window if at least `GRACE_COOLDOWN_DAYS` (7) have passed since the last grace, and missing two or more days resets the streak to 1.
 
 The stock file returns zeros, empty lists and `"same_day"`. It fails 14 of the 15 checks.
 
@@ -84,4 +84,4 @@ function Retention.advanceStreak(state: StreakState, today: number): (StreakStat
 end
 ```
 
-In `m16-design-pass`, `QuestService` stores the active day key, week key, quest slots and `StreakState` inside the player's ProfileStore record (`DataMigration.template()`), updates progress from `CoinService`, `CombatService`, `CrawlerService` and `RoundService`, and logs `quest_completed`, `quest_claimed` and `streak_day` through `Analytics.log` alongside `Analytics.coinSource`.
+In `m16-design-pass`, `QuestService` stores the active day key, week key, quest slots and `StreakState` inside the player's ProfileStore record (`DataMigration.template()`), updates progress from `CoinService`, `CombatService`, `CrawlerService` and `RoundService`, and logs `quest_completed` and `quest_claimed` (custom field: the quest id) and one `streak_updated` event (value: the new count, custom field: the outcome such as `incremented` or `grace_used`) through `Analytics.log` alongside `Analytics.coinSource`. A day counts for the streak on the player's first `drill_survived` of the UTC day, not on join, and the StreakBonus coin source is a `TimedReward`.

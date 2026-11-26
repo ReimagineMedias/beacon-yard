@@ -123,11 +123,15 @@ local function run(ctx: ChallengeCtx?)
 		"2x baseline is below the 3x spike threshold"
 	)
 
-	-- 4. Friday 5 PM recovery order.
+	-- 4. Friday 5 PM recovery order. A restore needs the affected players
+	-- scoped and out of session; drained servers are not enough, because a
+	-- session lock belongs to the player, not to a server version.
 	local okGood, whyGood = Ops.validateRecoveryPlan({
 		"kill_switch",
 		"rollback_or_fix",
+		"scope_affected",
 		"delayed_restart",
+		"kick_affected",
 		"merge_restore",
 		"postmortem",
 	})
@@ -137,7 +141,9 @@ local function run(ctx: ChallengeCtx?)
 		"hard_restart_first",
 		"kill_switch",
 		"rollback_or_fix",
+		"scope_affected",
 		"delayed_restart",
+		"kick_affected",
 		"merge_restore",
 		"postmortem",
 	})
@@ -146,6 +152,8 @@ local function run(ctx: ChallengeCtx?)
 	local okEarlyRestore = Ops.validateRecoveryPlan({
 		"kill_switch",
 		"rollback_or_fix",
+		"scope_affected",
+		"kick_affected",
 		"merge_restore",
 		"delayed_restart",
 		"postmortem",
@@ -154,13 +162,15 @@ local function run(ctx: ChallengeCtx?)
 		ctx,
 		"plan_rejects_early_restore",
 		okEarlyRestore == false,
-		"restoring before outdated servers finish draining lets live sessions overwrite data"
+		"restoring before the delayed restart lets live sessions overwrite data"
 	)
 
 	local okLateKill = Ops.validateRecoveryPlan({
 		"rollback_or_fix",
+		"scope_affected",
 		"delayed_restart",
 		"kill_switch",
+		"kick_affected",
 		"merge_restore",
 		"postmortem",
 	})
@@ -174,10 +184,60 @@ local function run(ctx: ChallengeCtx?)
 	local okMissingPost = Ops.validateRecoveryPlan({
 		"kill_switch",
 		"rollback_or_fix",
+		"scope_affected",
 		"delayed_restart",
+		"kick_affected",
 		"merge_restore",
 	})
 	expect(ctx, "plan_requires_postmortem", okMissingPost == false, "a recovery plan must include a postmortem")
+
+	local okNoScope = Ops.validateRecoveryPlan({
+		"kill_switch",
+		"rollback_or_fix",
+		"delayed_restart",
+		"kick_affected",
+		"merge_restore",
+		"postmortem",
+	})
+	local okLateScope = Ops.validateRecoveryPlan({
+		"kill_switch",
+		"rollback_or_fix",
+		"delayed_restart",
+		"kick_affected",
+		"merge_restore",
+		"scope_affected",
+		"postmortem",
+	})
+	expect(
+		ctx,
+		"plan_requires_scope_first",
+		okNoScope == false and okLateScope == false,
+		"find who was affected (scope_affected) before the restore, or the restore misses players"
+	)
+
+	local okNoOut = Ops.validateRecoveryPlan({
+		"kill_switch",
+		"rollback_or_fix",
+		"scope_affected",
+		"delayed_restart",
+		"merge_restore",
+		"postmortem",
+	})
+	local okLateOut = Ops.validateRecoveryPlan({
+		"kill_switch",
+		"rollback_or_fix",
+		"scope_affected",
+		"delayed_restart",
+		"merge_restore",
+		"kick_affected",
+		"postmortem",
+	})
+	expect(
+		ctx,
+		"plan_rejects_restore_in_session",
+		okNoOut == false and okLateOut == false,
+		"a restore needs the affected players out of session first, not just drained servers"
+	)
 
 	print("TEST SUITE DONE")
 end

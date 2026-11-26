@@ -22,12 +22,17 @@
 --      newErrorRate >= baselineErrorRate * 3 and newErrorRate >= 0.02.
 --   4. validateRecoveryPlan: checks an ordered list of action tokens from the
 --      Friday 5 PM outage drill. A safe plan must:
---        - include "kill_switch", "rollback_or_fix", "delayed_restart",
---          "merge_restore", and "postmortem"
+--        - include "kill_switch", "rollback_or_fix", "scope_affected",
+--          "delayed_restart", "kick_affected", "merge_restore",
+--          and "postmortem"
 --        - run "kill_switch" before "delayed_restart"
 --        - run "rollback_or_fix" before "delayed_restart"
---        - run "delayed_restart" before "merge_restore" (so no live server
---          overwrites restored profiles)
+--        - run "scope_affected" before "merge_restore" (find who was hit
+--          first, or the restore misses players)
+--        - run "delayed_restart" before "merge_restore", and
+--          "kick_affected" before "merge_restore" (a drained
+--          server version is not enough: a session lock belongs to the
+--          player, who rejoins a new server and saves over the restore)
 --        - never contain "hard_restart_first" or "overwrite_active_session"
 --      Returns (true, "safe") or (false, reason).
 -- Do not edit challenges/incidents.luau.

@@ -13,7 +13,7 @@ What the stock file gets wrong, and what the test expects:
 - `isShopEnabled` always returns `true`. Return `false` when `configValue == false` (strict boolean check) so a single published Experience Config flip stops bad shop prices within one snapshot refresh, while `nil`, `true`, or malformed values keep the shop open on a normal day.
 - `classifySeverity` always returns `"SEV-3"`. Check the four tiers from highest to lowest: `SEV-1` (data corruption, joins blocked, or active economy exploit), `SEV-2` (purchases broken or `crashRate >= 0.05`), `SEV-3` (degraded feature or `crashRate >= 0.01`), otherwise `SEV-4`.
 - `shouldRollback` always returns `false`. Return `true` only when `newVersion > prevVersion`, `newErrorRate >= baselineErrorRate * 3`, and `newErrorRate >= 0.02`.
-- `validateRecoveryPlan` always says safe. Reject `"hard_restart_first"` and `"overwrite_active_session"`, require all five steps (`"kill_switch"`, `"rollback_or_fix"`, `"delayed_restart"`, `"merge_restore"`, `"postmortem"`), and verify `"kill_switch"` and `"rollback_or_fix"` both precede `"delayed_restart"`, which precedes `"merge_restore"`.
+- `validateRecoveryPlan` always says safe. Reject `"hard_restart_first"` and `"overwrite_active_session"`, require all seven steps (`"kill_switch"`, `"rollback_or_fix"`, `"scope_affected"`, `"delayed_restart"`, `"kick_affected"`, `"merge_restore"`, `"postmortem"`), and verify `"kill_switch"` and `"rollback_or_fix"` both precede `"delayed_restart"`, and that `"scope_affected"`, `"delayed_restart"` and `"kick_affected"` all precede `"merge_restore"`. Drained servers are not enough for a restore: a ProfileStore session lock belongs to the player, so a player who rejoins a new server holds the profile again and saves over the restore. Scope first, then have the players out of session (kick them with a message), then restore.
 
 ## Sketch
 
@@ -57,7 +57,16 @@ function IncidentOps.validateRecoveryPlan(steps: { string }): (boolean, string)
 			pos[step] = i
 		end
 	end
-	for _, req in { "kill_switch", "rollback_or_fix", "delayed_restart", "merge_restore", "postmortem" } do
+	local required = {
+		"kill_switch",
+		"rollback_or_fix",
+		"scope_affected",
+		"delayed_restart",
+		"kick_affected",
+		"merge_restore",
+		"postmortem",
+	}
+	for _, req in required do
 		if pos[req] == nil then
 			return false, "missing_" .. req
 		end
@@ -71,8 +80,14 @@ function IncidentOps.validateRecoveryPlan(steps: { string }): (boolean, string)
 	if pos.delayed_restart > pos.merge_restore then
 		return false, "restore_before_drain"
 	end
+	if pos.scope_affected > pos.merge_restore then
+		return false, "restore_before_scope"
+	end
+	if pos.kick_affected > pos.merge_restore then
+		return false, "restore_while_players_in_session"
+	end
 	return true, "safe"
 end
 ```
 
-Passes: `kill_switch_off`, `kill_switch_on`, `kill_switch_nil_default`, `kill_switch_strict_bool`, `sev1_corruption`, `sev1_exploit`, `sev2_purchases`, `sev2_crash_spike`, `sev3_degraded`, `sev4_minor`, `rollback_spike`, `rollback_same_version`, `rollback_small_noise`, `rollback_not_3x`, `plan_safe`, `plan_rejects_hard_restart`, `plan_rejects_early_restore`, `plan_rejects_late_kill`, `plan_requires_postmortem`.
+Passes: `kill_switch_off`, `kill_switch_on`, `kill_switch_nil_default`, `kill_switch_strict_bool`, `sev1_corruption`, `sev1_exploit`, `sev2_purchases`, `sev2_crash_spike`, `sev3_degraded`, `sev4_minor`, `rollback_spike`, `rollback_same_version`, `rollback_small_noise`, `rollback_not_3x`, `plan_safe`, `plan_rejects_hard_restart`, `plan_rejects_early_restore`, `plan_rejects_late_kill`, `plan_requires_postmortem`, `plan_requires_scope_first`, `plan_rejects_restore_in_session`.

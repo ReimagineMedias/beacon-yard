@@ -91,9 +91,6 @@ function SecurityGuard.newDispatcher(): Dispatcher
 		if spec == nil then
 			return { ok = false, reason = "unknown" }
 		end
-		if disabled[name] == true then
-			return { ok = false, reason = "disabled" }
-		end
 		local perRemote = buckets[name]
 		local bucket = perRemote[userId]
 		if bucket == nil then
@@ -105,6 +102,9 @@ function SecurityGuard.newDispatcher(): Dispatcher
 		end
 		if not spec.validate(args) then
 			return { ok = false, reason = "invalid_args" }
+		end
+		if disabled[name] == true then
+			return { ok = false, reason = "disabled" }
 		end
 		if spec.authorize ~= nil and not spec.authorize(userId, args) then
 			return { ok = false, reason = "forbidden" }
@@ -166,6 +166,6 @@ return SecurityGuard
 ## Why each check works
 
 - `consume` computes elapsed time since `lastRefill`, clamps `tokens` at `capacity` so an idle player cannot build an infinite burst, and refuses calls that would drop `tokens` below 0.
-- `dispatch` checks unknown remotes, the kill switch, and the token bucket before running schema or permission logic, so spam fails cheaply and one Experience Config flip stops an active exploit path immediately.
+- `dispatch` checks unknown remotes, then the token bucket, then the arguments, then the kill switch, then permission. That is `RemoteGuard.check`'s order in the game. The bucket runs first, so spam fails cheaply. The switch runs after the bucket and the schema, so a paused feature is still rate-limited and still rejects a bad payload, and one Experience Config flip still stops the handler from running.
 - `mergeStrikes` unions strikes by `id` inside `[0, windowSeconds)` and sorts them deterministically, so two servers writing through `UpdateAsync` never overwrite each other's evidence.
 - `allowFeature` keeps `"play"` open to everyone, treats `"Pending"` and `"None"` as untrusted for `"trade"`, and restricts `"ranked"` to verified `"Standard"` and `"Full"` devices.

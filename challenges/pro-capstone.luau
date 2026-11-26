@@ -1,9 +1,11 @@
 --!strict
 
--- Starts from m14-ship.
--- Level 3 check for the pro-capstone lesson: validates a two-week live season
--- config against Config.EVENT_MAX_MULTIPLIER, evaluates an FTUE experiment
--- with a retention guardrail, and verifies a blameless post-mortem checklist.
+-- Starts from m17-live-season.
+-- Level 3 check for the pro-capstone lesson (Season 2 on m17): validates a
+-- live season config against Config.EVENT_MAX_MULTIPLIER (an FTUE experiment
+-- needs a season of 14 to 60 days), decides an FTUE experiment from the
+-- confidence intervals a Roblox experiment reports (hold, revert, ship or
+-- keep), and verifies a blameless post-mortem checklist.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,18 +13,26 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 	EVENT_MAX_MULTIPLIER: number,
 }
 
+type Experiment = {
+	key: string,
+	controlValue: unknown,
+	variantValue: unknown,
+	guardrailMetric: string,
+}
+
 type SeasonConfig = {
 	seasonId: string,
 	durationDays: number,
 	eventMultiplier: number,
 	progressionTiers: { number },
-	ftueExperiment: {
-		key: string,
-		controlValue: unknown,
-		variantValue: unknown,
-		guardrailMetric: string,
-	},
+	ftueExperiment: Experiment?,
 	killSwitchKey: string,
+}
+
+-- A confidence interval for a change, in percentage points.
+type Interval = {
+	low: number,
+	high: number,
 }
 
 type ActionItem = {
@@ -47,11 +57,11 @@ type PostmortemReport = {
 local Cap = require(script.Parent:WaitForChild("work"):WaitForChild("pro_capstone")) :: {
 	validateSeasonConfig: (cfg: SeasonConfig, maxMultiplier: number) -> (boolean, { string }),
 	experimentDecision: (
-		controlRate: number,
-		variantRate: number,
 		samplePerArm: number,
 		minSample: number,
-		guardrailDelta: number
+		goalCi: Interval,
+		guardCi: Interval,
+		beforeDecisionDate: boolean?
 	) -> string,
 	checkPostmortem: (report: PostmortemReport) -> (boolean, { string }),
 }
@@ -74,17 +84,17 @@ end
 
 local function validSeason(): SeasonConfig
 	return {
-		seasonId = "s01-scrap-rush",
+		seasonId = "s02",
 		durationDays = 14,
 		eventMultiplier = 2,
 		progressionTiers = { 100, 250, 500, 900, 1500 },
 		ftueExperiment = {
 			key = "ftue_beam_hint",
-			controlValue = "beacon_only",
-			variantValue = "pad_then_beacon",
+			controlValue = "pad_then_beacon",
+			variantValue = "beacon_only",
 			guardrailMetric = "d1_retention",
 		},
-		killSwitchKey = "season_s01_enabled",
+		killSwitchKey = "season_s02_enabled",
 	}
 end
 
@@ -125,7 +135,35 @@ local function run(ctx: ChallengeCtx?)
 	local badDur = validSeason()
 	badDur.durationDays = 3
 	local okDur = Cap.validateSeasonConfig(badDur, maxM)
-	expect(ctx, "season_duration_short", okDur == false, "durationDays outside 10..21 must fail")
+	expect(ctx, "season_duration_short", okDur == false, "a 3-day season with an FTUE experiment must fail")
+
+	-- A Roblox experiment runs 14 to 60 days, so a season that holds one
+	-- needs at least 14.
+	local almost = validSeason()
+	almost.durationDays = 13
+	local okAlmost = Cap.validateSeasonConfig(almost, maxM)
+	expect(
+		ctx,
+		"season_duration_13_with_experiment",
+		okAlmost == false,
+		"13 days is too short for an FTUE experiment (14 days is the least)"
+	)
+
+	local tooLong = validSeason()
+	tooLong.durationDays = 61
+	local okLong = Cap.validateSeasonConfig(tooLong, maxM)
+	expect(ctx, "season_duration_over_60", okLong == false, "durationDays above 60 must fail")
+
+	local noExperiment = validSeason()
+	noExperiment.ftueExperiment = nil
+	noExperiment.durationDays = 10
+	local okNoExperiment = Cap.validateSeasonConfig(noExperiment, maxM)
+	expect(
+		ctx,
+		"season_short_without_experiment",
+		okNoExperiment == true,
+		"a 10-day season with no FTUE experiment is allowed"
+	)
 
 	local badTiers = validSeason()
 	badTiers.progressionTiers = { 100, 250, 250, 600, 900 }
@@ -133,7 +171,8 @@ local function run(ctx: ChallengeCtx?)
 	expect(ctx, "season_tiers_non_increasing", okTiers == false, "progression tiers must strictly increase")
 
 	local badExp = validSeason()
-	badExp.ftueExperiment.variantValue = badExp.ftueExperiment.controlValue
+	local experiment = badExp.ftueExperiment :: Experiment
+	experiment.variantValue = experiment.controlValue
 	local okExp = Cap.validateSeasonConfig(badExp, maxM)
 	expect(ctx, "season_exp_same_arm", okExp == false, "experiment control and variant values must differ")
 
@@ -142,30 +181,58 @@ local function run(ctx: ChallengeCtx?)
 	local okKill = Cap.validateSeasonConfig(badKill, maxM)
 	expect(ctx, "season_missing_kill", okKill == false, "season must declare a killSwitchKey")
 
-	-- 2. Experiment decision with guardrail.
+	-- 2. Experiment decision from confidence intervals (percentage points of
+	-- change, as the Roblox experiment dashboard reports them).
+	local clearWin: Interval = { low = 1.5, high = 6 }
+	local noise: Interval = { low = -1, high = 4 }
+	local safeGuard: Interval = { low = -1, high = 1 }
 	expect(
 		ctx,
 		"exp_hold_low_sample",
-		Cap.experimentDecision(0.30, 0.45, 120, 500, 0.01) == "hold",
+		Cap.experimentDecision(120, 500, clearWin, safeGuard) == "hold",
 		"do not call a winner below minSample"
 	)
 	expect(
 		ctx,
+		"exp_hold_before_decision_date",
+		Cap.experimentDecision(800, 500, clearWin, { low = -6, high = -3 }, true) == "hold",
+		"do not act before the decision date, even on a bad guardrail"
+	)
+	expect(
+		ctx,
 		"exp_revert_guardrail",
-		Cap.experimentDecision(0.30, 0.45, 800, 500, -0.03) == "revert",
-		"revert when the retention guardrail drops more than 2 percentage points"
+		Cap.experimentDecision(800, 500, clearWin, { low = -6, high = -3 }) == "revert",
+		"revert when the guardrail interval sits wholly below -2 points"
+	)
+	expect(
+		ctx,
+		"exp_guardrail_not_surely_bad",
+		Cap.experimentDecision(800, 500, clearWin, { low = -5, high = 1 }) == "ship",
+		"a guardrail interval that reaches above -2 is not surely bad, so a clear win ships"
+	)
+	expect(
+		ctx,
+		"exp_guardrail_edge",
+		Cap.experimentDecision(800, 500, noise, { low = -5, high = -2 }) == "keep",
+		"a guardrail interval ending exactly at -2 is not wholly below it: no revert"
 	)
 	expect(
 		ctx,
 		"exp_ship_winner",
-		Cap.experimentDecision(0.30, 0.35, 800, 500, 0.00) == "ship",
-		"ship when lift is >= 3 pp with enough sample and safe guardrail"
+		Cap.experimentDecision(800, 500, clearWin, safeGuard, false) == "ship",
+		"ship when the goal interval is wholly above 0 and the guardrail is not surely bad"
 	)
 	expect(
 		ctx,
-		"exp_keep_flat",
-		Cap.experimentDecision(0.30, 0.31, 800, 500, 0.00) == "keep",
-		"keep control when lift is under 3 pp"
+		"exp_keep_not_significant",
+		Cap.experimentDecision(800, 500, noise, safeGuard) == "keep",
+		"keep control when the goal interval includes 0"
+	)
+	expect(
+		ctx,
+		"exp_keep_negative",
+		Cap.experimentDecision(800, 500, { low = -4, high = -1 }, safeGuard) == "keep",
+		"keep control when the goal metric is significantly worse and the guardrail is fine"
 	)
 
 	-- 3. Post-mortem checklist checks.
@@ -195,6 +262,6 @@ end
 
 return {
 	name = "pro-capstone",
-	milestone = "m14-ship",
+	milestone = "m17-live-season",
 	run = run,
 }

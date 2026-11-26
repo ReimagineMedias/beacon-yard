@@ -72,10 +72,13 @@ export type Dispatcher = {
 -- rule kill switches, schema validation and permission checks.
 -- Check order:
 --   1. Registered remote -> else { ok = false, reason = "unknown" }
---   2. Kill switch off   -> else { ok = false, reason = "disabled" }
---   3. Token bucket      -> else { ok = false, reason = "rate_limited" }
---   4. Schema validator  -> else { ok = false, reason = "invalid_args" }
+--   2. Token bucket      -> else { ok = false, reason = "rate_limited" }
+--   3. Schema validator  -> else { ok = false, reason = "invalid_args" }
+--   4. Kill switch off   -> else { ok = false, reason = "disabled" }
 --   5. Permission check  -> else { ok = false, reason = "forbidden" }
+-- This is RemoteGuard.check's order: a paused feature still costs a token
+-- and still has its arguments checked, so a flood or a bad payload is
+-- caught the same way whether the switch is on or off.
 --   6. Otherwise         -> { ok = true, reason = nil }
 function SecurityGuard.newDispatcher(): Dispatcher
 	local specs: { [string]: RemoteSpec } = {}

@@ -24,6 +24,7 @@ function EconomySim.simulateDays(archetype: Archetype, economy: EconomyConfig, d
 	local balance = 0
 	local totalEarned = 0
 	local totalSpent = 0
+	local upkeepSpent = 0
 	local nextUpgrade = 1
 	local upgradesBought = 0
 
@@ -37,6 +38,7 @@ function EconomySim.simulateDays(archetype: Archetype, economy: EconomyConfig, d
 		local paidUpkeep = math.min(balance, upkeep)
 		balance -= paidUpkeep
 		totalSpent += paidUpkeep
+		upkeepSpent += paidUpkeep
 
 		while nextUpgrade <= #economy.upgrades and balance >= economy.upgrades[nextUpgrade] do
 			local cost = economy.upgrades[nextUpgrade]
@@ -54,6 +56,7 @@ function EconomySim.simulateDays(archetype: Archetype, economy: EconomyConfig, d
 		balance = balance,
 		upgradesBought = upgradesBought,
 		sinkRatio = sinkRatio,
+		upkeepSpent = upkeepSpent,
 	}
 end
 
@@ -61,14 +64,14 @@ function EconomySim.inTargetBands(result: SimResult, bands: TargetBands): (boole
 	if result.sinkRatio < bands.minSinkRatio then
 		return false, "inflation"
 	end
-	if result.sinkRatio > bands.maxSinkRatio then
+	if result.balance > bands.maxBalance then
+		return false, "balance-high"
+	end
+	if result.totalEarned > 0 and result.upkeepSpent / result.totalEarned > bands.maxUpkeepShare then
 		return false, "starved"
 	end
 	if result.balance < bands.minBalance then
 		return false, "balance-low"
-	end
-	if result.balance > bands.maxBalance then
-		return false, "balance-high"
 	end
 	return true, "ok"
 end
@@ -78,8 +81,10 @@ end
 
 `simulateDays` runs day by day so upkeep sinks are paid continuously while finite upgrades are consumed in order. Checking `inTargetBands` in CI catches inflation or starvation before a balance update reaches live servers.
 
+A sink ratio near 1 is healthy: Roblox's economy guidance is that sources minus sinks should stay close to zero. So the bands have a minimum sink ratio (below it the economy inflates) but no maximum. "Starved" is about upkeep instead: when repairs and shields take more than `maxUpkeepShare` of everything earned, the player never gets ahead.
+
 ```lua
 game.ServerScriptService.RunGameTests:Invoke("economy-design", "economy-design-sim")
 ```
 
-Passes: `ev_baseline`, `ev_event_drop`, `daily_source_normal`, `daily_source_rush_pads_only`, `sim_totals`, `sim_sink_ratio`, `bands_healthy`, `bands_inflation`, `bands_starved`, `bands_balance_high`.
+Passes: `ev_baseline`, `ev_event_drop`, `daily_source_normal`, `daily_source_rush_pads_only`, `sim_totals`, `sim_sink_ratio`, `bands_healthy`, `bands_inflation`, `bands_starved`, `bands_high_sink_ok`, `bands_balance_high`.

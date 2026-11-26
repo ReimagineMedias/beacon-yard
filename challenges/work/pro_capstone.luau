@@ -1,29 +1,39 @@
 --!strict
 --# selene: allow(unused_variable)
 
--- Starts from m14-ship.
--- Learner file. Pro capstone: validate a two-week live season config and a
--- blameless season post-mortem checklist.
+-- Starts from m17-live-season.
+-- Learner file. Pro capstone, part 1: Season 2 on m17 (season id "s02", its
+-- beats in season.json, its track in seasonTrack.json, one progression
+-- lever, one FTUE arm). `lune run scripts/lune/check-data` checks the data
+-- (no beat inside an experiment, a season of at least 14 days) and this
+-- test checks the config and the decision rule.
 --
 -- Implement the three pure functions below:
 --   1. validateSeasonConfig(cfg, maxMultiplier):
---      Checks a two-week live season configuration:
+--      Checks a live season configuration:
 --        - seasonId is a non-empty string
---        - durationDays is between 10 and 21 (inclusive)
+--        - durationDays is a finite number from 1 to 60, and at least 14
+--          whenever ftueExperiment is set (a Roblox experiment runs 14 to
+--          60 days, so a season that holds one needs 14)
 --        - eventMultiplier is a finite number in [1, maxMultiplier]
 --        - progressionTiers is a table with at least 5 tiers, each strictly
 --          increasing in requiredXp (tier 1 > 0)
---        - ftueExperiment has non-empty key, controlValue ~= variantValue,
---          and guardrailMetric is a non-empty string
+--        - when ftueExperiment is set: non-empty key, controlValue ~=
+--          variantValue, and guardrailMetric is a non-empty string
 --        - killSwitchKey is a non-empty string
 --      Returns (true, {}) when valid, or (false, reasons) listing every error.
---   2. experimentDecision(controlRate, variantRate, samplePerArm, minSample,
---      guardrailDelta):
---      Returns:
---        "hold"   when samplePerArm < minSample
---        "revert" when guardrailDelta < -0.02 (guardrail dropped by > 2 pp)
---        "ship"   when variantRate - controlRate >= 0.03
---        "keep"   otherwise (too small or negative)
+--   2. experimentDecision(samplePerArm, minSample, goalCi, guardCi,
+--      beforeDecisionDate):
+--      goalCi and guardCi are { low, high }, the confidence interval of the
+--      change in percentage points (what the Roblox experiment dashboard
+--      shows). Returns:
+--        "hold"   before the decision date (beforeDecisionDate == true) or
+--                 while samplePerArm < minSample
+--        "revert" when guardCi.high < -2 (the guardrail is surely worse
+--                 than -2 points)
+--        "ship"   when goalCi.low > 0 (significantly positive) and the
+--                 guardrail is not surely bad
+--        "keep"   otherwise (no change, not significant)
 --   3. checkPostmortem(report):
 --      Checks a written season post-mortem checklist:
 --        - title, period, summary are non-empty strings
@@ -35,18 +45,26 @@
 --      Returns (true, {}) or (false, reasons).
 -- Do not edit challenges/pro-capstone.luau.
 
+export type Experiment = {
+	key: string,
+	controlValue: unknown,
+	variantValue: unknown,
+	guardrailMetric: string,
+}
+
 export type SeasonConfig = {
 	seasonId: string,
 	durationDays: number,
 	eventMultiplier: number,
 	progressionTiers: { number },
-	ftueExperiment: {
-		key: string,
-		controlValue: unknown,
-		variantValue: unknown,
-		guardrailMetric: string,
-	},
+	ftueExperiment: Experiment?,
 	killSwitchKey: string,
+}
+
+-- A confidence interval for a change, in percentage points.
+export type Interval = {
+	low: number,
+	high: number,
 }
 
 export type ActionItem = {
@@ -75,11 +93,11 @@ function ProCapstone.validateSeasonConfig(cfg: SeasonConfig, maxMultiplier: numb
 end
 
 function ProCapstone.experimentDecision(
-	controlRate: number,
-	variantRate: number,
 	samplePerArm: number,
 	minSample: number,
-	guardrailDelta: number
+	goalCi: Interval,
+	guardCi: Interval,
+	beforeDecisionDate: boolean?
 ): string
 	return "ship"
 end

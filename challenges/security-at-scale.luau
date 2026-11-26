@@ -92,7 +92,7 @@ local function run(ctx: ChallengeCtx?)
 		and not Guard.consume(b, 200, 1)
 	expect(ctx, "bucket_clamp", afterIdle, "idle refill must clamp at capacity (3), not accumulate past it")
 
-	-- 2. Remote dispatcher: unknown, kill switch, rate limit, schema, permission, per-player isolation.
+	-- 2. Remote dispatcher: unknown, rate limit, schema, kill switch, permission, per-player isolation.
 	local d = Guard.newDispatcher()
 	d:register("ShopBuy", {
 		capacity = 2,
@@ -146,14 +146,15 @@ local function run(ctx: ChallengeCtx?)
 		"unauthorized user should fail with reason 'forbidden'"
 	)
 
-	-- Kill switch disables the remote before anything else runs.
+	-- Kill switch: checked after the bucket and the schema, as RemoteGuard.check does.
 	d:setDisabled("ShopBuy", true)
+	local rOffBad = d:dispatch("ShopBuy", 404, 10, { "FreeAdmin" })
 	local rOff = d:dispatch("ShopBuy", 202, 10, { "Speed" })
 	expect(
 		ctx,
 		"dispatch_disabled",
-		not rOff.ok and rOff.reason == "disabled",
-		"disabled remote should fail with reason 'disabled'"
+		not rOffBad.ok and rOffBad.reason == "invalid_args" and not rOff.ok and rOff.reason == "disabled",
+		"a disabled remote should still reject bad arguments with 'invalid_args' first, then fail valid calls with 'disabled'"
 	)
 	d:setDisabled("ShopBuy", false)
 	expect(ctx, "dispatch_reenabled", d:dispatch("ShopBuy", 202, 10, { "Speed" }).ok, "re-enabling should pass again")

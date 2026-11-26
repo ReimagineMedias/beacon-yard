@@ -64,10 +64,12 @@ Start from `m14-ship` unless the row names a different tag. The [milestone list]
 | `ugc-avatars` | `m14-ship` | A pre-upload accessory check in `work/accessory_check.luau` |
 | `ui` | `m14-ship` | A mute button in the existing settings panel |
 | `ui-design` | `m14-ship` | Contrast ratio and pixel-to-scale rules in `work/ui_design.luau` |
+| `console-vr` | `m14-ship` | Gamepad dead ends, TV text size and the TV-safe area in `work/console_nav.luau` |
 | `ui-react` | `m14-ship` | The shop reducer and label in `work/ui_react.luau`, no React needed |
 | `world-building` | `m06-drone-wrench` | A canopy above the beacon |
 | `wrench` | `m06-drone-wrench` | A wrench charge timed by the server |
 | `input-remap` | `m07-feel` | A second gamepad button for the swing, changed in `Controls.luau` only |
+| `input-actions` | `m14-ship` | `Controls.luau` moved from ContextActionService to the Input Action System, with the same four actions |
 | `accessibility` | `m07-feel` | A HighContrast option the server stores as a player attribute |
 | `unit-tests` | `m14-ship` | Fix three pure rules (`trySpend`, wrench damage, round phases) that unit tests call |
 | `parallel-luau` | `m14-ship` | Say which operations may run in parallel, and split jobs fairly across actors |

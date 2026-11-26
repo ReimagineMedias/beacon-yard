@@ -18,7 +18,7 @@ Each milestone is an annotated git tag on `main`. Every tag adds one idea to the
 | [`m11-two-places`](#m11-two-places) | Milestone m11-two-places (course order) | 20 | 1323 | 37 |
 | [`m12-money`](#m12-money) | Milestone m12-money (course order) | 30 | 812 | 44 |
 | [`m13-art-pass`](#m13-art-pass) | Milestone m13-art-pass (course order) | 45 | 648 | 158 |
-| [`m14-ship`](#m14-ship) | Milestone m14-ship (course order, with every course challenge) | 237 | 12251 | 1056 |
+| [`m14-ship`](#m14-ship) | Milestone m14-ship (course order, with every course challenge) | 269 | 16630 | 1056 |
 
 ## m00-baseplate
 
@@ -697,8 +697,20 @@ Commits:
 - fix(challenges): capstone-ship compares the ids with the published place
 - fix(challenges): capstone-daily-profile restores the player when claimDaily throws
 - fix(challenges): open-cloud-automation reads the ProfileStore envelope
+- docs: regenerate MILESTONES.md for the final m14-ship
+- feat(challenges): add ads challenge
+- feat(challenges): add subscriptions challenge
+- feat(challenges): add social-growth challenge
+- feat(challenges): add groups-ownership challenge
+- feat(challenges): add input-actions challenge
+- feat(challenges): add console-vr challenge
+- feat(challenges): add experiments-and-alerts challenge
+- feat(challenges): add producing-a-live-game challenge
+- feat(challenges): add exploit-ops challenge
+- feat(challenges): add player-data-ops challenge
+- feat(challenges): add http-and-secrets challenge
 
-Diff: `git diff m13-art-pass m14-ship` (237 files, +12251 -1056)
+Diff: `git diff m13-art-pass m14-ship` (269 files, +16630 -1056)
 
 <details><summary>Files changed</summary>
 
@@ -711,11 +723,12 @@ Diff: `git diff m13-art-pass m14-ship` (237 files, +12251 -1056)
 | `.github/workflows/event.yml` | +52 | -0 |
 | `.gitignore` | +4 | -0 |
 | `CLAUDE.md` | +20 | -2 |
-| `MILESTONES.md` | +604 | -0 |
+| `MILESTONES.md` | +617 | -0 |
 | `README.md` | +113 | -12 |
 | `assets/templates/README.md` | +1 | -1 |
-| `challenges/README.md` | +70 | -40 |
+| `challenges/README.md` | +81 | -40 |
 | `challenges/accessibility.luau` | +18 | -14 |
+| `challenges/ads.luau` | +184 | -0 |
 | `challenges/analytics-funnel.luau` | +21 | -15 |
 | `challenges/analytics.luau` | +13 | -18 |
 | `challenges/animation.luau` | +112 | -0 |
@@ -740,6 +753,7 @@ Diff: `git diff m13-art-pass m14-ship` (237 files, +12251 -1056)
 | `challenges/career.luau` | +92 | -0 |
 | `challenges/career_work.luau` | +36 | -0 |
 | `challenges/client-server.luau` | +15 | -12 |
+| `challenges/console-vr.luau` | +238 | -0 |
 | `challenges/crawler-costs.luau` | +17 | -15 |
 | `challenges/custom-character-controllers.luau` | +98 | -0 |
 | `challenges/data-model.luau` | +17 | -13 |
@@ -747,9 +761,14 @@ Diff: `git diff m13-art-pass m14-ship` (237 files, +12251 -1056)
 | `challenges/deploy.luau` | +212 | -0 |
 | `challenges/ecosystem-tools.luau` | +94 | -0 |
 | `challenges/events-and-tasks.luau` | +13 | -10 |
+| `challenges/experiments-and-alerts.luau` | +184 | -0 |
+| `challenges/exploit-ops.luau` | +191 | -0 |
 | `challenges/flag-schedule.luau` | +72 | -0 |
 | `challenges/flag_schedule_work.luau` | +28 | -0 |
 | `challenges/game-design.luau` | +88 | -0 |
+| `challenges/groups-ownership.luau` | +241 | -0 |
+| `challenges/http-and-secrets.luau` | +167 | -0 |
+| `challenges/input-actions.luau` | +131 | -0 |
 | `challenges/input-mobile.luau` | +16 | -13 |
 | `challenges/input-remap.luau` | +18 | -12 |
 | `challenges/leaderboards-badges.luau` | +96 | -0 |
@@ -782,9 +801,11 @@ Diff: `git diff m13-art-pass m14-ship` (237 files, +12251 -1056)
 | `challenges/physics.luau` | +11 | -17 |
 | `challenges/place-role.luau` | +14 | -12 |
 | `challenges/platform.luau` | +18 | -15 |
+| `challenges/player-data-ops.luau` | +261 | -0 |
 | `challenges/players-teams-chat.luau` | +10 | -16 |
 | `challenges/playtesting.luau` | +17 | -14 |
 | `challenges/procedural-generation.luau` | +107 | -0 |
+| `challenges/producing-a-live-game.luau` | +184 | -0 |
 | `challenges/profilestore.luau` | +19 | -16 |
 | `challenges/react-pluralize.luau` | +14 | -12 |
 | `challenges/react-title.luau` | +15 | -12 |
@@ -794,7 +815,9 @@ Diff: `git diff m13-art-pass m14-ship` (237 files, +12251 -1056)
 | `challenges/safety_compliance_work.luau` | +34 | -0 |
 | `challenges/security.luau` | +19 | -15 |
 | `challenges/setup.luau` | +83 | -0 |
+| `challenges/social-growth.luau` | +221 | -0 |
 | `challenges/solutions/accessibility.md` | +1 | -1 |
+| `challenges/solutions/ads.md` | +92 | -0 |
 | `challenges/solutions/analytics-funnel.md` | +1 | -1 |
 | `challenges/solutions/analytics.md` | +3 | -10 |
 | `challenges/solutions/animation.md` | +69 | -0 |
@@ -813,14 +836,20 @@ Diff: `git diff m13-art-pass m14-ship` (237 files, +12251 -1056)
 | `challenges/solutions/capstone.md` | +57 | -13 |
 | `challenges/solutions/career.md` | +57 | -0 |
 | `challenges/solutions/ci.md` | +11 | -0 |
+| `challenges/solutions/console-vr.md` | +76 | -0 |
 | `challenges/solutions/custom-character-controllers.md` | +49 | -0 |
 | `challenges/solutions/datastores.md` | +22 | -28 |
 | `challenges/solutions/debugging.md` | +3 | -4 |
 | `challenges/solutions/deploy.md` | +103 | -0 |
 | `challenges/solutions/drone.md` | +1 | -1 |
 | `challenges/solutions/ecosystem-tools.md` | +82 | -0 |
+| `challenges/solutions/experiments-and-alerts.md` | +86 | -0 |
+| `challenges/solutions/exploit-ops.md` | +128 | -0 |
 | `challenges/solutions/flag-schedule.md` | +42 | -0 |
 | `challenges/solutions/game-design.md` | +48 | -0 |
+| `challenges/solutions/groups-ownership.md` | +114 | -0 |
+| `challenges/solutions/http-and-secrets.md` | +58 | -0 |
+| `challenges/solutions/input-actions.md` | +347 | -0 |
 | `challenges/solutions/leaderboards-badges.md` | +43 | -0 |
 | `challenges/solutions/live-ops-migration.md` | +50 | -0 |
 | `challenges/solutions/lobby-and-teleport.md` | +46 | -0 |
@@ -839,13 +868,17 @@ Diff: `git diff m13-art-pass m14-ship` (237 files, +12251 -1056)
 | `challenges/solutions/pbr-textures.md` | +1 | -1 |
 | `challenges/solutions/physics.md` | +2 | -2 |
 | `challenges/solutions/platform.md` | +4 | -5 |
+| `challenges/solutions/player-data-ops.md` | +125 | -0 |
 | `challenges/solutions/procedural-generation.md` | +93 | -0 |
+| `challenges/solutions/producing-a-live-game.md` | +90 | -0 |
 | `challenges/solutions/profilestore.md` | +1 | -1 |
 | `challenges/solutions/react-pluralize.md` | +14 | -0 |
 | `challenges/solutions/round-loop.md` | +3 | -4 |
 | `challenges/solutions/safety-compliance.md` | +26 | -0 |
 | `challenges/solutions/setup.md` | +30 | -0 |
+| `challenges/solutions/social-growth.md` | +98 | -0 |
 | `challenges/solutions/studio-plugins.md` | +63 | -0 |
+| `challenges/solutions/subscriptions.md` | +89 | -0 |
 | `challenges/solutions/team-workflow.md` | +78 | -0 |
 | `challenges/solutions/textures-and-ai.md` | +11 | -0 |
 | `challenges/solutions/textures-pbr.md` | +36 | -0 |
@@ -859,6 +892,7 @@ Diff: `git diff m13-art-pass m14-ship` (237 files, +12251 -1056)
 | `challenges/solutions/wrench.md` | +1 | -1 |
 | `challenges/studio-plugins.luau` | +91 | -0 |
 | `challenges/studio-tour.luau` | +22 | -18 |
+| `challenges/subscriptions.luau` | +193 | -0 |
 | `challenges/team-workflow.luau` | +153 | -0 |
 | `challenges/textures-pbr.luau` | +81 | -0 |
 | `challenges/ugc-avatars.luau` | +126 | -0 |
@@ -868,12 +902,20 @@ Diff: `git diff m13-art-pass m14-ship` (237 files, +12251 -1056)
 | `challenges/unit-tests.luau` | +85 | -0 |
 | `challenges/unit_tests_work.luau` | +44 | -0 |
 | `challenges/work/accessory_check.luau` | +26 | -0 |
+| `challenges/work/ad_reward.luau` | +94 | -0 |
 | `challenges/work/audio_mix.luau` | +23 | -0 |
+| `challenges/work/backend_outbox.luau` | +71 | -0 |
 | `challenges/work/capstone_lobby.luau` | +17 | -0 |
 | `challenges/work/capstone_receipt.luau` | +19 | -7 |
 | `challenges/work/code_owners.luau` | +37 | -0 |
+| `challenges/work/console_nav.luau` | +68 | -0 |
+| `challenges/work/data_ops.luau` | +86 | -0 |
 | `challenges/work/deploy_plan.luau` | +70 | -0 |
 | `challenges/work/economy_math.luau` | +36 | -0 |
+| `challenges/work/experiment_rules.luau` | +76 | -0 |
+| `challenges/work/exploit_watch.luau` | +103 | -0 |
+| `challenges/work/group_handover.luau` | +96 | -0 |
+| `challenges/work/launch_plan.luau` | +67 | -0 |
 | `challenges/work/leaderboard_badges.luau` | +39 | -0 |
 | `challenges/work/live_ops_migration.luau` | +23 | -0 |
 | `challenges/work/math_3d.luau` | +40 | -0 |
@@ -881,6 +923,8 @@ Diff: `git diff m13-art-pass m14-ship` (237 files, +12251 -1056)
 | `challenges/work/onboarding_funnel.luau` | +30 | -0 |
 | `challenges/work/profile_reader.luau` | +41 | -0 |
 | `challenges/work/scrap_field.luau` | +33 | -0 |
+| `challenges/work/season_track.luau` | +95 | -0 |
+| `challenges/work/social_rules.luau` | +101 | -0 |
 | `challenges/work/teleport_data.luau` | +29 | -0 |
 | `challenges/work/ui_design.luau` | +29 | -0 |
 | `challenges/work/ui_react.luau` | +41 | -0 |

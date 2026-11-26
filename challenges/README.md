@@ -49,6 +49,11 @@ Start from `m14-ship` unless the row names a different tag. The [milestone list]
 | `oop` | `m14-ship` | A `Cooldown` class in `oop_work.luau`, pure Luau |
 | `luau-types` | `m14-ship` | A typed `parseItem` and a generic `firstWhere` in `luau_types_work.luau`, pure Luau |
 | `open-cloud-automation` | `m14-ship` | The Open Cloud entry URL and a profile summary in `work/profile_reader.luau` |
+| `http-and-secrets` | `m14-ship` | Retry, backoff, a bounded queue, a request budget and a round summary with no player data, in `work/backend_outbox.luau` |
+| `architecture-at-scale` | `m14-ship` | A service loader in `work/service_loader.luau`: dependencies first, a stable order, cycle and unknown-dependency errors, roots, and init before start with injected deps |
+| `lifetimes-and-leaks` | `m14-ship` | A Signal, a newest-first cleanup scope and one scope per player in `work/player_scope.luau`, proven by 200 fake joins and leaves |
+| `state-and-replication` | `m14-ship` | Diff and apply for one server-owned state per player, and a client store with snapshots, sequence numbers and per-key listeners, in `work/player_state.luau` |
+| `data-driven-content` | `m14-ship` | A validator for items and enemies as data, a hits-to-kill design rule and a generated `ItemId` type, in `work/content_rules.luau` |
 | `parts-and-world` | `m06-drone-wrench` | A glass awning above the shop |
 | `performance` | `m06-drone-wrench` | Count the yard's particles per second |
 | `physics` | `m06-drone-wrench` | A second rope on anchored pegs |
@@ -80,6 +85,8 @@ Start from `m14-ship` unless the row names a different tag. The [milestone list]
 | `career` | `m14-ship` | Group payout splits and a Developer Exchange check in `career_work.luau` |
 | `experiments-and-alerts` | `m14-ship` | A per-player price guard, an experiment decision and an alert rule in `work/experiment_rules.luau` |
 | `producing-a-live-game` | `m14-ship` | A roadmap cut to fit and a launch verdict written before the playtest, in `work/launch_plan.luau` |
+| `exploit-ops` | `m14-ship` | Strike weights, a suspicion score over a time window, a kick and ban ladder and a ban request that follows the messaging rules, in `work/exploit_watch.luau` |
+| `player-data-ops` | `m14-ship` | A support restore that takes nothing away, a live-session write guard, RTBF templates and a Right to Erasure payload reader, in `work/data_ops.luau` |
 | `profilestore` | `m10-memory` | A new saved field that `Reconcile` adds to old profiles |
 | `migration` | `m10-memory` | Legacy coins that were saved as text |
 | `analytics-funnel` | `m12-money` | An OpenedShop onboarding step between SurvivedDrill and FirstPurchase |
@@ -103,6 +110,25 @@ Start from `m14-ship` unless the row names a different tag. The [milestone list]
 | `blender-to-roblox` | `m14-ship` | Import your own coin mesh, set `COIN_MESH_ID` in `Ids.local.luau`, run `gen-assets` and rebuild so `Assets.Coin` exists |
 | `blender-rigging` | `m14-ship` | Rig the drone in Blender and save `DroneRig` with a bone tree the test can read |
 | `blender-basics`, `textures-and-ai`, `ci` | `m06-drone-wrench` | Checklists with no Luau test, only a solution |
+| `prototype-and-blockout` | `m14-ship` | Blockout sightline, choke-width, zone reachability and kiting-loop checks in `work/blockout_check.luau` |
+| `economy-design` | `m14-ship` | Expected Value, daily sources, 30-day economy simulation and target-band rules in `work/economy_sim.luau` |
+| `progression-design` | `m14-ship` | Linear/poly/exp progression curves, pacing checks and Rebuild the Yard prestige rules in `work/progression_curves.luau` |
+| `network-budget` | `m14-ship` | A bit-packed drone snapshot and client interpolation in `work/drone_packet.luau`: 10 bytes for one drone, 253 for forty, yaw the short way round |
+| `liveops-calendar` | `m14-ship` | Event schedule windows, multiplier clamps, overlap checks, QA gates and KPI lift math in `work/liveops_calendar.luau` |
+| `incidents` | `m14-ship` | A config-driven shop kill switch, severity triage, version rollback rules and Friday 5 PM recovery order in `work/incident_ops.luau` |
+| `pro-capstone` | `m14-ship` | Two-week season config validation, FTUE experiment guardrail decisions and a blameless post-mortem checklist in `work/pro_capstone.luau` |
+| `designing-for-groups` | `m14-ship` | The two-lever beacon repair and a capped crew goal in `work/coop_rules.luau`: two different players, a 1.5 s window, no solo repair |
+| `security-at-scale` | `m14-ship` | Token-bucket remote wrapper, kill switches, cross-server strike merge and Device Trust policy in `work/security_guard.luau` |
+| `testing-at-scale` | `m14-ship` | Migration fixture corpus checks, two-server session lock simulator, soak heap/p95 gate and cloud CI log parser in `work/test_harness.luau` |
+| `team-tooling` | `m14-ship` | Shared zone validator, safe ChangeHistory recording wrapper, hash-based asset upload planner and sorted manifest renderer in `work/team_tooling.luau` |
+| `retention-design` | `m14-ship` | UTC day/week rollovers, deterministic daily quest rotation, idempotent claims and a forgiving streak with a 1-day grace window in `work/retention_rules.luau` |
+| `ftue` | `m14-ship` | Five-step FTUE state machine, returning-player skip, timed hint delay and funnel leak finder in `work/ftue_machine.luau` |
+| `game-feel` | `m14-ship` | Server-confirmed hit feedback planner, duplicate hit suppression, 60 ms hit stop, reduced-motion shake gate and pitch spread in `work/feel_rules.luau` |
+| `difficulty-and-balance` | `m14-ship` | Integer hits-to-kill breakpoints, first-hit-at-t0 TTK, sawtooth wave curves with caps and telemetry band checks in `work/balance_curve.luau` |
+| `monetization-design` | `m14-ship` | One near-miss offer in `work/offer_rules.luau`: never mid-drill, capped per session, Shield for coins before the Coin Pack, calm copy |
+| `server-authority` | `m14-ship` | A rewind buffer in `work/rewind_buffer.luau`: one second of positions per target, a clamped rewind time and a ray-against-sphere hit test, so a lagged swing is judged where the target was |
+| `big-worlds` | `m14-ship` | Who receives a drone's snapshots in `work/relevance.luau`: linked zones only, ground-plan distance, and a 120 to 140 stud hysteresis band |
+| `server-at-scale` | `m14-ship` | A per-system frame budget judged at the 95th percentile, and crawler sensing split into batches that matches the serial answer, in `work/frame_budget.luau` |
 
 ## How a challenge module works
 

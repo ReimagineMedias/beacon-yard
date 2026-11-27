@@ -6,9 +6,9 @@
 -- differ, so nothing here creates, parents or destroys an Instance by
 -- hand. Compare ShopGui at m07-feel, which did all of that line by line.
 --
--- State comes from three places the server already owns: the Coins value
--- in leaderstats, the SpeedPass attribute, and the ShopOpen remote. Each
--- is read in a hook (useState holds the value, useEffect subscribes and
+-- State comes from two places the server owns: the player's replicated
+-- state (Store, from m15: coins and the Speed Pass) and the ShopOpen
+-- remote. Each is read in a hook (useState holds the value, useEffect subscribes and
 -- cleans up). Buttons are still requests: pressing one fires ShopBuy and
 -- the server decides.
 --
@@ -23,11 +23,13 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Accessibility = require(script.Parent.Accessibility)
+local Store = require(script.Parent.Store)
 local Controls = require(script.Parent.Controls)
 local Localize = require(script.Parent.Localize)
 
 local sharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local ShopLabels = require(sharedFolder:WaitForChild("ShopLabels"))
+local GeneratedTypes = require(sharedFolder:WaitForChild("GeneratedTypes"))
 local Packages = ReplicatedStorage:WaitForChild("Packages")
 local React = require(Packages:WaitForChild("React"))
 
@@ -39,7 +41,7 @@ local WHITE = Color3.fromRGB(255, 255, 255)
 local SLATE = Color3.fromRGB(48, 52, 60)
 local CLOSED_SCALE = 0.92
 
-export type ShopItem = "Speed" | "Shield" | "CoinPack" | "SpeedPass"
+export type ShopItem = GeneratedTypes.ItemId
 
 export type ShopProps = {
 	prices: { speed: number, shield: number, packCoins: number, passBonus: number },
@@ -62,15 +64,6 @@ type ButtonProps = {
 
 local function boldFont(): Font
 	return Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
-end
-
-local function readCoins(player: Player): number
-	local stats = player:FindFirstChild("leaderstats")
-	local coins = stats and stats:FindFirstChild("Coins")
-	if coins ~= nil and coins:IsA("IntValue") then
-		return coins.Value
-	end
-	return 0
 end
 
 -- One of the four item buttons. The gold ring shows while the mouse is
@@ -120,8 +113,10 @@ local function ShopApp(props: ShopProps)
 	end
 
 	local open, setOpen = React.useState(false)
-	local coins, setCoins = React.useState(readCoins(player))
-	local owned, setOwned = React.useState(player:GetAttribute("SpeedPass") == true)
+	local startCoins: number = Store.read("coins")
+	local startOwned: boolean = Store.read("speedPass")
+	local coins, setCoins = React.useState(startCoins)
+	local owned, setOwned = React.useState(startOwned)
 	local textScale, setTextScale = React.useState(Accessibility.textScale())
 	-- Counts up when the player's Translator arrives, so the labels are
 	-- described again in their language.
@@ -132,7 +127,8 @@ local function ShopApp(props: ShopProps)
 	-- The server opens the shop for this player alone.
 	React.useEffect(function()
 		local connection = props.shopOpen.OnClientEvent:Connect(function()
-			setCoins(readCoins(player))
+			local current: number = Store.read("coins")
+			setCoins(current)
 			setOpen(true)
 		end)
 		return function()
@@ -140,35 +136,14 @@ local function ShopApp(props: ShopProps)
 		end
 	end, {})
 
-	-- Coins live in leaderstats, which may arrive after the shop does.
+	-- Coins and the Speed Pass come from the player's replicated state
+	-- (Store, m15), the same copy the HUD reads.
 	React.useEffect(function()
-		local connection: RBXScriptConnection? = nil
-		local cancelled = false
-		task.spawn(function()
-			local stats = player:WaitForChild("leaderstats", 15)
-			local value = if stats then stats:WaitForChild("Coins", 15) else nil
-			if cancelled or value == nil or not value:IsA("IntValue") then
-				return
-			end
-			setCoins(value.Value)
-			connection = value:GetPropertyChangedSignal("Value"):Connect(function()
-				setCoins(value.Value)
-			end)
-		end)
+		local stopCoins = Store.watch("coins", setCoins)
+		local stopPass = Store.watch("speedPass", setOwned)
 		return function()
-			cancelled = true
-			if connection then
-				connection:Disconnect()
-			end
-		end
-	end, {})
-
-	React.useEffect(function()
-		local connection = player:GetAttributeChangedSignal("SpeedPass"):Connect(function()
-			setOwned(player:GetAttribute("SpeedPass") == true)
-		end)
-		return function()
-			connection:Disconnect()
+			stopCoins()
+			stopPass()
 		end
 	end, {})
 

@@ -2,9 +2,11 @@
 
 -- Input is a request. When the wrench activates, this reads a mouse ray
 -- (or the camera look vector) and fires Swing with an origin and a unit
--- direction. It never calls TakeDamage. The server checks that the
--- wrench is equipped, that the origin is near the head, and whether
--- the ray actually hit the drone.
+-- direction, plus (m15) the packet pair the drone was drawn from: the
+-- older packet's seq and the blend fraction (DroneClient.seen). It never
+-- calls TakeDamage. The server checks that the wrench is equipped, that
+-- the origin is near the head, and whether the swing hit a target where
+-- this player saw it.
 --
 -- The swing itself is an Animation you author in the Animation Editor
 -- (Ids.WRENCH_SWING_ANIMATION). A KeyframeMarker named Impact sits on the
@@ -17,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Controls = require(script.Parent.Controls)
+local DroneClient = require(script.Parent.DroneClient)
 local VfxClient = require(script.Parent.VfxClient)
 
 local ORIGIN_LIMIT = 8
@@ -196,7 +199,12 @@ function CombatClient.start()
 			return
 		end
 		playSwing(character)
-		swing:FireServer(origin, direction)
+		local seenSeq, alpha = DroneClient.seen()
+		if seenSeq ~= nil and alpha ~= nil then
+			swing:FireServer(origin, direction, seenSeq, alpha)
+		else
+			swing:FireServer(origin, direction)
+		end
 	end
 
 	-- F on a keyboard, R2 on a gamepad, and an on-screen Swing button on a

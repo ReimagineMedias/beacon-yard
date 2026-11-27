@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Accessibility = require(script.Parent.Accessibility)
+local Store = require(script.Parent.Store)
 local Controls = require(script.Parent.Controls)
 
 local sharedFolder = ReplicatedStorage:WaitForChild("Shared")
@@ -118,14 +119,24 @@ function SettingsGui.start()
 		inner.PaddingBottom = UDim.new(0, 10)
 		inner.Parent = button
 
+		-- The toggle shows the setting from the player's replicated state
+		-- (Store, m15), the copy every screen reads.
+		local function isOn(): boolean
+			local on: boolean = Store.read("settings." .. name)
+			return on
+		end
 		local function render()
-			local on = player:GetAttribute(name) == true
+			local on = isOn()
 			button.Text = string.format("%s: %s", label, if on then "on" else "off")
 			button.BackgroundColor3 = if on then ON else OFF
 		end
+		Store.watch("settings", function()
+			render()
+		end)
+		-- Larger text also changes the button's own size.
 		Accessibility.onChanged(render)
 		button.Activated:Connect(function()
-			Accessibility.request(name, player:GetAttribute(name) ~= true)
+			Accessibility.request(name, not isOn())
 		end)
 		table.insert(buttons, button)
 	end

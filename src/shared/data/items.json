@@ -1,0 +1,8 @@
+{
+  "items": [
+    { "id": "Speed", "kind": "upgrade", "price": 25, "currency": "Coins", "labelKey": "shop.speed" },
+    { "id": "Shield", "kind": "consumable", "price": 40, "currency": "Coins", "labelKey": "shop.shield" },
+    { "id": "CoinPack", "kind": "pack", "currency": "Robux", "productKey": "COIN_PACK", "labelKey": "shop.pack" },
+    { "id": "SpeedPass", "kind": "pass", "currency": "Robux", "productKey": "SPEED_PASS", "labelKey": "shop.pass" }
+  ]
+}

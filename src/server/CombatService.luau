@@ -1,11 +1,19 @@
 --!strict
 -- A swing is a request, not a hit. The server checks that the wrench is
 -- equipped, the origin is near the head, and the direction is nonzero.
--- It then casts a ray of length WRENCH_RANGE that can only see parts tagged
--- Drone or Crawler. The client picks a direction; the raycast on the server
--- decides, and the tag says which service takes the damage.
+-- Crawlers are tested with a ray of length WRENCH_RANGE that can only see
+-- parts tagged Crawler. The client picks a direction; the server decides.
+--
+-- Lag compensation (m15). A drone is a table in DroneService, not a part,
+-- so no ray can hit it. The client says which packet it was drawing (the
+-- older packet's seq and the blend fraction); DroneService.sentTime turns
+-- that into a server time and RewindBuffer.rewindTime clamps it to
+-- MAX_REWIND. Each drone's history says where it was then, and a
+-- swing-against-sphere test (radius 2) decides. Whichever target is closer
+-- along the swing takes the hit.
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPack = game:GetService("StarterPack")
 
@@ -25,10 +33,8 @@ local function childModule(parent: Instance, name: string): ModuleScript
 end
 
 local Types = require(sharedFolder:WaitForChild("Types"))
-local Config = require(childModule(sharedFolder, "Config")) :: {
-	WRENCH_DAMAGE: number,
-	WRENCH_RANGE: number,
-}
+local Config = require(sharedFolder:WaitForChild("Config"))
+local RewindBuffer = require(sharedFolder:WaitForChild("RewindBuffer"))
 local AssetModels = require(childModule(sharedFolder, "AssetModels")) :: {
 	template: (name: string) -> Model?,
 }
@@ -36,11 +42,17 @@ local Remotes = require(childModule(serverFolder, "Remotes")) :: {
 	get: (name: string) -> RemoteEvent,
 }
 local DroneService = require(childModule(serverFolder, "DroneService")) :: {
-	damageFromWrench: (amount: number) -> boolean,
+	damageFromWrench: (amount: number, id: number?) -> boolean,
+	histories: () -> { [number]: RewindBuffer.History },
+	sentTime: (seq: unknown, alpha: unknown) -> number?,
+	HIT_RADIUS: number,
 }
 local BadgeAwards = require(childModule(serverFolder, "BadgeAwards")) :: {
 	award: (player: Player, key: "FIRST_DRILL" | "DRONE_DOWN") -> string,
 }
+local RemoteGuard = require(script.Parent.RemoteGuard)
+local StrikeService = require(script.Parent.StrikeService)
+local PlayerScopes = require(script.Parent.PlayerScopes)
 local CrawlerService = require(childModule(serverFolder, "CrawlerService")) :: {
 	damageFromWrench: (player: Player, hit: Instance, amount: number) -> boolean,
 }
@@ -54,9 +66,22 @@ local CRAWLER_TAG = "Crawler"
 local SWING_GAP = 0.4
 
 local CombatService = {}
+CombatService.deps = {
+	"BadgeAwards",
+	"CrawlerService",
+	"DroneService",
+	"PlayerScopes",
+	"RemoteGuard",
+	"Remotes",
+	"StrikeService",
+}
 
 local started = false
+-- Up to m14 this table kept one entry per visitor forever. The PlayerAdded
+-- handler in start now registers its cleanup in the player's scope.
 local lastSwing: { [Player]: number } = {}
+-- The wrench in StarterPack, built by init and handed out by start.
+local wrench: Tool? = nil
 
 local function feedback(player: Player, kind: FeedbackKind, text: string?)
 	local event = Remotes.get("Feedback")
@@ -87,8 +112,12 @@ local function targetTag(instance: Instance): string?
 	return nil
 end
 
+-- init: builds the wrench into StarterPack. It does not yield, so the
+-- wrench is there before the first character spawns.
 local function createWrench()
-	if StarterPack:FindFirstChild("Wrench") then
+	local existing = StarterPack:FindFirstChild("Wrench")
+	if existing ~= nil and existing:IsA("Tool") then
+		wrench = existing
 		return
 	end
 
@@ -122,33 +151,71 @@ local function createWrench()
 	end
 
 	tool.Parent = StarterPack
-
-	local function give(player: Player)
-		local character = player.Character
-		local backpack = player:FindFirstChild("Backpack")
-		if character and character:FindFirstChild("Wrench") then
-			return
-		end
-		if backpack and backpack:FindFirstChild("Wrench") then
-			return
-		end
-		if backpack then
-			tool:Clone().Parent = backpack
-		end
-	end
-
-	for _, player in game:GetService("Players"):GetPlayers() do
-		give(player)
-	end
-	game:GetService("Players").PlayerAdded:Connect(function(player: Player)
-		player.CharacterAdded:Connect(function()
-			task.defer(give, player)
-		end)
-		task.defer(give, player)
-	end)
+	wrench = tool
 end
 
-function CombatService.trySwing(player: Player, origin: unknown, direction: unknown): string
+-- Players who are already in the server when the wrench is made, and
+-- players who respawn, get one copy if they have none.
+local function give(player: Player)
+	local tool = wrench
+	local character = player.Character
+	local backpack = player:FindFirstChild("Backpack")
+	if tool == nil then
+		return
+	end
+	if character and character:FindFirstChild("Wrench") then
+		return
+	end
+	if backpack and backpack:FindFirstChild("Wrench") then
+		return
+	end
+	if backpack then
+		tool:Clone().Parent = backpack
+	end
+end
+
+-- One cleanup per player, registered when they join: their swing entry
+-- and the respawn connection go when the scope is cleaned.
+local function onPlayerAdded(player: Player)
+	local scope = PlayerScopes.For(player)
+	scope:Add(function()
+		lastSwing[player] = nil
+	end)
+	scope:Connect(player.CharacterAdded, function()
+		task.defer(give, player)
+	end)
+	task.defer(give, player)
+end
+
+-- The drone a swing hits, judged where the player saw it: the id and how
+-- far along the swing it was touched. seenSeq and alpha are what the client
+-- claims it was drawing; anything unusable means now.
+local function droneHit(origin: Vector3, direction: Vector3, seenSeq: unknown, alpha: unknown): (number?, number)
+	local now = workspace:GetServerTimeNow()
+	local at = RewindBuffer.rewindTime(now, DroneService.sentTime(seenSeq, alpha))
+	local offset = direction.Unit * Config.WRENCH_RANGE
+	local bestId: number? = nil
+	local bestDistance = math.huge
+	for id, history in DroneService.histories() do
+		local position = RewindBuffer.at(history, at)
+		if position ~= nil and RewindBuffer.rayHitsSphere(origin, offset, position, DroneService.HIT_RADIUS) then
+			local distance = (position - origin).Magnitude
+			if distance < bestDistance then
+				bestId = id
+				bestDistance = distance
+			end
+		end
+	end
+	return bestId, bestDistance
+end
+
+function CombatService.trySwing(
+	player: Player,
+	origin: unknown,
+	direction: unknown,
+	seenSeq: unknown?,
+	alpha: unknown?
+): string
 	if typeof(origin) ~= "Vector3" or typeof(direction) ~= "Vector3" then
 		return "rejected"
 	end
@@ -172,12 +239,15 @@ function CombatService.trySwing(player: Player, origin: unknown, direction: unkn
 		return "rejected"
 	end
 	if (origin - head.Position).Magnitude > ORIGIN_MAX_STUDS then
+		-- A swing from far away is a strike (m15); one alone does nothing.
+		StrikeService.add(player, "swing_origin")
 		return "rejected"
 	end
 
 	local now = workspace:GetServerTimeNow()
 	local previousSwing = lastSwing[player]
 	if previousSwing ~= nil and now - previousSwing < SWING_GAP then
+		StrikeService.add(player, "swing_rate")
 		return "rejected"
 	end
 	lastSwing[player] = now
@@ -186,30 +256,39 @@ function CombatService.trySwing(player: Player, origin: unknown, direction: unkn
 
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	local targets = CollectionService:GetTagged(DRONE_TAG)
-	for _, crawler in CollectionService:GetTagged(CRAWLER_TAG) do
-		table.insert(targets, crawler)
-	end
-	params.FilterDescendantsInstances = targets
+	params.FilterDescendantsInstances = CollectionService:GetTagged(CRAWLER_TAG)
 
 	local result = workspace:Raycast(origin, direction.Unit * Config.WRENCH_RANGE, params)
 	local tag = if result then targetTag(result.Instance) else nil
-	if result == nil or tag == nil then
+	local rayDistance = if result ~= nil and tag ~= nil then result.Distance else math.huge
+
+	local droneId, droneDistance = droneHit(origin, direction, seenSeq, alpha)
+	if droneId ~= nil and droneDistance < rayDistance then
+		tag = DRONE_TAG
+		rayDistance = droneDistance
+	end
+	if tag == nil then
 		return "miss"
 	end
 
 	feedback(player, "hit", nil)
 	if tag == CRAWLER_TAG then
 		-- The crawler pays its own bounty, so there is no badge here.
-		CrawlerService.damageFromWrench(player, result.Instance, Config.WRENCH_DAMAGE)
+		if result ~= nil then
+			CrawlerService.damageFromWrench(player, result.Instance, Config.WRENCH_DAMAGE)
+		end
 		return "hit"
 	end
-	local destroyed = DroneService.damageFromWrench(Config.WRENCH_DAMAGE)
+	local destroyed = DroneService.damageFromWrench(Config.WRENCH_DAMAGE, droneId)
 	if destroyed then
 		-- The swing that finishes the drone earns DRONE_DOWN.
 		BadgeAwards.award(player, "DRONE_DOWN")
 	end
 	return "hit"
+end
+
+function CombatService.init()
+	createWrench()
 end
 
 function CombatService.start()
@@ -218,10 +297,23 @@ function CombatService.start()
 	end
 	started = true
 
-	createWrench()
-	Remotes.get("Swing").OnServerEvent:Connect(function(player: Player, origin: unknown, direction: unknown)
-		CombatService.trySwing(player, origin, direction)
-	end)
+	-- RemoteGuard checks the rate and the two Vector3s first (m15).
+	RemoteGuard.connect(
+		"Swing",
+		function(player: Player, origin: unknown, direction: unknown, seenSeq: unknown, alpha: unknown)
+			-- Memory a swing allocates shows under CombatService in the
+			-- Developer Console, not under the remote's default category.
+			-- The event thread ends here, so an error cannot leak the label.
+			debug.setmemorycategory("CombatService")
+			CombatService.trySwing(player, origin, direction, seenSeq, alpha)
+			debug.resetmemorycategory()
+		end
+	)
+
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in Players:GetPlayers() do
+		onPlayerAdded(player)
+	end
 end
 
 return CombatService

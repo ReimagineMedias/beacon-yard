@@ -9,6 +9,7 @@ type ClientModule = {
 	start: () -> (),
 }
 
+local Store = require(script.Store) :: ClientModule
 local Accessibility = require(script.Accessibility) :: ClientModule
 local Hud = require(script.Hud) :: ClientModule
 local ShopGui = require(script.ShopGui) :: ClientModule
@@ -18,8 +19,11 @@ local CameraClient = require(script.CameraClient) :: ClientModule
 local VfxClient = require(script.VfxClient) :: ClientModule
 local SettingsGui = require(script.SettingsGui) :: ClientModule
 local RotorClient = require(script.RotorClient) :: ClientModule
+local DroneClient = require(script.DroneClient) :: ClientModule
 
--- Accessibility first, so every other module reads the right options.
+-- The store first: every screen reads the player's state from it.
+-- Then Accessibility, so every other module reads the right options.
+Store.start()
 Accessibility.start()
 Hud.start()
 ShopGui.start()
@@ -29,3 +33,5 @@ CameraClient.start()
 VfxClient.start()
 SettingsGui.start()
 RotorClient.start()
+-- Draws the streamed drones (m15).
+DroneClient.start()

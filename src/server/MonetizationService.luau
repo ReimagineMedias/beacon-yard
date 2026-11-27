@@ -60,6 +60,7 @@ local DataService = require(childModule(serverFolder, "DataService")) :: {
 }
 
 local MonetizationService = {}
+MonetizationService.deps = { "Analytics", "DataService", "Remotes" }
 
 local started = false
 -- Purchase ids a handler is working on right now. A second delivery of the

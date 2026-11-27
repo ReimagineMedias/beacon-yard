@@ -1,0 +1,6 @@
+{
+  "enemies": [
+    { "id": "Drone", "maxHealth": 100, "damage": 15, "speed": 12, "hitCooldown": 1, "bounty": 0 },
+    { "id": "Crawler", "maxHealth": 68, "damage": 10, "speed": 11, "hitCooldown": 1.2, "bounty": 8 }
+  ]
+}

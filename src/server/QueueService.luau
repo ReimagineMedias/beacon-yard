@@ -52,6 +52,7 @@ local Config = require(Shared:WaitForChild("Config")) :: {
 local TELEPORT_ATTEMPTS = 3
 
 local QueueService = {}
+QueueService.deps = { "LobbyBuilder", "Remotes" }
 
 local started = false
 local queue: MemoryStoreQueue? = nil
@@ -193,7 +194,7 @@ function QueueService.tryMatch()
 	end
 end
 
-function QueueService.start(prompt: ProximityPrompt)
+function QueueService.start(deps: { LobbyBuilder: { handles: () -> { queuePrompt: ProximityPrompt } } })
 	if started then
 		return
 	end
@@ -203,7 +204,7 @@ function QueueService.start(prompt: ProximityPrompt)
 		warn("[Ids] PLACE_ID or YARD_PLACE_ID is 0, so the match queue is off. Set both in Ids.local.luau.")
 	end
 
-	prompt.Triggered:Connect(function(player: Player)
+	deps.LobbyBuilder.handles().queuePrompt.Triggered:Connect(function(player: Player)
 		QueueService.join(player)
 	end)
 

@@ -253,6 +253,45 @@ local function run()
 		fail("rotor_spin", "Motor6D.Transform did not turn")
 	end
 
+	-- The client store (m15) holds the server's PlayerState: the HUD's
+	-- coins and round come from it, so they must agree with the server.
+	local client = player:WaitForChild("PlayerScripts"):WaitForChild("Client")
+	local Store = require(client:WaitForChild("Store")) :: {
+		ready: () -> boolean,
+		get: (path: string) -> unknown,
+	}
+	local stats = player:FindFirstChild("leaderstats")
+	local statCoins = stats and stats:FindFirstChild("Coins")
+	local serverCoins = if statCoins and statCoins:IsA("IntValue") then statCoins.Value else -1
+	local phase = workspace:GetAttribute("RoundPhase")
+	local storePhase = Store.get("round.phase")
+	local phaseMatches = storePhase == (if phase == "Active" or phase == "Cooldown" then phase else "Idle")
+	if Store.ready() and Store.get("coins") == serverCoins and phaseMatches then
+		pass("store_sync")
+	else
+		fail(
+			"store_sync",
+			string.format(
+				"ready=%s store=%s server=%d phase=%s",
+				tostring(Store.ready()),
+				tostring(Store.get("coins")),
+				serverCoins,
+				tostring(storePhase)
+			)
+		)
+	end
+
+	-- The drone stream drops a packet older than the newest, across the
+	-- 16-bit wrap.
+	local DroneClient = require(client:WaitForChild("DroneClient")) :: {
+		isNewer: (seq: number, last: number?) -> boolean,
+	}
+	if DroneClient.isNewer(3, 65534) and not DroneClient.isNewer(65534, 3) and not DroneClient.isNewer(7, 7) then
+		pass("drone_stream_order")
+	else
+		fail("drone_stream_order", "isNewer does not handle the sequence wrap")
+	end
+
 	print("TEST CLIENT DONE")
 end
 

@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MatchRules = require(script.Parent.MatchRules)
+local DeviceTrustService = require(script.Parent.DeviceTrustService)
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: {
 	LEADERBOARD_STORE_NAME: string,
@@ -22,6 +23,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 }
 
 local LeaderboardService = {}
+LeaderboardService.deps = { "LobbyBuilder" }
 
 local store: OrderedDataStore? = nil
 local storeName = Config.LEADERBOARD_STORE_NAME
@@ -63,6 +65,13 @@ end
 -- one. Returns true when the call went through, whether or not the value
 -- changed.
 function LeaderboardService.record(player: Player, score: number): boolean
+	-- Device Trust: a best score everyone sees needs a device Roblox has
+	-- verified, Standard or Full (DeviceTrust.POLICY.leaderboard). Unknown
+	-- devices still play; their scores stay off the board.
+	if not DeviceTrustService.allows(player, "leaderboard") then
+		print("[Leaderboard] score from " .. tostring(player.UserId) .. " not recorded: device trust")
+		return false
+	end
 	local ordered = getStore()
 	local whole = math.floor(score)
 	if ordered == nil or whole <= 0 then
@@ -129,7 +138,8 @@ end
 
 -- Draws the board now and again every LEADERBOARD_REFRESH_SECONDS. The
 -- limit on OrderedDataStore reads is why this is a minute, not a second.
-function LeaderboardService.start(label: TextLabel)
+function LeaderboardService.start(deps: { LobbyBuilder: { handles: () -> { board: TextLabel } } })
+	local label = deps.LobbyBuilder.handles().board
 	task.spawn(function()
 		while label.Parent ~= nil do
 			refresh(label)

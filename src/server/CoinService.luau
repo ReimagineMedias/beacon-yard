@@ -20,11 +20,18 @@ local AssetModels = require(Shared:WaitForChild("AssetModels"))
 local MeshForge = require(Shared:WaitForChild("MeshForge"))
 
 local Analytics = require(script.Parent.Analytics)
-local FlagService = require(script.Parent.FlagService)
 local DataService = require(script.Parent.DataService)
 local Remotes = require(script.Parent.Remotes)
+local FlagService = require(script.Parent.FlagService)
 
 local CoinService = {}
+CoinService.deps = {
+	"Analytics",
+	"DataService",
+	"FlagService",
+	"MapBuilder",
+	"Remotes",
+}
 
 local function playerFromHit(hit: BasePart): Player?
 	local character = hit:FindFirstAncestorOfClass("Model")
@@ -106,7 +113,7 @@ local function spawnCoin(pad: BasePart)
 	local claimed = false
 	local seen: { [Player]: boolean } = {}
 
-	coin.Touched:Connect(function(hit: BasePart)
+	local function onTouched(hit: BasePart)
 		if claimed then
 			return
 		end
@@ -152,11 +159,17 @@ local function spawnCoin(pad: BasePart)
 				spawnCoin(pad)
 			end
 		end)
+	end
+
+	coin.Touched:Connect(function(hit: BasePart)
+		debug.profilebegin("CoinService")
+		onTouched(hit)
+		debug.profileend()
 	end)
 end
 
-function CoinService.start(pads: { BasePart })
-	for _, pad in pads do
+function CoinService.start(deps: { MapBuilder: { handles: () -> { pads: { BasePart } } } })
+	for _, pad in deps.MapBuilder.handles().pads do
 		spawnCoin(pad)
 	end
 end

@@ -1,11 +1,18 @@
 --!strict
 -- ProximityPrompt.Triggered tells the server which player is at the
 -- quartermaster. That player alone receives ShopOpen. ShopBuy is a request:
--- the server checks the item, the price from Config, and the saved profile
--- before it spends coins, sets speed, or sets ShieldCharges to 1. Every
--- coin spent is an economy sink event, and the first purchase is the last
--- onboarding step. CoinPack and SpeedPass cost Robux, so they only open
--- the Roblox purchase prompt.
+-- the server looks the item up by id in data/items.json, then runs the one
+-- handler for the row's kind, which checks the price from the row and the
+-- saved profile before it spends coins. Every coin spent is an economy
+-- sink event, and the first purchase is the last onboarding step.
+--
+-- The kinds (data/items.json):
+--   upgrade     bought once and kept (Speed)
+--   consumable  bought and used up (Shield)
+--   pack, pass  Robux: the handler only opens the Roblox purchase prompt
+--               for the id that the row's productKey names in Ids.luau.
+-- A new row of one of these kinds needs no code here. A new upgrade or
+-- consumable still needs its effect in UPGRADES or CONSUMABLES below.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -25,10 +32,10 @@ local function childModule(parent: Instance, name: string): ModuleScript
 end
 
 local Types = require(sharedFolder:WaitForChild("Types"))
-local Config = require(childModule(sharedFolder, "Config")) :: {
-	SPEED_PRICE: number,
-	SHIELD_PRICE: number,
-}
+local Content = require(sharedFolder:WaitForChild("Content"))
+local GeneratedTypes = require(sharedFolder:WaitForChild("GeneratedTypes"))
+local Ids = require(sharedFolder:WaitForChild("Ids"))
+local RemoteGuard = require(script.Parent.RemoteGuard)
 local Remotes = require(childModule(serverFolder, "Remotes")) :: {
 	get: (name: string) -> RemoteEvent,
 }
@@ -54,6 +61,15 @@ local DataService = require(childModule(serverFolder, "DataService")) :: {
 type FeedbackKind = Types.FeedbackKind
 
 local ShopService = {}
+ShopService.deps = {
+	"Analytics",
+	"DataService",
+	"MapBuilder",
+	"MonetizationService",
+	"PassService",
+	"RemoteGuard",
+	"Remotes",
+}
 
 local started = false
 
@@ -74,73 +90,134 @@ local function shieldCharges(player: Player): number
 	return 0
 end
 
-local function buySpeed(player: Player)
-	local profile = DataService.get(player)
-	if profile.speedOwned then
-		feedback(player, "deny", "Already owned")
+type ItemRow = GeneratedTypes.ItemRow
+
+-- What an upgrade or a consumable does once it is paid for, by item id.
+-- owned says the player cannot buy it again; grant applies it.
+type Effect = {
+	owned: (player: Player) -> boolean,
+	deny: string,
+	grant: (player: Player) -> (),
+}
+
+local UPGRADES: { [string]: Effect } = {
+	Speed = {
+		owned = function(player: Player): boolean
+			return DataService.get(player).speedOwned
+		end,
+		deny = "Already owned",
+		grant = function(player: Player)
+			DataService.setSpeedOwned(player, true)
+			DataService.applySpeed(player)
+		end,
+	},
+}
+
+local CONSUMABLES: { [string]: Effect } = {
+	Shield = {
+		owned = function(player: Player): boolean
+			return shieldCharges(player) >= 1
+		end,
+		deny = "Shield already up",
+		grant = function(player: Player)
+			player:SetAttribute("ShieldCharges", 1)
+		end,
+	},
+}
+
+-- Spends the row's coin price and applies the effect. Upgrades and
+-- consumables differ only in which table holds the effect.
+local function buyWithCoins(player: Player, item: ItemRow, effects: { [string]: Effect })
+	local effect = effects[item.id]
+	local price = item.price
+	if effect == nil or price == nil then
+		feedback(player, "deny", "Unknown item")
 		return
 	end
-	if not DataService.trySpend(player, Config.SPEED_PRICE) then
+	if effect.owned(player) then
+		feedback(player, "deny", effect.deny)
+		return
+	end
+	if not DataService.trySpend(player, price) then
 		feedback(player, "deny", "Not enough coins")
 		return
 	end
-	DataService.setSpeedOwned(player, true)
-	DataService.applySpeed(player)
+	effect.grant(player)
 	local balance = DataService.get(player).coins
-	Analytics.coinSink(player, Config.SPEED_PRICE, balance, Enum.AnalyticsEconomyTransactionType.Shop.Name, "Speed")
+	Analytics.coinSink(player, price, balance, Enum.AnalyticsEconomyTransactionType.Shop.Name, item.id)
 	Analytics.onboarding(player, "FirstPurchase")
-	feedback(player, "buy", "Speed")
+	feedback(player, "buy", item.id)
 end
 
-local function buyShield(player: Player)
-	if shieldCharges(player) >= 1 then
-		feedback(player, "deny", "Shield already up")
-		return
+-- The Ids.luau key behind each productKey in items.json.
+local ID_KEYS = {
+	COIN_PACK = "COIN_PACK_PRODUCT_ID",
+	SPEED_PASS = "SPEED_PASS_ID",
+}
+
+-- The Roblox id a Robux row names, or nil when its productKey is not in
+-- ID_KEYS or Ids.luau. The id is 0 until it is set in Ids.local.luau.
+local function robuxId(item: ItemRow): number?
+	local idKey = ID_KEYS[item.productKey or ""]
+	if idKey == nil then
+		return nil
 	end
-	if not DataService.trySpend(player, Config.SHIELD_PRICE) then
-		feedback(player, "deny", "Not enough coins")
-		return
-	end
-	player:SetAttribute("ShieldCharges", 1)
-	local balance = DataService.get(player).coins
-	Analytics.coinSink(player, Config.SHIELD_PRICE, balance, Enum.AnalyticsEconomyTransactionType.Shop.Name, "Shield")
-	Analytics.onboarding(player, "FirstPurchase")
-	feedback(player, "buy", "Shield")
+	return ((Ids :: unknown) :: { [string]: number })[idKey]
 end
 
-function ShopService.start(prompt: ProximityPrompt)
+-- A Robux row only opens the prompt; the receipt or the pass event grants
+-- the item later, in MonetizationService and PassService. Those two refuse
+-- the prompt with their own message while the id is 0 (or the pass is owned).
+local function promptRobux(prompt: (player: Player) -> ()): (player: Player, item: ItemRow) -> ()
+	return function(player: Player, item: ItemRow)
+		if robuxId(item) == nil then
+			feedback(player, "deny", "Unknown item")
+			return
+		end
+		prompt(player)
+	end
+end
+
+-- One handler per kind of row.
+local HANDLERS: { [string]: (player: Player, item: ItemRow) -> () } = {
+	upgrade = function(player: Player, item: ItemRow)
+		buyWithCoins(player, item, UPGRADES)
+	end,
+	consumable = function(player: Player, item: ItemRow)
+		buyWithCoins(player, item, CONSUMABLES)
+	end,
+	pack = promptRobux(function(player: Player)
+		MonetizationService.prompt(player)
+	end),
+	pass = promptRobux(function(player: Player)
+		PassService.prompt(player)
+	end),
+}
+
+function ShopService.start(deps: { MapBuilder: { handles: () -> { shopPrompt: ProximityPrompt } } })
 	if started then
 		return
 	end
 	started = true
 
-	prompt.Triggered:Connect(function(player: Player)
+	deps.MapBuilder.handles().shopPrompt.Triggered:Connect(function(player: Player)
 		Remotes.get("ShopOpen"):FireClient(player)
 	end)
 
-	Remotes.get("ShopBuy").OnServerEvent:Connect(function(player: Player, item: unknown)
+	-- RemoteGuard checks the rate, the item name and the profile (m15).
+	RemoteGuard.connect("ShopBuy", function(player: Player, item: unknown)
 		ShopService.purchase(player, item)
 	end)
 end
 
 function ShopService.purchase(player: Player, item: unknown)
-	if item == "Speed" then
-		buySpeed(player)
+	local row = Content.findItem(item)
+	local handler = if row ~= nil then HANDLERS[row.kind] else nil
+	if row == nil or handler == nil then
+		feedback(player, "deny", "Unknown item")
 		return
 	end
-	if item == "Shield" then
-		buyShield(player)
-		return
-	end
-	if item == "CoinPack" then
-		MonetizationService.prompt(player)
-		return
-	end
-	if item == "SpeedPass" then
-		PassService.prompt(player)
-		return
-	end
-	feedback(player, "deny", "Unknown item")
+	handler(player, row)
 end
 
 return ShopService

@@ -23,6 +23,9 @@ local BOARD_COLOR = Color3.fromRGB(28, 24, 18)
 local INK = Color3.fromRGB(245, 247, 250)
 
 local LobbyBuilder = {}
+LobbyBuilder.deps = { "WorldLook" }
+
+local built: LobbyHandles? = nil
 
 local function anchored(
 	name: string,
@@ -128,12 +131,27 @@ function LobbyBuilder.build(): LobbyHandles
 	board.Text = "Loading..."
 	board.Parent = gui
 
-	return {
+	local handles: LobbyHandles = {
 		folder = folder,
 		spawn = spawn,
 		queuePrompt = queuePrompt,
 		board = board,
 	}
+	return handles
+end
+
+-- Builds the lobby and keeps the handles for QueueService and
+-- LeaderboardService, which ask for them through their deps.
+function LobbyBuilder.start()
+	built = LobbyBuilder.build()
+end
+
+-- The handles of the lobby LobbyBuilder.start built.
+function LobbyBuilder.handles(): LobbyHandles
+	if built == nil then
+		error("LobbyBuilder.handles was called before LobbyBuilder.start; add LobbyBuilder to deps", 2)
+	end
+	return built
 end
 
 return LobbyBuilder

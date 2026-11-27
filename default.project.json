@@ -81,9 +81,13 @@
       "$className": "Workspace",
       "$properties": {
         "Gravity": 196.2,
+        "PlayerCharacterDestroyBehavior": "Enabled",
+        "ModelStreamingBehavior": "Improved",
         "StreamingEnabled": true,
+        "StreamingIntegrityMode": "PauseOutsideLoadedArea",
         "StreamingMinRadius": 128,
-        "StreamingTargetRadius": 512
+        "StreamingTargetRadius": 512,
+        "StreamOutBehavior": "Opportunistic"
       }
     }
   }

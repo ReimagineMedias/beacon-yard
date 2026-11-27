@@ -33,6 +33,10 @@ describe("FlagService.multiplier", function()
 		expect(FlagService.multiplier(true, nil)).toBe(2)
 	end)
 
+	it("refuses NaN and uses the default", function()
+		expect(FlagService.multiplier(true, 0 / 0)).toBe(2)
+	end)
+
 	it("clamps the number between 1 and the maximum", function()
 		expect(FlagService.multiplier(true, 99)).toBe(5)
 		expect(FlagService.multiplier(true, 0.2)).toBe(1)

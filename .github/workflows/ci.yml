@@ -39,6 +39,68 @@ jobs:
         run: selene src tests
       - name: selene unit
         run: selene unit
+      - name: selene plugins
+        run: selene plugins
+
+  specs:
+    name: unit specs (lune)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab # v0.2.1
+        with:
+          version: v1.2.0
+      - name: lune run scripts/lune/specs
+        run: lune run scripts/lune/specs
+      - name: lune run scripts/lune/check-challenge-modules
+        run: lune run scripts/lune/check-challenge-modules
+      - name: lune run scripts/lune/check-boot
+        run: lune run scripts/lune/check-boot
+      - name: lune run scripts/lune/smoke
+        run: lune run scripts/lune/smoke
+
+  luau-execution:
+    name: unit specs (roblox)
+    runs-on: ubuntu-latest
+    # Runs Jest-Lua and the smoke task on a real Roblox server: the test
+    # place is published to a dedicated CI experience (never the live game),
+    # then Luau execution tasks run tasks/run-specs.luau and tasks/smoke.luau.
+    # A pull request from a fork never gets the job (and GitHub withholds
+    # secrets from forks anyway), and without the three TEST_ secrets every
+    # step is skipped.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      ROBLOX_API_KEY: ${{ secrets.TEST_ROBLOX_API_KEY }}
+      TEST_UNIVERSE_ID: ${{ secrets.TEST_UNIVERSE_ID }}
+      TEST_PLACE_ID: ${{ secrets.TEST_PLACE_ID }}
+    steps:
+      - name: no test experience configured
+        if: env.ROBLOX_API_KEY == '' || env.TEST_UNIVERSE_ID == '' || env.TEST_PLACE_ID == ''
+        run: echo "Set TEST_ROBLOX_API_KEY, TEST_UNIVERSE_ID and TEST_PLACE_ID to run the specs on Roblox."
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: env.ROBLOX_API_KEY != '' && env.TEST_UNIVERSE_ID != '' && env.TEST_PLACE_ID != ''
+      - uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab # v0.2.1
+        if: env.ROBLOX_API_KEY != '' && env.TEST_UNIVERSE_ID != '' && env.TEST_PLACE_ID != ''
+        with:
+          version: v1.2.0
+      - name: build the test place
+        if: env.ROBLOX_API_KEY != '' && env.TEST_UNIVERSE_ID != '' && env.TEST_PLACE_ID != ''
+        run: |
+          wally install
+          mkdir -p build
+          rojo build test.project.json -o build/beacon-yard-tests.rbxl
+      - name: publish it to the test place
+        id: publish
+        if: env.ROBLOX_API_KEY != '' && env.TEST_UNIVERSE_ID != '' && env.TEST_PLACE_ID != ''
+        run: |
+          node scripts/publish-place.mjs "$TEST_PLACE_ID" build/beacon-yard-tests.rbxl | tee build/publish.log
+          node -e 'const m = /published version (\d+)/.exec(require("fs").readFileSync("build/publish.log", "utf8")); if (!m) process.exit(1); console.log("version=" + m[1])' >> "$GITHUB_OUTPUT"
+      - name: run the specs in a Luau execution task
+        if: env.ROBLOX_API_KEY != '' && env.TEST_UNIVERSE_ID != '' && env.TEST_PLACE_ID != ''
+        run: node scripts/run-luau-tests.mjs "$TEST_UNIVERSE_ID" "$TEST_PLACE_ID" "${{ steps.publish.outputs.version }}"
+      - name: run the smoke task in a Luau execution task
+        if: env.ROBLOX_API_KEY != '' && env.TEST_UNIVERSE_ID != '' && env.TEST_PLACE_ID != ''
+        run: node scripts/run-luau-tests.mjs "$TEST_UNIVERSE_ID" "$TEST_PLACE_ID" "${{ steps.publish.outputs.version }}" --script tasks/smoke.luau --pass-line "SMOKE DONE" --fail-line "SMOKE FAILED"
 
   types:
     name: type check
@@ -60,6 +122,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: node scripts/check-ids.mjs
         run: node scripts/check-ids.mjs
+      - name: node scripts/check-requires.mjs
+        run: node scripts/check-requires.mjs
 
   challenges:
     name: challenge index
@@ -68,6 +132,20 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: node scripts/check-challenges.mjs
         run: node scripts/check-challenges.mjs
+
+  data:
+    name: content data
+    runs-on: ubuntu-latest
+    # items.json and enemies.json through ContentRules, the other files
+    # through ContentSchema, and GeneratedTypes.luau must be up to date
+    # (fix: lune run scripts/check-data --write).
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab # v0.2.1
+        with:
+          version: v1.2.0
+      - name: lune run scripts/check-data
+        run: lune run scripts/check-data
 
   build:
     name: build
@@ -85,6 +163,8 @@ jobs:
           rojo build default.project.json -o build/beacon-yard.rbxlx
       - name: rojo build the unit-test place
         run: rojo build test.project.json -o build/beacon-yard-tests.rbxlx
+      - name: rojo build the Yard Zone plugin
+        run: rojo build plugin.project.json -o build/YardZone.rbxmx
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: beacon-yard-rbxlx

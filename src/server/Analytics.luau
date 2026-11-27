@@ -18,6 +18,7 @@ local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
 
 local DataService = require(script.Parent.DataService)
+local EconomyAudit = require(script.Parent.EconomyAudit)
 
 export type OnboardingStep = "Joined" | "FirstCoin" | "StartedDrill" | "SurvivedDrill" | "FirstPurchase"
 
@@ -27,6 +28,7 @@ local ONBOARDING: { OnboardingStep } = { "Joined", "FirstCoin", "StartedDrill", 
 local CURRENCY = "Coins"
 
 local Analytics = {}
+Analytics.deps = { "DataService" }
 
 local warned = false
 
@@ -75,6 +77,8 @@ end
 -- Enum.AnalyticsEconomyTransactionType name, such as "Gameplay" or "IAP".
 -- sku names what paid out, such as "CoinPickup".
 function Analytics.coinSource(player: Player, amount: number, balance: number, transactionType: string, sku: string)
+	-- Large grants get an audit record (EconomyAudit).
+	EconomyAudit.record(player, amount, balance, sku, Analytics.log)
 	safely(function()
 		AnalyticsService:LogEconomyEvent(
 			player,

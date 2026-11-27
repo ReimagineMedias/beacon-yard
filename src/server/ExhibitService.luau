@@ -5,7 +5,12 @@
 -- goes tight. The lamp's light and slow particles are visuals only.
 -- https://create.roblox.com/docs/en-us/physics/constraints/hinge
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local StreamingPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StreamingPlan"))
+
 local ExhibitService = {}
+ExhibitService.deps = { "MapBuilder" }
 
 local ROPE_LENGTH = 8
 local CRATE_SIZE = Vector3.new(3, 3, 3)
@@ -50,7 +55,8 @@ local function pointAttachment(parent: BasePart, name: string, position: Vector3
 	return joint
 end
 
-function ExhibitService.start(yard: Folder)
+function ExhibitService.start(deps: { MapBuilder: { handles: () -> { yard: Folder } } })
+	local yard = deps.MapBuilder.handles().yard
 	local previous = yard:FindFirstChild("PhysicsExhibit")
 	if previous then
 		previous:Destroy()
@@ -58,6 +64,8 @@ function ExhibitService.start(yard: Folder)
 
 	local exhibit = Instance.new("Model")
 	exhibit.Name = "PhysicsExhibit"
+	-- Atomic: the exhibit's ropes and pegs arrive together (m15).
+	StreamingPlan.apply(exhibit)
 
 	-- Corner cluster around (-18, 0, -18), outside the coin pads on radius 22.
 	-- The sign hangs off the post's outer face so the hinge starts with a gap.

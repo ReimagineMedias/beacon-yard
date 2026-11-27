@@ -10,7 +10,8 @@
 # rokit.toml. Run `wally install` first, so the packages are in the map.
 #
 # The Jest specs in unit/ are checked against a second sourcemap, the one
-# test.project.json makes, because they need the Jest dev packages.
+# test.project.json makes, because they need the Jest dev packages, and
+# the plugin against a third, from plugin.project.json.
 #
 # Usage: scripts/typecheck.sh
 #   LUAU_LSP=/path/to/luau-lsp  to use a binary that is not on PATH
@@ -49,6 +50,11 @@ rojo sourcemap test.project.json -o sourcemap.json
 	--sourcemap sourcemap.json \
 	--definitions="$types" \
 	--base-luaurc .luaurc \
-	unit
+	unit tasks
 
-echo "typecheck: src, tests and unit are clean"
+# The Yard Zone plugin (m15) has its own tree: plugin.project.json.
+rojo sourcemap plugin.project.json -o sourcemap.json
+
+"$lsp" analyze 	--sourcemap sourcemap.json 	--definitions="$types" 	--base-luaurc .luaurc 	plugins
+
+echo "typecheck: src, tests, unit, tasks and plugins are clean"

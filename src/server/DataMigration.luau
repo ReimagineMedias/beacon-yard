@@ -46,6 +46,26 @@ function DataMigration.template(): ProfileData
 	}
 end
 
+-- Fills every field a later milestone added, the way ProfileStore's
+-- Reconcile does for a stored profile: a missing key gets the template's
+-- value (tables copied), a key that is present is left alone, nested
+-- tables are filled the same way. Pure, so the frozen fixtures in
+-- DataMigration.spec can prove every old profile shape loads complete.
+function DataMigration.reconcile(data: { [string]: unknown }): { [string]: unknown }
+	local function fill(target: { [string]: unknown }, template: { [string]: unknown })
+		for key, value in template do
+			local current = target[key]
+			if current == nil then
+				target[key] = if typeof(value) == "table" then table.clone(value :: { [string]: unknown }) else value
+			elseif typeof(current) == "table" and typeof(value) == "table" then
+				fill(current :: { [string]: unknown }, value :: { [string]: unknown })
+			end
+		end
+	end
+	fill(data, (DataMigration.template() :: unknown) :: { [string]: unknown })
+	return data
+end
+
 -- Reads a BeaconYard_v1 value. Anything that is not a table (nil for a
 -- player who never played before m10) returns nil. Bad fields fall back
 -- to 0 and false rather than failing the whole import.

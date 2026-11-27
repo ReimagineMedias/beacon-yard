@@ -57,11 +57,14 @@ local AnnounceService = require(childModule(serverFolder, "AnnounceService")) ::
 
 type RoundPhase = Types.RoundPhase
 
-type RoundOptions = {
-	prompt: ProximityPrompt,
-	gateLeft: BasePart,
-	gateRight: BasePart,
-	setDroneActive: (boolean) -> (),
+-- What start needs from its deps: the yard's parts, and the two enemies,
+-- which the drill switches on and off. RoundService requires neither enemy
+-- for anything else, so the enemies could depend on the round later
+-- without a cycle.
+type Deps = {
+	MapBuilder: { handles: () -> { beaconPrompt: ProximityPrompt, gateLeft: BasePart, gateRight: BasePart } },
+	DroneService: { setActive: (boolean) -> () },
+	CrawlerService: { setActive: (boolean) -> () },
 }
 
 local GATE_STUD_OFFSET = 9
@@ -69,6 +72,16 @@ local GATE_TWEEN_SECONDS = 1
 local GATE_TWEEN = TweenInfo.new(GATE_TWEEN_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local RoundService = {}
+RoundService.deps = {
+	"AnnounceService",
+	"Analytics",
+	"BadgeAwards",
+	"CrawlerService",
+	"DataService",
+	"DroneService",
+	"MapBuilder",
+	"Remotes",
+}
 
 local started = false
 
@@ -119,15 +132,21 @@ local function awardSurvival()
 	end
 end
 
-function RoundService.start(options: RoundOptions)
+function RoundService.start(deps: Deps)
 	if started then
 		return
 	end
 	started = true
 
-	local prompt = options.prompt
-	local gateLeft = options.gateLeft
-	local gateRight = options.gateRight
+	local map = deps.MapBuilder.handles()
+	local prompt = map.beaconPrompt
+	local gateLeft = map.gateLeft
+	local gateRight = map.gateRight
+	-- Both enemies switch on and off with the drill.
+	local function setEnemiesActive(on: boolean)
+		deps.DroneService.setActive(on)
+		deps.CrawlerService.setActive(on)
+	end
 	local closedLeft = gateLeft.CFrame
 	local closedRight = gateRight.CFrame
 	local openLeft = closedLeft + Vector3.new(-GATE_STUD_OFFSET, 0, 0)
@@ -175,7 +194,7 @@ function RoundService.start(options: RoundOptions)
 		pcall(AnnounceService.say, "Drill started")
 		tweenGates(true)
 		setDrillLight(true)
-		options.setDroneActive(true)
+		setEnemiesActive(true)
 		waitUntil(activeEnds)
 
 		awardSurvival()
@@ -186,7 +205,7 @@ function RoundService.start(options: RoundOptions)
 		publish(phase, cooldownEnds)
 		tweenGates(false)
 		setDrillLight(false)
-		options.setDroneActive(false)
+		setEnemiesActive(false)
 		waitUntil(cooldownEnds)
 
 		phase = "Idle"

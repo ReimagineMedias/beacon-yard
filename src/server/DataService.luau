@@ -23,6 +23,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Remotes = require(script.Parent.Remotes)
 local DataMigration = require(script.Parent.DataMigration)
+local PlayerState = require(script.Parent.PlayerState)
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -64,6 +65,7 @@ local ProfileStore = require(packages:WaitForChild("ProfileStore")) :: ProfileSt
 local SAVE_WAIT_SECONDS = 10
 
 local DataService = {}
+DataService.deps = { "PlayerState", "Remotes" }
 
 local playerStore = ProfileStore.New(Config.PROFILE_STORE_NAME, DataMigration.template())
 
@@ -110,6 +112,9 @@ local function pushCoins(player: Player)
 	if data and stat then
 		stat.Value = data.coins
 	end
+	if data then
+		PlayerState.set(player, "coins", data.coins)
+	end
 end
 
 -- The BeaconYard_v1 record from m09 and earlier, read once per player.
@@ -142,6 +147,10 @@ local function ensureLeaderstats(player: Player, data: ProfileData)
 	coins.Parent = leaderstats
 	leaderstats.Parent = player
 	coinStats[player] = coins
+	PlayerState.set(player, "coins", data.coins)
+	PlayerState.set(player, "speedOwned", data.speedOwned)
+	-- The profile is in: the client gets its first snapshot (m15).
+	PlayerState.sendSnapshot(player)
 end
 
 function DataService.applySpeed(player: Player)
@@ -321,6 +330,7 @@ function DataService.setSpeedOwned(player: Player, owned: boolean)
 		return
 	end
 	data.speedOwned = owned
+	PlayerState.set(player, "speedOwned", owned)
 end
 
 -- Saves now and waits for ProfileStore to confirm the write. Returns

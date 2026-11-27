@@ -21,3 +21,6 @@ DevPackages/
 # Built from your ids by scripts/gen-assets.mjs
 assets/roblox/*.rbxmx
 assets/materials/*.rbxmx
+
+# Your account's uploaded asset ids, from lune run scripts/lune/upload-assets
+assets/upload-manifest.json

@@ -7,6 +7,7 @@
 local TextChatService = game:GetService("TextChatService")
 
 local AnnounceService = {}
+AnnounceService.deps = {}
 
 local function remotesFolder(): Folder?
 	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")

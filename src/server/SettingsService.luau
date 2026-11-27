@@ -9,7 +9,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Remotes = require(script.Parent.Remotes)
+local PlayerScopes = require(script.Parent.PlayerScopes)
+local RemoteGuard = require(script.Parent.RemoteGuard)
 
 local Types = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Types"))
 
@@ -19,8 +20,10 @@ local SETTINGS: { SettingName } = { "ReducedMotion", "LargeText" }
 local MIN_GAP_SECONDS = 0.1
 
 local SettingsService = {}
+SettingsService.deps = { "PlayerScopes", "RemoteGuard", "Remotes" }
 
 local started = false
+-- Each player's scope removes their entry when they leave.
 local lastChange: { [Player]: number } = {}
 
 local function parseName(value: unknown): SettingName?
@@ -43,6 +46,9 @@ function SettingsService.set(player: Player, name: unknown, value: unknown): boo
 end
 
 local function onPlayerAdded(player: Player)
+	PlayerScopes.For(player):Add(function()
+		lastChange[player] = nil
+	end)
 	for _, setting in SETTINGS do
 		if typeof(player:GetAttribute(setting)) ~= "boolean" then
 			player:SetAttribute(setting, false)
@@ -56,7 +62,8 @@ function SettingsService.start()
 	end
 	started = true
 
-	Remotes.get("SetSetting").OnServerEvent:Connect(function(player: Player, name: unknown, value: unknown)
+	-- RemoteGuard checks the rate and the setting's shape first (m15).
+	RemoteGuard.connect("SetSetting", function(player: Player, name: unknown, value: unknown)
 		local now = os.clock()
 		local previous = lastChange[player]
 		if previous ~= nil and now - previous < MIN_GAP_SECONDS then
@@ -67,9 +74,6 @@ function SettingsService.start()
 	end)
 
 	Players.PlayerAdded:Connect(onPlayerAdded)
-	Players.PlayerRemoving:Connect(function(player: Player)
-		lastChange[player] = nil
-	end)
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player)
 	end

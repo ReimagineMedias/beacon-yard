@@ -47,6 +47,7 @@ local FLAG_KEY = "scrap_rush"
 local MULTIPLIER_KEY = "scrap_rush_multiplier"
 
 local FlagService = {}
+FlagService.deps = { "Remotes" }
 
 -- The keys this service reads. Each is read once per snapshot version.
 local KEYS = { FLAG_KEY, MULTIPLIER_KEY }

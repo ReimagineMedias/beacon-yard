@@ -21,6 +21,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ids = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ids"))
+local PlayerScopes = require(script.Parent.PlayerScopes)
 
 export type BadgeKey = "FIRST_DRILL" | "DRONE_DOWN"
 -- off: the id is 0. already: tried this session. queued: the award runs now.
@@ -32,7 +33,9 @@ local BADGE_IDS: { [BadgeKey]: number } = {
 }
 
 local BadgeAwards = {}
+BadgeAwards.deps = { "PlayerScopes" }
 
+-- Each player's scope removes their entry when they leave.
 local tried: { [Player]: { [BadgeKey]: boolean } } = {}
 local enabled: { [number]: boolean } = {}
 local started = false
@@ -101,11 +104,21 @@ function BadgeAwards.award(player: Player, key: BadgeKey): AwardResult
 	return "queued"
 end
 
+local function onPlayerAdded(player: Player)
+	PlayerScopes.For(player):Add(function()
+		tried[player] = nil
+	end)
+end
+
 function BadgeAwards.start()
 	if started then
 		return
 	end
 	started = true
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in Players:GetPlayers() do
+		onPlayerAdded(player)
+	end
 	local off: { string } = {}
 	for key, badgeId in BADGE_IDS do
 		if badgeId <= 0 then
@@ -116,9 +129,6 @@ function BadgeAwards.start()
 		table.sort(off)
 		warn("[Ids] " .. table.concat(off, ", ") .. " is 0, so that badge is never awarded. Set it in Ids.local.luau.")
 	end
-	Players.PlayerRemoving:Connect(function(player: Player)
-		tried[player] = nil
-	end)
 end
 
 return BadgeAwards

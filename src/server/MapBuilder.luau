@@ -14,6 +14,8 @@ local Workspace = game:GetService("Workspace")
 
 local AssetModels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AssetModels"))
 local MeshForge = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MeshForge"))
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local StreamingPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StreamingPlan"))
 local WorldLook = require(script.Parent.WorldLook)
 
 export type MapHandles = {
@@ -28,6 +30,9 @@ export type MapHandles = {
 }
 
 local MapBuilder = {}
+MapBuilder.deps = { "WorldLook" }
+
+local built: MapHandles? = nil
 
 local DIRT = Color3.fromRGB(42, 40, 38)
 local STONE = Color3.fromRGB(62, 66, 74)
@@ -204,6 +209,8 @@ function MapBuilder.build(): MapHandles
 
 	local beacon = Instance.new("Model")
 	beacon.Name = "Beacon"
+	-- Persistent: every client has the beacon from the start (m15).
+	StreamingPlan.apply(beacon)
 	beacon.Parent = yard
 
 	local pedestal = anchoredPart(
@@ -389,9 +396,18 @@ function MapBuilder.build(): MapHandles
 	end
 
 	local beaconSign = stationSign("BeaconSign", Vector3.new(0, 4.2, -8), "BEACON", "Hold E to start the drill")
-	local shopSign =
-		stationSign("ShopSign", Vector3.new(22, 4.2, 22), "QUARTERMASTER", "Speed 25   Shield 40   Pack 50")
-	local coinSign = stationSign("CoinSign", Vector3.new(-16, 3.6, 16), "COIN PADS", "Touch a pad. +5 coins")
+	local shopSign = stationSign(
+		"ShopSign",
+		Vector3.new(22, 4.2, 22),
+		"QUARTERMASTER",
+		string.format("Speed %d   Shield %d   Pack %d", Config.SPEED_PRICE, Config.SHIELD_PRICE, Config.COIN_PACK_COINS)
+	)
+	local coinSign = stationSign(
+		"CoinSign",
+		Vector3.new(-16, 3.6, 16),
+		"COIN PADS",
+		string.format("Touch a pad. +%d coins", Config.COIN_VALUE)
+	)
 	local gateSign = stationSign("GateSign", Vector3.new(12, 6.2, 40), "YARD GATE", "Opens while the drill is active")
 
 	local function glow(parent: BasePart, color: Color3, range: number, brightness: number, shadows: boolean)
@@ -460,7 +476,7 @@ function MapBuilder.build(): MapHandles
 		)
 	end
 
-	return {
+	local handles: MapHandles = {
 		yard = yard,
 		pads = pads,
 		beaconPrompt = beaconPrompt,
@@ -470,6 +486,22 @@ function MapBuilder.build(): MapHandles
 		droneSpawn = droneSpawn,
 		crawlerSpawn = crawlerSpawn,
 	}
+	return handles
+end
+
+-- Builds the yard and keeps the handles, so the services that need a map
+-- part ask for them through their deps (MapBuilder.handles) instead of
+-- receiving them from the boot script.
+function MapBuilder.start()
+	built = MapBuilder.build()
+end
+
+-- The handles of the yard MapBuilder.start built.
+function MapBuilder.handles(): MapHandles
+	if built == nil then
+		error("MapBuilder.handles was called before MapBuilder.start; add MapBuilder to deps", 2)
+	end
+	return built
 end
 
 return MapBuilder

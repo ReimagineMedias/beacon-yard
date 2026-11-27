@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local Teams = game:GetService("Teams")
 
 local TeamService = {}
+TeamService.deps = {}
 
 function TeamService.start()
 	local existing = Teams:FindFirstChild("Drillers")

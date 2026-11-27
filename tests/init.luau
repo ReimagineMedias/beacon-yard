@@ -43,7 +43,17 @@ local Ids = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ids")
 }
 
 -- The server creates these in Remotes.init before any client asks.
-local EXPECTED_REMOTES = { "RoundState", "Feedback", "ShopOpen", "ShopBuy", "Swing", "SetSetting" }
+local EXPECTED_REMOTES = {
+	"RoundState",
+	"Feedback",
+	"ShopOpen",
+	"ShopBuy",
+	"Swing",
+	"SetSetting",
+	"State",
+	"StateSync",
+	"GrantCoins",
+}
 
 type ProfileData = {
 	coins: number,
@@ -135,6 +145,8 @@ type BoardApi = {
 	rows: () -> { { name: string, score: number } }?,
 	useStore: (name: string?) -> (),
 }
+-- The server's drone table (DroneService.first), read-only here.
+type LiveDrone = { position: Vector3, health: number, stunnedUntil: number }
 type CrawlerFacts = { stunned: boolean, targetDistance: number?, pathFailed: boolean }
 type BrainApi = {
 	nextState: (state: string, facts: CrawlerFacts) -> string,
@@ -183,6 +195,10 @@ local QueueService = require(serverModule("QueueService")) :: QueueApi
 local LeaderboardService = require(serverModule("LeaderboardService")) :: BoardApi
 local PlaceRole = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlaceRole")) :: RoleApi
 local CrawlerService = require(serverModule("CrawlerService")) :: CrawlerApi
+local DroneService = require(serverModule("DroneService")) :: { first: () -> LiveDrone? }
+local DroneVisual = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DroneVisual")) :: {
+	build: (pivot: CFrame) -> { model: Model },
+}
 local PassService = require(serverModule("PassService")) :: PassApi
 local BadgeAwards = require(serverModule("BadgeAwards")) :: BadgeApi
 local Analytics = require(serverModule("Analytics")) :: AnalyticsApi
@@ -250,16 +266,10 @@ local function phase(): string
 	return ""
 end
 
-local function droneRoot(): BasePart?
-	local yard = workspace:FindFirstChild("Yard")
-	local model = yard and yard:FindFirstChild("Drone")
-	if model and model:IsA("Model") then
-		local root = model:FindFirstChild("Root")
-		if root and root:IsA("BasePart") then
-			return root
-		end
-	end
-	return nil
+-- The server's drone (m15): a table in DroneService with no part in
+-- Workspace, so ask DroneService rather than look in Workspace.Yard.
+local function liveDrone(): LiveDrone?
+	return DroneService.first()
 end
 
 local function healthOf(root: BasePart): number
@@ -555,14 +565,14 @@ local function run()
 	RoundService.requestStart(player)
 
 	local becameActive = waitFor(3, function()
-		return phase() == "Active" and droneRoot() ~= nil
+		return phase() == "Active" and liveDrone() ~= nil
 	end)
 	expect("round_active", becameActive, "phase stayed " .. phase())
 
-	-- The drone is a rig: four rotors on Motor6D joints, free to turn. The
-	-- code-only stand-in and the uploaded model share this layout.
-	local rigRoot = droneRoot()
-	local rigModel = if rigRoot then rigRoot.Parent else nil
+	-- The drone body clients draw (DroneVisual) is a rig: four rotors on
+	-- Motor6D joints, free to turn. The server has no body, so build one
+	-- here. The code-only stand-in and the uploaded model share this layout.
+	local rigModel: Model? = DroneVisual.build(CFrame.new(0, 300, 0)).model
 	local motors = 0
 	local freeRotors = 0
 	if rigModel ~= nil then
@@ -577,17 +587,20 @@ local function run()
 			end
 		end
 	end
+	if rigModel ~= nil then
+		rigModel:Destroy()
+	end
 	expect(
 		"drone_rig",
 		motors == 4 and freeRotors == 4,
 		string.format("rotor motors %d, unanchored rotors %d", motors, freeRotors)
 	)
 
-	local root = droneRoot()
+	local drone = liveDrone()
 	local humanoidNow = humanoidOf(player)
-	if root and humanoidNow then
+	if drone and humanoidNow then
 		local healthBefore = humanoidNow.Health
-		place(player, CFrame.new(root.Position + Vector3.new(2, 0, 0)))
+		place(player, CFrame.new(drone.position + Vector3.new(2, 0, 0)))
 		local damaged = waitFor(1.5, function()
 			local current = humanoidOf(player)
 			return current ~= nil and current.Health <= healthBefore - Config.DRONE_DAMAGE + 0.1
@@ -599,53 +612,53 @@ local function run()
 			damaged and math.abs(dropped - Config.DRONE_DAMAGE) < 0.2,
 			string.format("health drop %.1f, wanted %d", dropped, Config.DRONE_DAMAGE)
 		)
-		place(player, CFrame.new(root.Position + Vector3.new(8, 1.5, 0)))
+		place(player, CFrame.new(drone.position + Vector3.new(8, 1.5, 0)))
 	else
 		fail("drone_damage", "drone or humanoid missing")
 	end
 
 	local wrenchReady = equipWrench(player)
-	local swingRoot = droneRoot()
-	if not wrenchReady or swingRoot == nil then
+	local swingDrone = liveDrone()
+	if not wrenchReady or swingDrone == nil then
 		fail("wrench_kill", "wrench or drone missing")
 	else
 		local head = player.Character and player.Character:FindFirstChild("Head")
 		if head == nil or not head:IsA("BasePart") then
 			fail("wrench_kill", "no head")
 		else
-			local readings = { healthOf(swingRoot) }
+			local readings = { swingDrone.health }
 			for _ = 1, 3 do
 				local origin = head.Position
-				local aim = swingRoot.Position - origin
+				local aim = swingDrone.position - origin
 				CombatService.trySwing(player, origin, aim)
 				task.wait(0.45)
-				if swingRoot.Parent then
-					table.insert(readings, healthOf(swingRoot))
+				if swingDrone.health > 0 then
+					table.insert(readings, swingDrone.health)
 				else
 					table.insert(readings, -1)
 					break
 				end
 			end
-			local killed = swingRoot.Parent == nil
+			local killed = swingDrone.health <= 0 and liveDrone() ~= swingDrone
 			expect(
 				"wrench_kill",
 				killed and readings[1] == 100 and readings[2] == 66 and readings[3] == 32,
-				string.format("health %s parent=%s", table.concat(readings, ","), tostring(swingRoot.Parent))
+				string.format("health %s killed=%s", table.concat(readings, ","), tostring(killed))
 			)
 		end
 	end
 
 	player:SetAttribute("ShieldCharges", 1)
 	local respawnedDrone = waitFor(5, function()
-		return droneRoot() ~= nil
+		return liveDrone() ~= nil
 	end)
-	local shieldRoot = droneRoot()
+	local shieldDrone = liveDrone()
 	local shieldedHumanoid = humanoidOf(player)
-	if not respawnedDrone or shieldRoot == nil or shieldedHumanoid == nil then
+	if not respawnedDrone or shieldDrone == nil or shieldedHumanoid == nil then
 		fail("shield_absorb", "drone did not respawn")
 	else
 		local healthBefore = shieldedHumanoid.Health
-		place(player, CFrame.new(shieldRoot.Position + Vector3.new(2, 0, 0)))
+		place(player, CFrame.new(shieldDrone.position + Vector3.new(2, 0, 0)))
 		local absorbed = waitFor(1.5, function()
 			return player:GetAttribute("ShieldCharges") == 0
 		end)
@@ -667,10 +680,10 @@ local function run()
 		place(player, CFrame.new(-40, 8, -40))
 		task.wait(1.15)
 		local afterShield = humanoidOf(player)
-		local liveRoot = droneRoot()
-		if afterShield and liveRoot then
+		local liveDroneNow = liveDrone()
+		if afterShield and liveDroneNow then
 			local beforeSecond = afterShield.Health
-			place(player, CFrame.new(liveRoot.Position + Vector3.new(2, 0, 0)))
+			place(player, CFrame.new(liveDroneNow.position + Vector3.new(2, 0, 0)))
 			local second = waitFor(1.5, function()
 				local current = humanoidOf(player)
 				return current ~= nil and current.Health <= beforeSecond - Config.DRONE_DAMAGE + 0.1
@@ -1250,6 +1263,18 @@ local function run()
 			stepNow
 		)
 	)
+
+	-- Engineering at scale (m15): boot, lifetimes, state, network, guard.
+	local scaleChecks = require(script:WaitForChild("scale")) :: (
+		player: Player,
+		helpers: {
+			expect: (name: string, ok: boolean, reason: string) -> (),
+			skip: (name: string, reason: string) -> (),
+			waitFor: (seconds: number, predicate: () -> boolean) -> boolean,
+			coinValue: (player: Player) -> number,
+		}
+	) -> ()
+	scaleChecks(player, { expect = expect, skip = skip, waitFor = waitFor, coinValue = coinValue })
 
 	local dataStore = DataService.store()
 	if dataStore == nil then

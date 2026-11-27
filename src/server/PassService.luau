@@ -24,6 +24,7 @@ local Ids = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ids")
 local ATTRIBUTE = "SpeedPass"
 
 local PassService = {}
+PassService.deps = { "DataService", "Remotes" }
 
 local started = false
 

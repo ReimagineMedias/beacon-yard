@@ -45,6 +45,7 @@ local SLOTS: { [Slot]: SlotStyle } = {
 }
 
 local WorldLook = {}
+WorldLook.deps = {}
 
 local function effect(className: string, name: string): Instance
 	local existing = Lighting:FindFirstChild(name)

@@ -1,10 +1,12 @@
 --!strict
 
--- The HUD is local. It copies coins from leaderstats, which the server
--- writes, and it does not decide the round. Remaining time is endsAt
--- minus workspace:GetServerTimeNow(), refreshed about ten times a
--- second, so every client reads the same server clock. Anything can
--- arrive on a remote, so the HUD checks each payload before it uses it.
+-- The HUD is local. It shows the coins and the round from the player's
+-- replicated state (Store, from m15), which the server writes, and it does
+-- not decide the round. Remaining time is endsAt minus
+-- workspace:GetServerTimeNow(), refreshed about ten times a second, so
+-- every client reads the same server clock. The round arrives in the
+-- snapshot, so a player who joins mid-drill sees Active and the same
+-- countdown at once. The HUD checks the round before it uses it.
 -- Toast text arrives on a client-only BindableEvent that SoundClient
 -- fires for each Feedback. ResetOnSpawn is false because a
 -- StarterPlayerScripts LocalScript does not re-run when the character
@@ -20,6 +22,7 @@ local UiScale = require(sharedFolder:WaitForChild("UiScale")) :: {
 }
 
 local Accessibility = require(script.Parent.Accessibility)
+local Store = require(script.Parent.Store)
 
 local MAX_TOASTS = 4
 
@@ -54,15 +57,6 @@ local function toastBindable(): BindableEvent
 	created.Name = "Toast"
 	created.Parent = folder
 	return created
-end
-
-local function remoteEvent(name: string): RemoteEvent
-	local folder = ReplicatedStorage:WaitForChild("Remotes")
-	local child = folder:WaitForChild(name)
-	if not child:IsA("RemoteEvent") then
-		error(name .. " is not a RemoteEvent")
-	end
-	return child
 end
 
 local function corner(parent: Instance, radius: number)
@@ -264,11 +258,13 @@ function Hud.start()
 		end
 	end
 
-	local roundState = remoteEvent("RoundState")
-	roundState.OnClientEvent:Connect(function(...: unknown)
-		local values: { unknown } = { ... }
-		local nextPhase: RoundPhase? = parsePhase(values[1])
-		local nextEndsAt = values[2]
+	-- The round comes from the player's replicated state (Store, m15),
+	-- not from a RoundState event, so a player who joins mid-drill gets
+	-- Active and the same end time from the first snapshot. watch also
+	-- runs now with whatever the store holds.
+	Store.watch("round", function(round: { phase: unknown, endsAt: unknown })
+		local nextPhase: RoundPhase? = parsePhase(round.phase)
+		local nextEndsAt = round.endsAt
 		if nextPhase == nil or typeof(nextEndsAt) ~= "number" then
 			return
 		end
@@ -284,40 +280,9 @@ function Hud.start()
 		end
 	end)
 
-	task.spawn(function()
-		local function findChild(parent: Instance, name: string): Instance?
-			local deadline = os.clock() + 15
-			while os.clock() < deadline do
-				local child = parent:FindFirstChild(name)
-				if child then
-					return child
-				end
-				task.wait(0.1)
-			end
-			return parent:FindFirstChild(name)
-		end
-
-		local leaderstats = findChild(player, "leaderstats")
-		if leaderstats == nil then
-			warn("[BeaconHud] leaderstats did not arrive")
-			return
-		end
-		local coins = findChild(leaderstats, "Coins")
-		if coins == nil then
-			warn("[BeaconHud] leaderstats.Coins did not arrive")
-			return
-		end
-		if not coins:IsA("IntValue") then
-			warn("[BeaconHud] leaderstats.Coins is not an IntValue")
-			return
-		end
-
-		local function showCoins()
-			coinsLabel.Text = string.format("Coins  %d", coins.Value)
-		end
-
-		showCoins()
-		coins:GetPropertyChangedSignal("Value"):Connect(showCoins)
+	-- Coins come from the same copy, the one the shop reads.
+	Store.watch("coins", function(coins: number)
+		coinsLabel.Text = string.format("Coins  %d", coins)
 	end)
 
 	-- First join only. This LocalScript does not re-run on respawn.

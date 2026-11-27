@@ -1,0 +1,13 @@
+{
+  "name": "YardZone",
+  "tree": {
+    "$path": "plugins/YardZone",
+    "Shared": {
+      "$className": "Folder",
+      "ContentSchema": { "$path": "src/shared/ContentSchema.luau" },
+      "ZoneExport": { "$path": "src/shared/ZoneExport.luau" },
+      "ZoneValidator": { "$path": "src/shared/ZoneValidator.luau" },
+      "zones": { "$path": "src/shared/data/zones.json" }
+    }
+  }
+}

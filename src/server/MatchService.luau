@@ -30,11 +30,8 @@ local Config = require(Shared:WaitForChild("Config")) :: {
 	MATCH_RETURN_SECONDS: number,
 }
 
-export type Options = {
-	requestStart: (player: Player) -> (),
-}
-
 local MatchService = {}
+MatchService.deps = { "DataService", "Remotes", "RoundService" }
 
 local started = false
 
@@ -77,7 +74,7 @@ local function coinsOf(player: Player): number
 	return 0
 end
 
-local function runMatch(options: Options)
+local function runMatch(requestStart: (player: Player) -> ())
 	local first = Players:GetPlayers()[1]
 	while first == nil do
 		task.wait(0.5)
@@ -94,7 +91,7 @@ local function runMatch(options: Options)
 		before[player] = coinsOf(player)
 	end
 	Remotes.fireAll("Feedback", "toast", "The drill starts now")
-	options.requestStart(first)
+	requestStart(first)
 
 	-- Active first, then back to Idle when the cooldown ends.
 	waitFor(10, function()
@@ -124,12 +121,16 @@ local function runMatch(options: Options)
 	end
 end
 
-function MatchService.start(options: Options)
+function MatchService.start(deps: { RoundService: { requestStart: (player: Player) -> () } })
 	if started then
 		return
 	end
 	started = true
-	task.spawn(runMatch, options)
+	-- RoundService.start installs the real requestStart, so call it through
+	-- the table when the match begins.
+	task.spawn(runMatch, function(player: Player)
+		deps.RoundService.requestStart(player)
+	end)
 end
 
 return MatchService

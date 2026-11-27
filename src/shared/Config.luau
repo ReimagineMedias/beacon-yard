@@ -5,34 +5,46 @@
 -- the value every other script reads. Ids that belong to a Roblox account
 -- are not gameplay numbers; they live in Ids.luau. The sounds are built-in
 -- files that ship with Studio, so they need no id.
+--
+-- From m15 the content numbers (prices, enemy stats, rewards) live in the
+-- JSON files in Shared/data, which designers edit and CI checks.
+-- Config still has the same keys, so every script reads them the same
+-- way; only their source moved. Tuning, timers and plumbing stay here.
+
+local Content = require(script.Parent.Content)
+local ContentRules = require(script.Parent.ContentRules)
+local ShopLabels = require(script.Parent.ShopLabels)
+
+local drone = Content.enemy("Drone")
+local crawler = Content.enemy("Crawler")
 
 local Config = {
 	ROUND_SECONDS = 40,
 	COOLDOWN_SECONDS = 8,
-	COIN_VALUE = 5,
+	COIN_VALUE = Content.reward("CoinPickup").coins,
 	COIN_RESPAWN_SECONDS = 4,
-	SURVIVAL_BONUS = 10,
-	DRONE_SPEED = 12,
-	DRONE_DAMAGE = 15,
-	DRONE_HIT_COOLDOWN = 1,
-	DRONE_MAX_HEALTH = 100,
+	SURVIVAL_BONUS = Content.reward("SurvivalBonus").coins,
+	DRONE_SPEED = drone.speed,
+	DRONE_DAMAGE = drone.damage,
+	DRONE_HIT_COOLDOWN = drone.hitCooldown,
+	DRONE_MAX_HEALTH = drone.maxHealth,
 	WRENCH_DAMAGE = 34,
 	WRENCH_RANGE = 14,
 	STUN_SECONDS = 1.6,
 	WALK_SPEED = 16,
 	BOOST_SPEED = 24,
-	SPEED_PRICE = 25,
-	SHIELD_PRICE = 40,
-	COIN_PACK_COINS = 50,
+	SPEED_PRICE = Content.price("Speed"),
+	SHIELD_PRICE = Content.price("Shield"),
+	COIN_PACK_COINS = Content.reward("CoinPack").coins,
 	-- The scrap crawler (m08): a ground NPC that paths around the scrap
 	-- stacks. Distances are studs, times are seconds.
-	CRAWLER_SPEED = 11,
-	CRAWLER_DAMAGE = 10,
-	CRAWLER_MAX_HEALTH = 68,
-	CRAWLER_HIT_COOLDOWN = 1.2,
+	CRAWLER_SPEED = crawler.speed,
+	CRAWLER_DAMAGE = crawler.damage,
+	CRAWLER_MAX_HEALTH = crawler.maxHealth,
+	CRAWLER_HIT_COOLDOWN = crawler.hitCooldown,
 	CRAWLER_STUN_SECONDS = 1.2,
 	CRAWLER_RESPAWN_SECONDS = 6,
-	CRAWLER_BOUNTY = 8,
+	CRAWLER_BOUNTY = crawler.bounty,
 	CRAWLER_ATTACK_RANGE = 4,
 	CRAWLER_SIGHT_RANGE = 40,
 	CRAWLER_REPATH_DISTANCE = 6,
@@ -78,6 +90,39 @@ local Config = {
 	VFX_IMPACT_SPARKS = 10,
 	-- Reduced motion keeps this share of every particle burst.
 	VFX_REDUCED_SHARE = 0.3,
+	-- Network budget per player, bytes per second, by system (m15).
+	-- NetMeter compares each system's measured rate with these.
+	NET_BUDGETS = {
+		DroneStream = 400,
+		PlayerState = 200,
+		Feedback = 200,
+		RoundState = 50,
+	} :: { [string]: number },
+	-- The drone reaches clients as a packed snapshot (DronePacket)
+	-- DRONE_STREAM_HZ times a second, only to players Relevance picks.
+	DRONE_STREAM_HZ = 10,
+	-- Clients draw the drone this many seconds in the past, so there is
+	-- almost always a packet on each side of the moment they draw.
+	DRONE_INTERP_DELAY = 0.1,
+	-- Strikes (m15). Every strike is logged and shared; only with
+	-- STRIKES_ENFORCE true does a verdict kick or ban. Turn it on after a
+	-- rule has watched real traffic without false positives.
+	STRIKES_ENFORCE = false,
+	STRIKE_STORE_NAME = "BeaconYard_Strikes",
+	STRIKE_TOPIC = "ExploitStrikes",
+	STRIKE_SAVE_SECONDS = 30,
+	-- Milliseconds per server frame each system may use under load
+	-- (LoadHarness, m15). A 60 Hz frame is 16.7 ms for everything.
+	FRAME_BUDGETS_MS = {
+		Frame = 16.7,
+		CrawlerService = 3,
+		BotMovement = 0.5,
+		PlayerState = 1,
+		["RemoteGuard+Swing"] = 1,
+		DroneStream = 0.5,
+	} :: { [string]: number },
+	-- A coin grant this large or larger gets an EconomyAudit record.
+	AUDIT_GRANT_THRESHOLD = 50,
 	-- Drone rotor spin, in radians per second (m13).
 	ROTOR_SPIN_SPEED = 40,
 	ROTOR_STUNNED_SPEED = 3,
@@ -94,5 +139,25 @@ local Config = {
 		deny = { file = "rbxasset://sounds/volume_slider.ogg", pitch = 0.6, volume = 0.7 },
 	},
 }
+
+-- items.json and enemies.json are checked by ContentRules here, because
+-- the wrench damage is a Config number. CI runs the same rules
+-- (`lune run scripts/check-data`), so a broken row stops here only when
+-- someone skipped CI. ShopLabels holds the same keys as Strings.csv.
+do
+	local strings: { [string]: boolean } = {}
+	for key in ShopLabels.source() do
+		strings[key] = true
+	end
+	local files = Content.files()
+	local problems = ContentRules.validate(
+		({ items = files.items, enemies = files.enemies } :: unknown) :: ContentRules.Content,
+		strings,
+		Config.WRENCH_DAMAGE
+	)
+	if #problems > 0 then
+		error("[Config] items.json or enemies.json is not valid:\n  " .. table.concat(problems, "\n  "), 0)
+	end
+end
 
 return Config

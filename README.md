@@ -59,6 +59,7 @@ The table follows course order. Earlier versions of the tags are archived under 
 | `m12-money` | A Speed Pass game pass, two badges with safe award rules, an onboarding funnel and coin economy events |
 | `m13-art-pass` | A rigged drone whose rotors spin on Motor6D joints, and MaterialVariants from four CC0 texture sets |
 | `m14-ship` | Type check in CI, Jest-Lua specs, streaming, a French and Spanish shop, an event flag from Experience Configs, and Open Cloud deploys |
+| `m15-scale` | A dependency-ordered boot, player lifetimes, one replicated state, content as validated data, a packed drone stream with lag-compensated hits, one guard for every remote, strikes shared across servers, a load harness, specs on Lune and on Roblox in CI, and a designer plugin |
 
 To read or run a milestone, check out its tag. A worktree keeps your own branch untouched:
 
@@ -89,7 +90,7 @@ rojo build test.project.json -o beacon-yard-tests.rbxlx
 
 Open `beacon-yard-tests.rbxlx` in Studio, stay in Edit mode, and run the contents of `unit/run.server.luau` from the command bar (or with Studio MCP `execute_luau` on the Edit datamodel). Pressing Play does not work: Jest-Lua loads each spec with `debug.loadmodule` or by reading its `Source`, and a script in a Play session may do neither (`lacking capability PluginOrOpenCloud`), so all six suites fail to run. The runner runs every `*.spec` module in `unit/specs/` and prints `UNIT SUITE DONE: <n> tests passed`, or `UNIT SUITE FAILED` with the failing names above it. The test place maps `src/server` into `ServerStorage`, where scripts do not run, so no game boots in it. The Jest packages are `dev-dependencies` in `wally.toml`, so `wally install` fetches them into `DevPackages/`, and only `test.project.json` maps that folder. They never ship in the game.
 
-CI builds the test place and type-checks the specs, but does not run them, because running Roblox code needs Roblox. Running them from CI would need Open Cloud's Luau execution, which this repo does not use yet.
+From `m15` the specs also run outside Roblox, in about a second: `lune run scripts/lune/specs` loads them with a small Jest shim and a pretend DataModel that maps the same folders as `test.project.json`, and CI runs it on every push. A spec whose module needs the engine fails there, so keep logic in pure modules. The `luau-execution` CI job runs the real Jest-Lua on a Roblox server: it publishes the test place to a separate test experience and runs `tasks/run-specs.luau` in an Open Cloud Luau execution task, which has the `PluginOrOpenCloud` capability a Play session lacks. It skips until the `TEST_ROBLOX_API_KEY`, `TEST_UNIVERSE_ID` and `TEST_PLACE_ID` secrets exist.
 
 ## Start a challenge
 
@@ -216,6 +217,21 @@ rojo build -o beacon-yard.rbxlx
 Pin every third-party action in `.github/workflows/` to a full commit SHA with the tag in a comment (`uses: owner/action@<40-char sha> # v4`); `node scripts/check-actions-pinned.mjs` fails CI on any other `uses:`.
 
 From `m14`, CI also type-checks `src/` and `tests/` with `luau-lsp`: run `bash scripts/typecheck.sh` after `wally install`. The older tags are not held to it, because they were written before it existed.
+
+From `m15` there are Lune commands (Lune is pinned in `rokit.toml`):
+
+```sh
+lune run scripts/lune/specs          # the Jest specs, outside Roblox
+lune run scripts/check-data         # src/shared/data/*.json against ContentRules and ContentSchema, and GeneratedTypes.luau up to date
+lune run scripts/check-data --write  # rewrite GeneratedTypes.luau after a data or schema change
+lune run scripts/lune/upload-assets -- --creator user:<id> [--dry-run]   # upload texture maps, write the git-ignored id manifest
+lune run scripts/lune/check-challenge-modules  # pro challenge tests against the game's own modules
+lune run scripts/lune/smoke          # contract checks and a 200 join and leave soak (tasks/smoke.luau)
+```
+
+`node scripts/check-requires.mjs` fails on a require cycle between game modules.
+
+The Yard Zone plugin builds with `rojo build plugin.project.json -o YardZone.rbxmx`; put the file in Studio's Plugins folder.
 
 ## Licence
 

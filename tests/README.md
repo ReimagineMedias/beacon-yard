@@ -97,7 +97,7 @@ A Lobby server runs a short suite instead (`lobby_built`, `lobby_profile`). A Ma
 ## Art checks (from `m13`)
 
 - `walkway_variant`: the walkway is Metal, with `beacon_yard_plate` when that variant exists and no variant otherwise.
-- `drone_rig` (during the round): the drone has four rotor parts on Motor6D joints, none anchored.
+- `drone_rig` (during the round): the drone body `DroneVisual` builds (the server drone has no part) has four rotor parts on Motor6D joints, none anchored.
 - `rotor_spin` (client): builds a one-rotor rig tagged `Drone` on the client, waits, and checks that `RotorClient` turned its `Motor6D.Transform`.
 
 ## Saving checks (from `m10`)
@@ -120,6 +120,27 @@ These run after the Output watch.
 - `event_flag_rules`: `FlagService.multiplier` with every kind of bad value (nothing, the string "yes", a text number, 99, 0.2). Only the boolean true is on, and the number is clamped to `Config.EVENT_MAX_MULTIPLIER`.
 - `event_flag_start_fast`: `FlagService.start` returned in under 1 second (the config loads in its own thread), and the multiplier is the default 1 while there is no snapshot.
 - `event_flag_live`: sets `scrap_rush` and `scrap_rush_multiplier` with `ConfigService:SetTestingValue`, which only this server sees, refreshes the snapshot, expects the multiplier to be 3, then clears the values and expects it back to what it was. SKIP when Experience Configs did not load in this place.
+
+## Scale checks (from `m15`)
+
+`scale.luau` runs after the round checks, in the same Play session:
+
+- `boot_order`: the loader booted the services (the Server script's `BootOrder` attribute lists `CombatService` and `MapBuilder`) and the wrench is in `StarterPack`, which `CombatService.init` put there before any start ran.
+- `leak_scope`: 200 made-up players join and leave `PlayerScopes`. Every cleanup added to their Trove runs once and no Trove is left.
+- `content_config`: `Config` reads its prices and enemy stats from `Shared/data`.
+- `state_sync`: `PlayerState` holds the same coins as leaderstats, one added coin becomes a `coins` op, and the next Heartbeat sends it as one diff. `state_zone`: the player's zone is filled in from `zones.json`.
+- `net_meter`: `NetMeter` has seen `PlayerState` and `DroneStream` traffic.
+- `remote_guard`: `RemoteGuard.check` refuses an unknown shop item, an extra argument, a NaN swing and a burst of ten `StateSync` requests. Each refusal prints one `[Guard]` line.
+- `strike_merge`: a strike another server published for this player is merged into `StrikeService`'s record. It is a weight-1 strike and expires after ten minutes; with `Config.STRIKES_ENFORCE` false it never acts.
+- `streaming_modes`: `Yard.Beacon` is `Persistent`.
+- `drone_authority`: no part tagged `Drone` exists on the server, `ReplicatedStorage.DroneState` exists, every drone history holds at most 62 samples, and `DroneService.sentTime` returns nil for a NaN, a string or a fraction past 1.
+- `swing_seen_args`: `RemoteGuard` accepts a `Swing` with a seq and a fraction of 0.5 and refuses a fraction of 2.
+
+The client half adds `store_sync` (the client `Store` holds the server's coins and round) and `drone_stream_order` (`DroneClient` ignores an older packet across the 16-bit sequence wrap).
+
+The load harness is not part of the suite. In Play, run `game.ServerScriptService.RunLoadTest:Invoke(50, 40, 20)` from the server command bar (bots, crawlers, seconds). It spawns that many R15 bots tagged `LoadBot` and crawlers, sets the `LoadTest` workspace attribute, prints the `FrameBudget.report` table (p50, p95, budget, OVER) and removes everything. `Frame` is the server's work per frame (`Stats.HeartbeatTime`), not the time between frames; `FrameInterval` shows that pacing as `info` and is never OVER. It needs the network to build the bot body. `docs/perf-budget.md` says how to read the table.
+
+`scale.luau` also has `crawler_sense`: `SenseActors` holds 8 Actors, and an unpinned crawler with a `LoadBot` model 18 studs away (while `LoadTest` is true) goes to Chase within 3 s. It needs Play; the Actors cannot run outside Studio.
 
 ## Checks that can skip
 

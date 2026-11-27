@@ -38,3 +38,41 @@ describe("FlagService.multiplier", function()
 		expect(FlagService.multiplier(true, 0.2)).toBe(1)
 	end)
 end)
+
+describe("FlagService.effectiveMultiplier", function()
+	it("is the default 1 until the snapshot has loaded", function()
+		expect(FlagService.effectiveMultiplier(false, true, 3)).toBe(1)
+		expect(FlagService.effectiveMultiplier(false, nil, nil)).toBe(1)
+	end)
+
+	it("uses the snapshot values once it has loaded", function()
+		expect(FlagService.effectiveMultiplier(true, true, 3)).toBe(3)
+		expect(FlagService.effectiveMultiplier(true, false, 3)).toBe(1)
+	end)
+end)
+
+describe("FlagService.missingKeys", function()
+	it("lists the declared keys that have no value, in declared order", function()
+		local missing = FlagService.missingKeys({ "a", "b", "c" }, { b = false })
+		expect(missing).toEqual({ "a", "c" })
+	end)
+
+	it("counts a false or zero value as set", function()
+		expect(FlagService.missingKeys({ "a", "b" }, { a = false, b = 0 })).toEqual({})
+	end)
+end)
+
+describe("FlagService.missingLine", function()
+	it("is nil when every key is set", function()
+		expect(FlagService.missingLine({})).toBeNil()
+		expect(FlagService.missingLine({ "shop_enabled" })).toBe(
+			"[Flags] Experience Configs: 1 key not set, using defaults: shop_enabled"
+		)
+	end)
+
+	it("is one line naming the count and the keys", function()
+		expect(FlagService.missingLine({ "shop_enabled", "season_beat" })).toBe(
+			"[Flags] Experience Configs: 2 keys not set, using defaults: shop_enabled, season_beat"
+		)
+	end)
+end)

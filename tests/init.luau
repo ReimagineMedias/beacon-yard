@@ -109,6 +109,8 @@ type FlagApi = {
 	available: () -> boolean,
 	coinMultiplier: () -> number,
 	refresh: () -> (),
+	startSeconds: () -> number,
+	effectiveMultiplier: (loaded: boolean, enabled: unknown, value: unknown) -> number,
 }
 type RoleApi = {
 	resolve: (placeId: number, lobbyId: number, yardId: number) -> string,
@@ -294,6 +296,7 @@ local function warningAllowed(message: string): boolean
 	-- without a row in that file.
 	local allowed = {
 		"[Ids]",
+		"Config value not found for key",
 		"DataStore unavailable",
 		"DataStore session",
 		"Asset type does not match",
@@ -725,7 +728,11 @@ local function run()
 	if #problems == 0 then
 		pass("no_output_errors")
 	else
-		fail("no_output_errors", table.concat(problems, " | "))
+		fail(
+			"no_output_errors",
+			table.concat(problems, " | ")
+				.. ' (warnings that say "Config value not found for key", an undefined Experience Config key, are ignored)'
+		)
 	end
 
 	workspace:SetAttribute("TestRoundSeconds", nil)
@@ -915,8 +922,15 @@ local function run()
 			and FlagService.multiplier(true, 0.2) == 1,
 		"a FlagService rule gave the wrong multiplier"
 	)
+	-- Experience Configs load in their own thread, so start() must not wait
+	-- for them (an unpublished place waits about 30 s before it gives up).
+	expect(
+		"event_flag_start_fast",
+		FlagService.startSeconds() < 1 and FlagService.effectiveMultiplier(false, true, 3) == 1,
+		string.format("FlagService.start took %.2f s", FlagService.startSeconds())
+	)
 	if not FlagService.available() then
-		skip("event_flag_live", "Experience Configs did not load in this place")
+		skip("event_flag_live", "Experience Configs did not load in this place (yet)")
 	else
 		local ConfigService = game:GetService("ConfigService")
 		local before = FlagService.coinMultiplier()

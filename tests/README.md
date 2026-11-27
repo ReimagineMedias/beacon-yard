@@ -54,11 +54,12 @@ The suite sets these on `workspace` for the length of one run. The game never se
 
 ## Output must stay clean
 
-`no_output_errors` watches Output from the start of the test round until the phase is Idle again. Any error fails it. A warning is ignored only when its text contains one of these needles. Anything else fails the test, including Analytics warnings, which a published place with Studio API access should not produce.
+`no_output_errors` watches Output from the start of the test round until the phase is Idle again. Any error fails it. A warning is ignored only when its text contains one of these needles. Anything else fails the test, including Analytics warnings, which a published place with Studio API access should not produce. The one `[Flags]` warning (`Experience configs are unavailable`, when `GetConfigAsync` fails, such as in an unpublished place) is not in the list, so it fails the test if it lands in the watched window. Every other `[Flags]` line is a `print`.
 
 | Needle | Why it is allowed |
 |---|---|
 | `[Ids]` | A feature whose id in `Ids.luau` is 0 switched itself off. That is the expected state of a fresh clone. |
+| `Config value not found for key` | The engine itself warns when the game reads an Experience Config key the experience has not defined. The game cannot silence it. `FlagService` reads each key once per snapshot and prints one `[Flags]` info line naming the unset keys, so there is at most one such warning per key. The failure message of `no_output_errors` says these are ignored. |
 | `DataStore unavailable` | `DataService` warns once when ProfileStore has no DataStore access, which happens in an unpublished place or when Studio API access is off. ProfileStore then keeps profiles in an in-memory mock and does not write. |
 | `DataStore session` | `StartSessionAsync` returned nil (it gave up waiting for another server's lock). This server keeps the player's coins in memory and does not write the key. |
 | `Asset type does not match` | When a character spawns, Studio requests one of its own sounds with the wrong asset type. The game does not ask for it. |
@@ -117,6 +118,7 @@ These run after the Output watch.
 ## Event flag checks (from `m14`)
 
 - `event_flag_rules`: `FlagService.multiplier` with every kind of bad value (nothing, the string "yes", a text number, 99, 0.2). Only the boolean true is on, and the number is clamped to `Config.EVENT_MAX_MULTIPLIER`.
+- `event_flag_start_fast`: `FlagService.start` returned in under 1 second (the config loads in its own thread), and the multiplier is the default 1 while there is no snapshot.
 - `event_flag_live`: sets `scrap_rush` and `scrap_rush_multiplier` with `ConfigService:SetTestingValue`, which only this server sees, refreshes the snapshot, expects the multiplier to be 3, then clears the values and expects it back to what it was. SKIP when Experience Configs did not load in this place.
 
 ## Checks that can skip

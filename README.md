@@ -60,6 +60,7 @@ The table follows course order. Earlier versions of the tags are archived under 
 | `m13-art-pass` | A rigged drone whose rotors spin on Motor6D joints, and MaterialVariants from four CC0 texture sets |
 | `m14-ship` | Type check in CI, Jest-Lua specs, streaming, a French and Spanish shop, an event flag from Experience Configs, and Open Cloud deploys |
 | `m15-scale` | A dependency-ordered boot, player lifetimes, one replicated state, content as validated data, a packed drone stream with lag-compensated hits, one guard for every remote, strikes shared across servers, a load harness, specs on Lune and on Roblox in CI, and a designer plugin |
+| `m16-design-pass` | An economy simulated from data, tiered upgrades and a Rebuild loop, a quest board with a forgiving streak, a five-step first-session guide, hit confirm with hit stop, a wave curve, a two-player beacon repair and contextual offers |
 
 To read or run a milestone, check out its tag. A worktree keeps your own branch untouched:
 
@@ -225,11 +226,13 @@ lune run scripts/lune/specs          # the Jest specs, outside Roblox
 lune run scripts/check-data         # src/shared/data/*.json against ContentRules and ContentSchema, and GeneratedTypes.luau up to date
 lune run scripts/check-data --write  # rewrite GeneratedTypes.luau after a data or schema change
 lune run scripts/lune/upload-assets -- --creator user:<id> [--dry-run]   # upload texture maps, write the git-ignored id manifest
+lune run scripts/lune/economy-report # m16: 30 days of the economy per player type, against its bands
+lune run scripts/lune/balance-report # m16: time to kill by wrench tier, and the wave table
 lune run scripts/lune/check-challenge-modules  # pro challenge tests against the game's own modules
 lune run scripts/lune/smoke          # contract checks and a 200 join and leave soak (tasks/smoke.luau)
 ```
 
-`node scripts/check-requires.mjs` fails on a require cycle between game modules.
+`node scripts/check-requires.mjs` (m16) fails on a require cycle between game modules.
 
 The Yard Zone plugin builds with `rojo build plugin.project.json -o YardZone.rbxmx`; put the file in Studio's Plugins folder.
 

@@ -35,7 +35,7 @@ In the same Play session, after the server suite, switch the command bar to the 
 require(game.ReplicatedStorage.GameTests.client)()
 ```
 
-It checks the HUD, the UI scale of every screen, the actions bound on keyboard, gamepad and touch (`swing_action`, `zoom_action`, `settings_action`), and `large_text`: it asks the server to turn Larger text on, checks that the HUD's coin label grew, then turns it off again.
+It checks the HUD, the UI scale of every screen, the actions bound on keyboard, gamepad and touch (`swing_action`, `zoom_action`, `settings_action`, `quests_action`), and `large_text`: it asks the server to turn Larger text on, checks that the HUD's coin label grew, then turns it off again.
 
 ## Settings
 
@@ -141,6 +141,22 @@ The client half adds `store_sync` (the client `Store` holds the server's coins a
 The load harness is not part of the suite. In Play, run `game.ServerScriptService.RunLoadTest:Invoke(50, 40, 20)` from the server command bar (bots, crawlers, seconds). It spawns that many R15 bots tagged `LoadBot` and crawlers, sets the `LoadTest` workspace attribute, prints the `FrameBudget.report` table (p50, p95, budget, OVER) and removes everything. `Frame` is the server's work per frame (`Stats.HeartbeatTime`), not the time between frames; `FrameInterval` shows that pacing as `info` and is never OVER. It needs the network to build the bot body. `docs/perf-budget.md` says how to read the table.
 
 `scale.luau` also has `crawler_sense`: `SenseActors` holds 8 Actors, and an unpinned crawler with a `LoadBot` model 18 studs away (while `LoadTest` is true) goes to Chase within 3 s. It needs Play; the Actors cannot run outside Studio.
+
+## Design checks (from `m16`)
+
+`design.luau` runs after the scale checks:
+
+- `wave_advanced` (in `init.luau`, with the round checks): starting a drill moves `DrillNumber` up by exactly one.
+- `drill_counted`: the drill earlier in the suite set `DrillNumber` (the wave number `RoundService` gave `WaveCurve`) and counted in the profile.
+- `upgrade_buy` and `upgrade_price_curve`: the test gives the next Wrench tier's price, buys it, checks the coins, the damage and the replicated tier, then puts the tier back. The price is the curve's.
+- `rebuild_locked`: below the required tier the Rebuild is refused and takes nothing.
+- `rebuild_keeps_bought_coins`: with 300 coins of which 50 are bought, a spend of 100 leaves the 50 bought coins alone, a spend of 180 dips into them, and a Rebuild keeps exactly the bought coins (replicated as `boughtCoins`). The test restores the profile afterwards.
+- `quest_board`: today's profile has three different dailies and one weekly for the current UTC day and week keys, and PlayerState shows all four. `quest_claim`: one event of the right kind finishes the first daily, which pays once (the test takes the reward back).
+- `streak_started` (the streak counts on a drill survived, not on join: the test calls `QuestService.visit`, the call the `drill_survived` event makes, and a second call the same UTC day answers `same_day`; the count and `streakGraceReady` are replicated; a first visit of the day pays the small StreakBonus, which the test keeps), `coop_prompts` (the two Pull prompts, hold 0.3 (compared with a tolerance: Roblox stores 0.30000001192092896) and about 40 studs apart, are on only with two or more players and no drill running), `coop_solo` (alone, a lever pull says the repair needs two players), `offer_quiet` (a comfortable win offers nothing: `afterDrill` is the handler of `RoundService.drillEnded`, which fires at Cooldown), `ftue_step` (owns its state: it saves the profile step and the attribute, sets step 1 in the profile, the attribute and PlayerState, checks they agree and that `FtueHintDelay` is a number from 3 to 30, then restores them, so it does not depend on the checks before it), `swing_relay` (with no swing animation id, an accepted swing reaches every other player through `SwingSeen` and never the swinger, and a rejected swing reaches nobody; the check reads the relay through `CombatService.setRelayProbe`; SKIP when a real animation id is set) and `offer_robux_arm_off` (with `Config.OFFER_ROBUX_ARM` false, a near miss that would be a Coin Pack offers nothing, reason `robux-arm-off`).
+
+The client half adds `swing_seen_arc` (`CombatClient.playSeen` on a stand-in character with a Wrench: the Grip turns, then returns to where it was), `hit_feel_once` (`CombatClient.confirm`: a confirmed hit plays once; a repeated id plays nothing and a malformed message is dropped), `hit_stop_drone_hold` (a confirmed drone hit makes `DroneClient.holding()` true; skipped under Reduced motion), `progress_panel` (the panel no longer lists the quest board), `quest_gui` (BeaconQuests has the streak line and four quest rows), `ftue_client` (BeaconFtue exists, and a player at step 5 sees no hint and no beam) and `offer_banner` (the hidden banner has the copy, Open shop and Close, and no Buy button) and `offer_banner_copy` (the Shield line names its coin price and no Robux; an unknown kind shows nothing).
+
+Not covered by a playtest, so try them in Studio (Test, 2 players): another player's wrench swing on your screen (two players, no swing animation id: the arc plays on their wrench too); a lever another player pulled within 1.5 s answers "That lever is already held" and keeps the first pull, and the held lever part has `LeverHeldUntil` and a lit `HeldGlow` that ends with the window; the Rebuild button in the J panel opens "Rebuild the yard?" with Cancel selected on a gamepad, and only "Rebuild" rebuilds; the wave number starts again at 1 after the server empties or sits idle for 600 s.
 
 ## Checks that can skip
 

@@ -26,12 +26,40 @@ export type FeedbackKind = "coin" | "swing" | "hit" | "buy" | "start" | "hurt" |
 -- the first snapshot on, so readers never meet nil.
 export type PlayerStateData = {
 	coins: number,
+	-- The part of coins bought with Robux; a Rebuild keeps it (CoinSplit).
+	boughtCoins: number,
 	speedOwned: boolean,
 	speedPass: boolean,
 	shieldCharges: number,
 	settings: { ReducedMotion: boolean, LargeText: boolean },
 	round: { phase: RoundPhase, endsAt: number },
 	zone: string,
+	-- The design pass (m16).
+	wrenchTier: number,
+	shieldTier: number,
+	prestigeCount: number,
+	-- Drills since the last wrench repair; at WRENCH_REPAIR_EVERY the
+	-- wrench's upgrade damage is off until the player repairs it.
+	wrenchWear: number,
+	drills: number,
+	onboardingStep: number,
+	quests: { QuestView },
+	streak: number,
+	-- True when a missed day would still be forgiven (the grace day is ready).
+	streakGraceReady: boolean,
+	-- True while the beacon waits for a two-player repair.
+	beaconDamaged: boolean,
+}
+
+-- One row of the quest board as the client shows it.
+export type QuestView = {
+	id: string,
+	label: string,
+	kind: "daily" | "weekly",
+	progress: number,
+	target: number,
+	reward: number,
+	claimed: boolean,
 }
 
 return {}

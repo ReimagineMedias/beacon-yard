@@ -48,7 +48,9 @@ local Config = require(sharedFolder:WaitForChild("Config"))
 local DroneVisual = require(sharedFolder:WaitForChild("DroneVisual"))
 local DronePacket = require(sharedFolder:WaitForChild("DronePacket"))
 local RewindBuffer = require(sharedFolder:WaitForChild("RewindBuffer"))
+local WaveCurve = require(sharedFolder:WaitForChild("WaveCurve"))
 local Relevance = require(sharedFolder:WaitForChild("Relevance"))
+local ZoneLayout = require(sharedFolder:WaitForChild("ZoneLayout"))
 local NetMeter = require(script.Parent.NetMeter)
 local PlayerScopes = require(script.Parent.PlayerScopes)
 local Remotes = require(childModule(serverFolder, "Remotes")) :: {
@@ -76,13 +78,8 @@ export type Drone = {
 local HOVER_Y = 4
 local STOP_DISTANCE = 3
 local RESPAWN_SECONDS = 3
--- The most drones the tables below hold. A drill runs COUNT of them.
-local MAX_COUNT = 3
-local COUNT = 1
--- The yard is one zone, so every viewer and every drone is in it and no
--- link between zones is needed (Relevance still takes the list).
-local YARD_ZONE = "CentralYard"
-local NO_LINKS: { Relevance.ZoneLink } = {}
+-- The most drones at once: WaveCurve caps a wave at three.
+local MAX_COUNT = WaveCurve.MAX_DRONES
 -- Where each drone starts, sideways from the spawn point.
 local SPAWN_SIDEWAYS = { 0, -8, 8 }
 -- The wrench hits a drone when the swing passes within this many studs of
@@ -103,9 +100,12 @@ local started = false
 local active = false
 -- Live drones by id; a slot is nil while its drone waits to respawn.
 local drones: { [number]: Drone } = {}
+local count = 1
 local respawnGeneration = 0
 local spawnPosition = Vector3.new(0, HOVER_Y, 18)
 local state: Folder? = nil
+-- Studs per second; the wave (m16) sets it through setWave.
+local droneSpeed = Config.DRONE_SPEED
 local sendClock = 0
 local seq = 0
 -- When each send happened, by seq % SENT_SLOTS, and which seq owns the slot.
@@ -152,6 +152,23 @@ local function liveDrones(): { Drone }
 		end
 	end
 	return list
+end
+
+-- The blockout zone whose floor is nearest this position, so a player
+-- standing in a doorway still counts as in a zone.
+local function zoneOf(position: Vector3): string
+	local best = ZoneLayout.START_ZONE
+	local bestGap = math.huge
+	for _, zone in ZoneLayout.zones do
+		local dx = math.max(zone.minX - position.X, 0, position.X - zone.maxX)
+		local dz = math.max(zone.minZ - position.Z, 0, position.Z - zone.maxZ)
+		local gap = math.sqrt(dx * dx + dz * dz)
+		if gap < bestGap then
+			bestGap = gap
+			best = zone.id
+		end
+	end
+	return best
 end
 
 local function nearestLivingRoot(fromPosition: Vector3): BasePart?
@@ -253,7 +270,7 @@ local function destroyAndMaybeRespawn(id: number)
 	clearDrone(id)
 	local generation = respawnGeneration
 	task.delay(RESPAWN_SECONDS, function()
-		if generation ~= respawnGeneration or not active or id > COUNT or drones[id] ~= nil then
+		if generation ~= respawnGeneration or not active or id > count or drones[id] ~= nil then
 			return
 		end
 		spawnDrone(id)
@@ -296,7 +313,7 @@ local function moveDrone(drone: Drone, dt: number)
 		local flat = Vector3.new(target.Position.X - pos.X, 0, target.Position.Z - pos.Z)
 		local distance = flat.Magnitude
 		if distance > STOP_DISTANCE then
-			local travel = math.min(Config.DRONE_SPEED * dt, distance - STOP_DISTANCE)
+			local travel = math.min(droneSpeed * dt, distance - STOP_DISTANCE)
 			local direction = flat.Unit
 			pos += direction * travel
 			drone.yaw = math.deg(math.atan2(-direction.X, -direction.Z)) % 360
@@ -334,14 +351,17 @@ local function sendSnapshots(dt: number)
 		local character = player.Character
 		local rootPart = if character then character:FindFirstChild("HumanoidRootPart") else nil
 		if rootPart ~= nil and rootPart:IsA("BasePart") then
-			table.insert(viewers, { id = player.UserId, position = rootPart.Position, zone = YARD_ZONE })
+			table.insert(
+				viewers,
+				{ id = player.UserId, position = rootPart.Position, zone = zoneOf(rootPart.Position) }
+			)
 			byId[player.UserId] = player
 		end
 	end
 
 	for _, drone in list do
-		local entity: Relevance.Entity = { position = drone.position, zone = YARD_ZONE }
-		drone.recipients = Relevance.recipients(entity, viewers, NO_LINKS, drone.recipients)
+		local entity: Relevance.Entity = { position = drone.position, zone = zoneOf(drone.position) }
+		drone.recipients = Relevance.recipients(entity, viewers, ZoneLayout.links, drone.recipients)
 	end
 
 	local remote = Remotes.getUnreliable("DroneStream")
@@ -433,6 +453,25 @@ function DroneService.sentTime(seqValue: unknown, alpha: unknown): number?
 	return older + (newer - older) * alpha
 end
 
+-- The wave for the next drill (RoundService, from WaveCurve.waveSpec): how
+-- many drones, 1 to MAX_DRONES, and their speed, at most MAX_DRONE_SPEED and
+-- always below the walk speed, so a player can outrun them. If the drill is
+-- running, extra drones appear at once and fewer removes the highest ids.
+function DroneService.setWave(spec: WaveCurve.WaveSpec)
+	droneSpeed = math.clamp(math.min(spec.droneSpeed, WaveCurve.MAX_DRONE_SPEED), 1, Config.WALK_SPEED - 0.5)
+	count = math.clamp(math.floor(spec.drones), 1, MAX_COUNT)
+	if not active then
+		return
+	end
+	for id = 1, MAX_COUNT do
+		if id > count then
+			clearDrone(id)
+		elseif drones[id] == nil then
+			spawnDrone(id)
+		end
+	end
+end
+
 -- The radius CombatService tests a swing against, in studs.
 DroneService.HIT_RADIUS = HIT_RADIUS
 
@@ -443,7 +482,7 @@ function DroneService.setActive(on: boolean)
 			return
 		end
 		active = true
-		for id = 1, COUNT do
+		for id = 1, count do
 			spawnDrone(id)
 		end
 		return

@@ -10,11 +10,12 @@
 --   (id, kind, currency, price, productKey, labelKey, maxHealth, damage,
 --   speed or bounty). Every problem is reported, not just the first.
 --     items: id is letters only, starts with a capital, and is unique;
---       kind is upgrade, consumable, pass or pack; upgrade and consumable
---       cost Coins, pass and pack cost Robux (currency must match); a
---       Coins item has a whole-number price of 0 or more; a Robux item
---       has no price (the Creator Hub owns it) and a productKey string;
---       labelKey is a key in strings.
+--       kind is upgrade, consumable, upkeep, rebuild, pass or pack;
+--       upgrade, consumable, upkeep and rebuild cost Coins, pass and pack
+--       cost Robux (currency must match); a Coins item has a whole-number
+--       price of 0 or more (a rebuild costs 0, it resets progress instead);
+--       a Robux item has no price (the Creator Hub owns it) and a
+--       productKey string; labelKey is a key in strings.
 --     enemies: id like an item id, unique; maxHealth a whole number of 1
 --       or more that dies in at most 6 hits of wrenchDamage; damage and
 --       bounty whole numbers of 0 or more; speed a number above 0.
@@ -32,8 +33,10 @@ export type Content = {
 
 local Rules = {}
 
--- Each kind with the currency it is paid in.
-local KINDS = { upgrade = "Coins", consumable = "Coins", pass = "Robux", pack = "Robux" }
+-- Each kind with the currency it is paid in. upkeep (the wrench repair)
+-- and rebuild are kinds the lesson's four did not have.
+local KINDS =
+	{ upgrade = "Coins", consumable = "Coins", upkeep = "Coins", rebuild = "Coins", pass = "Robux", pack = "Robux" }
 local MAX_HITS = 6
 
 local function isWhole(value: any, min: number): boolean
@@ -65,7 +68,7 @@ function Rules.validate(content: Content, strings: { [string]: boolean }, wrench
 		end
 		local currency = KINDS[item.kind]
 		if currency == nil then
-			fail("items", i, item.id, "kind must be upgrade, consumable, pass or pack")
+			fail("items", i, item.id, "kind must be upgrade, consumable, upkeep, rebuild, pass or pack")
 		elseif item.currency ~= currency then
 			fail("items", i, item.id, string.format("currency must be %s for a %s", currency, item.kind))
 		end

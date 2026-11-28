@@ -8,15 +8,22 @@
 --
 -- State comes from two places the server owns: the player's replicated
 -- state (Store, from m15: coins and the Speed Pass) and the ShopOpen
--- remote. Each is read in a hook (useState holds the value, useEffect subscribes and
+-- remote (plus openRequested, a client signal for screens such as the
+-- offer banner). Each is read in a hook (useState holds the value, useEffect subscribes and
 -- cleans up). Buttons are still requests: pressing one fires ShopBuy and
 -- the server decides.
+--
+-- The Robux price on the Coin Pack and Speed Pass buttons is read once
+-- when the panel mounts, with MarketplaceService:GetProductInfoAsync
+-- inside pcall. It is never typed in, so regional pricing and price tests
+-- show up on their own. If the call fails the button just says Robux.
 --
 -- React-lua names an Instance after the key it was given, so every child
 -- below sits in a table under the name the tests and the HUD expect
 -- (Panel, Speed, SpeedPass, Close...).
 
 local GuiService = game:GetService("GuiService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -30,6 +37,7 @@ local Localize = require(script.Parent.Localize)
 local sharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local ShopLabels = require(sharedFolder:WaitForChild("ShopLabels"))
 local GeneratedTypes = require(sharedFolder:WaitForChild("GeneratedTypes"))
+local Signal = require(sharedFolder:WaitForChild("Signal"))
 local Packages = ReplicatedStorage:WaitForChild("Packages")
 local React = require(Packages:WaitForChild("React"))
 
@@ -47,6 +55,9 @@ export type ShopProps = {
 	prices: { speed: number, shield: number, packCoins: number, passBonus: number },
 	packReady: boolean,
 	passReady: boolean,
+	packProductId: number,
+	passId: number,
+	openRequested: Signal.Signal<>,
 	tweenSeconds: number,
 	shopOpen: RemoteEvent,
 	shopBuy: RemoteEvent,
@@ -61,6 +72,21 @@ type ButtonProps = {
 	buttonRef: { current: TextButton? }?,
 	onActivated: () -> (),
 }
+
+-- PriceInRobux of a product or game pass, or nil if it is not set up or
+-- the call fails.
+local function robuxPrice(id: number, infoType: Enum.InfoType): number?
+	if id <= 0 then
+		return nil
+	end
+	local ok, info = pcall(function()
+		return MarketplaceService:GetProductInfoAsync(id, infoType)
+	end)
+	if ok and typeof(info) == "table" and typeof(info.PriceInRobux) == "number" then
+		return info.PriceInRobux
+	end
+	return nil
+end
 
 local function boldFont(): Font
 	return Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
@@ -121,6 +147,8 @@ local function ShopApp(props: ShopProps)
 	-- Counts up when the player's Translator arrives, so the labels are
 	-- described again in their language.
 	local _language, setLanguage = React.useState(0)
+	local packRobux, setPackRobux = React.useState(nil :: number?)
+	local passRobux, setPassRobux = React.useState(nil :: number?)
 	local popRef = React.useRef(nil :: UIScale?)
 	local speedRef = React.useRef(nil :: TextButton?)
 
@@ -133,6 +161,34 @@ local function ShopApp(props: ShopProps)
 		end)
 		return function()
 			connection:Disconnect()
+		end
+	end, {})
+
+	-- A screen on the client (the offer banner) can ask for the panel too.
+	React.useEffect(function()
+		local connection = props.openRequested:Connect(function()
+			local current: number = Store.read("coins")
+			setCoins(current)
+			setOpen(true)
+		end)
+		return function()
+			connection:Disconnect()
+		end
+	end, {})
+
+	-- The Robux prices, read once when the panel mounts.
+	React.useEffect(function()
+		local cancelled = false
+		task.spawn(function()
+			local pack = robuxPrice(props.packProductId, Enum.InfoType.Product)
+			local pass = robuxPrice(props.passId, Enum.InfoType.GamePass)
+			if not cancelled then
+				setPackRobux(pack)
+				setPassRobux(pass)
+			end
+		end)
+		return function()
+			cancelled = true
 		end
 	end, {})
 
@@ -275,7 +331,7 @@ local function ShopApp(props: ShopProps)
 		CoinPack = e(ShopButton, {
 			order = 5,
 			color = if props.packReady then Color3.fromRGB(168, 112, 28) else SLATE,
-			text = ShopLabels.pack(props.packReady, prices.packCoins, t),
+			text = ShopLabels.pack(props.packReady, prices.packCoins, t, packRobux),
 			dim = false,
 			textScale = textScale,
 			onActivated = buy("CoinPack"),
@@ -283,7 +339,7 @@ local function ShopApp(props: ShopProps)
 		SpeedPass = e(ShopButton, {
 			order = 6,
 			color = if props.passReady then Color3.fromRGB(112, 56, 168) else SLATE,
-			text = ShopLabels.pass(props.passReady, owned, prices.passBonus, t),
+			text = ShopLabels.pass(props.passReady, owned, prices.passBonus, t, passRobux),
 			dim = false,
 			textScale = textScale,
 			onActivated = buy("SpeedPass"),

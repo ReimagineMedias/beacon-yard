@@ -53,6 +53,7 @@ local Relevance = require(Shared:WaitForChild("Relevance"))
 local RewindBuffer = require(Shared:WaitForChild("RewindBuffer"))
 local StateDiff = require(Shared:WaitForChild("StateDiff"))
 local TokenBucket = require(Shared:WaitForChild("TokenBucket"))
+local ZoneLayout = require(Shared:WaitForChild("ZoneLayout"))
 
 local CrawlerService = require(script.Parent.CrawlerService)
 local RemoteGuard = require(script.Parent.RemoteGuard)
@@ -238,7 +239,7 @@ local function measure(seconds: number, bots: { Bot }, samples: Samples): boolea
 				recipientSet = Relevance.recipients(
 					{ position = dronePosition, zone = "CentralYard" },
 					viewers,
-					{},
+					ZoneLayout.links,
 					recipientSet
 				)
 				local recipients = 0

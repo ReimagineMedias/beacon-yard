@@ -27,6 +27,7 @@ local PlayerState = require(script.Parent.PlayerState)
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local CoinSplit = require(Shared:WaitForChild("CoinSplit"))
 
 type ProfileData = DataMigration.ProfileData
 
@@ -113,7 +114,10 @@ local function pushCoins(player: Player)
 		stat.Value = data.coins
 	end
 	if data then
+		-- Whatever changed the coins, bought coins never exceed them.
+		data.boughtCoins = CoinSplit.clamp(data.coins, data.boughtCoins)
 		PlayerState.set(player, "coins", data.coins)
+		PlayerState.set(player, "boughtCoins", data.boughtCoins)
 	end
 end
 
@@ -148,7 +152,9 @@ local function ensureLeaderstats(player: Player, data: ProfileData)
 	leaderstats.Parent = player
 	coinStats[player] = coins
 	PlayerState.set(player, "coins", data.coins)
+	PlayerState.set(player, "boughtCoins", data.boughtCoins)
 	PlayerState.set(player, "speedOwned", data.speedOwned)
+	DataService.syncState(player)
 	-- The profile is in: the client gets its first snapshot (m15).
 	PlayerState.sendSnapshot(player)
 end
@@ -233,6 +239,8 @@ local function onPlayerAdded(player: Player)
 
 	session:AddUserId(player.UserId)
 	session:Reconcile()
+	-- Profiles saved by the m16-design-pass tag used older field names.
+	DataMigration.renameDesignFields((session.Data :: unknown) :: { [string]: unknown })
 	session.OnSessionEnd:Connect(function()
 		sessions[player] = nil
 		coinStats[player] = nil
@@ -298,8 +306,28 @@ function DataService.tryGet(player: Player): ProfileData?
 	return waitProfile(player)
 end
 
+-- Copies the design-pass fields (m16) from the profile into PlayerState,
+-- after a service changed them: upgrade tiers, rebuilds, drills, the
+-- onboarding step and the streak. Coins and boughtCoins have their own
+-- path (pushCoins).
+function DataService.syncState(player: Player)
+	local data = dataOf(player)
+	if data == nil then
+		return
+	end
+	PlayerState.set(player, "wrenchTier", data.wrenchTier)
+	PlayerState.set(player, "shieldTier", data.shieldTier)
+	PlayerState.set(player, "prestigeCount", data.prestigeCount)
+	PlayerState.set(player, "wrenchWear", data.wrenchWear)
+	PlayerState.set(player, "speedOwned", data.speedOwned)
+	PlayerState.set(player, "drills", data.drills)
+	PlayerState.set(player, "onboardingStep", data.onboardingStep)
+	PlayerState.set(player, "streak", data.streak.count)
+end
+
 -- Copies data.coins to the Coins leaderstat after code outside this
--- module changed the profile directly (ReceiptRules.applyReceipt).
+-- module changed the profile directly (ReceiptRules.applyReceipt). It also
+-- clamps boughtCoins to the balance and replicates it.
 function DataService.syncCoins(player: Player)
 	pushCoins(player)
 end
@@ -316,10 +344,16 @@ end
 
 function DataService.trySpend(player: Player, amount: number): boolean
 	local data = waitProfile(player)
-	if not data or amount <= 0 or data.coins < amount then
+	if not data then
 		return false
 	end
-	data.coins -= amount
+	-- Earned coins go first, so bought coins last (CoinSplit).
+	local coins, bought = CoinSplit.spend(data.coins, data.boughtCoins, amount)
+	if coins == nil or bought == nil then
+		return false
+	end
+	data.coins = coins
+	data.boughtCoins = bought
 	pushCoins(player)
 	return true
 end

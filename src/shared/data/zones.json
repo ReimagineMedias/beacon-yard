@@ -1,6 +1,8 @@
 [
-  { "id": "Yard", "label": "The yard", "center": [0, 6, 0], "size": [96, 12, 96], "landmark": false },
-  { "id": "Spawn", "label": "Spawn", "center": [-30, 4, 0], "size": [16, 8, 16], "landmark": false },
+  { "id": "Yard", "label": "The yard", "center": [-14, 6, 20], "size": [120, 12, 136], "landmark": false },
+  { "id": "Spawn", "label": "Spawn", "center": [-60, 4, 0], "size": [16, 8, 16], "landmark": false },
+  { "id": "WestApron", "label": "Loading apron", "center": [-59, 4, 15], "size": [26, 8, 62], "landmark": false },
+  { "id": "NorthVault", "label": "Scrap vault", "center": [-24, 4, 66], "size": [96, 8, 40], "landmark": false },
   { "id": "Beacon", "label": "Beacon", "center": [0, 4, -4], "size": [20, 8, 16], "landmark": true },
   { "id": "Shop", "label": "Quartermaster", "center": [28, 4, 28], "size": [16, 8, 16], "landmark": true },
   { "id": "Gate", "label": "Yard gate", "center": [0, 4, 40], "size": [24, 8, 8], "landmark": false },

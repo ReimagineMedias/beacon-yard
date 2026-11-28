@@ -1,7 +1,7 @@
 --!strict
 
 -- One source of truth for what a player's screen shows. The server keeps
--- a PlayerStateData table per player (coins, shield, settings,
+-- a PlayerStateData table per player (coins, upgrades, shield, settings,
 -- round, zone) and the client keeps a copy in its Store. Up to m14 the
 -- HUD, the shop and the settings panel each listened to their own
 -- leaderstats value or attribute; now they all read one store.
@@ -69,6 +69,7 @@ end
 function PlayerState.initial(player: Player): PlayerStateData
 	return {
 		coins = 0,
+		boughtCoins = 0,
 		speedOwned = false,
 		speedPass = player:GetAttribute("SpeedPass") == true,
 		shieldCharges = numberAttribute(player, "ShieldCharges"),
@@ -78,6 +79,16 @@ function PlayerState.initial(player: Player): PlayerStateData
 		},
 		round = roundNow(),
 		zone = "",
+		wrenchTier = 0,
+		shieldTier = 0,
+		prestigeCount = 0,
+		wrenchWear = 0,
+		drills = 0,
+		onboardingStep = 0,
+		quests = {},
+		streak = 0,
+		streakGraceReady = true,
+		beaconDamaged = workspace:GetAttribute("BeaconDamaged") == true,
 	}
 end
 

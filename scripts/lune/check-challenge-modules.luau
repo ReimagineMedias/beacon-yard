@@ -1,7 +1,7 @@
 --!nocheck
 -- Runs course challenge tests against the game's own modules. Several pro
 -- challenges ask learners to write a pure module that the game ships
--- finished (DronePacket, ExploitWatch, RewindBuffer...). This runs each
+-- finished (DronePacket, ExploitWatch, EconomySim...). This runs each
 -- challenge's test with the game module in place of the learner file, so
 -- if a lesson changes its contract, or the game changes its module, CI
 -- says which one drifted.
@@ -17,6 +17,15 @@ local PAIRS = {
 	{ "data-driven-content", "content_rules", "src/shared/ContentRules.luau" },
 	{ "network-budget", "drone_packet", "src/shared/DronePacket.luau" },
 	{ "exploit-ops", "exploit_watch", "src/server/ExploitWatch.luau" },
+	{ "economy-design", "economy_sim", "src/shared/EconomySim.luau" },
+	{ "progression-design", "progression_curves", "src/shared/ProgressionCurves.luau" },
+	{ "monetization-design", "offer_rules", "src/shared/OfferRules.luau" },
+	{ "retention-design", "retention_rules", "src/shared/Quests.luau" },
+	{ "ftue", "ftue_machine", "src/shared/FtueMachine.luau" },
+	{ "game-feel", "feel_rules", "src/shared/FeelRules.luau" },
+	{ "difficulty-and-balance", "balance_curve", "src/shared/WaveCurve.luau" },
+	{ "designing-for-groups", "coop_rules", "src/shared/CoopRules.luau" },
+	{ "prototype-and-blockout", "blockout_check", "src/shared/BlockoutCheck.luau" },
 	{ "architecture-at-scale", "service_loader", "src/server/Loader.luau" },
 	{ "state-and-replication", "player_state", "src/shared/StateDiff.luau" },
 	{ "server-authority", "rewind_buffer", "src/shared/RewindBuffer.luau" },

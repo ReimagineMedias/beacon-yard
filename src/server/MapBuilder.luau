@@ -16,12 +16,15 @@ local AssetModels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local MeshForge = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MeshForge"))
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local StreamingPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StreamingPlan"))
+local ZoneLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ZoneLayout"))
 local WorldLook = require(script.Parent.WorldLook)
 
 export type MapHandles = {
 	yard: Folder,
 	pads: { BasePart },
 	beaconPrompt: ProximityPrompt,
+	-- The two-player beacon repair (m16): one prompt per lever.
+	leverPrompts: { left: ProximityPrompt, right: ProximityPrompt },
 	shopPrompt: ProximityPrompt,
 	gateLeft: BasePart,
 	gateRight: BasePart,
@@ -42,6 +45,11 @@ local PAD_COLOR = Color3.fromRGB(214, 160, 48)
 local SHOP_COLOR = Color3.fromRGB(176, 92, 42)
 local SIGN_COLOR = Color3.fromRGB(28, 26, 24)
 local INK = Color3.fromRGB(236, 224, 196)
+-- Greybox roles (m16): floor, wall, low cover (see over), tall cover.
+local GREY_FLOOR = Color3.fromRGB(128, 128, 128)
+local GREY_WALL = Color3.fromRGB(58, 64, 72)
+local GREY_LOW = Color3.fromRGB(176, 104, 64)
+local GREY_TALL = Color3.fromRGB(44, 44, 48)
 
 -- The beacon model is authored with its origin on the base. Drop it onto
 -- the pedestal top instead of the crystal anchor's center.
@@ -152,14 +160,53 @@ function MapBuilder.build(): MapHandles
 		Enum.Material.DiamondPlate,
 		yard
 	)
+	-- The west wall has a 16-stud doorway (z -8 to 8) into the WestApron
+	-- greybox (m16, ZoneLayout): spawn sees the beacon straight through it.
+	local doorway = 16
+	local westSegment = (outerSpan - doorway) / 2
+	local westCenter = doorway / 2 + westSegment / 2
 	anchoredPart(
-		"WallWest",
-		Vector3.new(wallThick, wallHeight, outerSpan),
-		CFrame.new(-wallCenter, wallY, 0),
+		"WallWestSouth",
+		Vector3.new(wallThick, wallHeight, westSegment),
+		CFrame.new(-wallCenter, wallY, -westCenter),
 		STONE,
 		Enum.Material.DiamondPlate,
 		yard
 	)
+	anchoredPart(
+		"WallWestNorth",
+		Vector3.new(wallThick, wallHeight, westSegment),
+		CFrame.new(-wallCenter, wallY, westCenter),
+		STONE,
+		Enum.Material.DiamondPlate,
+		yard
+	)
+
+	-- The greybox zones beyond the yard (m16): floors, walls and cover from
+	-- ZoneLayout, in role colours, untextured on purpose.
+	local greybox = Instance.new("Folder")
+	greybox.Name = "Greybox"
+	greybox.Parent = yard
+	for _, box in ZoneLayout.floors do
+		local center, size = ZoneLayout.partFor(box, 0)
+		anchoredPart(box.name, size, CFrame.new(center), GREY_FLOOR, Enum.Material.SmoothPlastic, greybox)
+	end
+	for _, box in ZoneLayout.walls do
+		local center, size = ZoneLayout.partFor(box, box.height)
+		anchoredPart(box.name, size, CFrame.new(center), GREY_WALL, Enum.Material.SmoothPlastic, greybox)
+	end
+	for _, box in ZoneLayout.obstacles do
+		local center, size = ZoneLayout.partFor(box, box.height)
+		local tall = box.height > 4.5
+		anchoredPart(
+			box.name,
+			size,
+			CFrame.new(center),
+			if tall then GREY_TALL else GREY_LOW,
+			Enum.Material.SmoothPlastic,
+			greybox
+		)
+	end
 	anchoredPart(
 		"WallNorthLeft",
 		Vector3.new(segment, wallHeight, wallThick),
@@ -199,7 +246,8 @@ function MapBuilder.build(): MapHandles
 	spawn.Anchored = true
 	spawn.Neutral = true
 	spawn.Size = Vector3.new(6, 1, 6)
-	spawn.Position = Vector3.new(-30, 3, 0)
+	-- From m16 players spawn in the WestApron, facing the beacon.
+	spawn.Position = ZoneLayout.SPAWN
 	spawn.Color = SPAWN_COLOR
 	spawn.Material = Enum.Material.SmoothPlastic
 	spawn.Duration = 0
@@ -230,6 +278,29 @@ function MapBuilder.build(): MapHandles
 	beaconPrompt.MaxActivationDistance = 12
 	beaconPrompt.RequiresLineOfSight = false
 	beaconPrompt.Parent = pedestal
+
+	-- Two repair levers across the beacon ring, 40 studs apart: too far for
+	-- one player to hold both. CoopService turns the prompts on (m16).
+	local function lever(side: "Left" | "Right", x: number): ProximityPrompt
+		local post = anchoredPart(
+			"Lever" .. side,
+			Vector3.new(0.8, 3, 0.8),
+			CFrame.new(x, 1.5, 3),
+			STONE,
+			Enum.Material.DiamondPlate,
+			beacon
+		)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = "Pull"
+		prompt.ObjectText = side .. " lever"
+		prompt.HoldDuration = 0.3
+		prompt.MaxActivationDistance = 6
+		prompt.RequiresLineOfSight = false
+		prompt.Enabled = false
+		prompt.Parent = post
+		return prompt
+	end
+	local leverPrompts = { left = lever("Left", -20), right = lever("Right", 20) }
 
 	local crystalAnchor = anchoredPart(
 		"CrystalAnchor",
@@ -480,6 +551,7 @@ function MapBuilder.build(): MapHandles
 		yard = yard,
 		pads = pads,
 		beaconPrompt = beaconPrompt,
+		leverPrompts = leverPrompts,
 		shopPrompt = shopPrompt,
 		gateLeft = gateLeft,
 		gateRight = gateRight,

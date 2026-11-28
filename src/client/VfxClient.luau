@@ -2,8 +2,9 @@
 
 -- Particles are feedback, so they are local. The server already said
 -- what happened on the Feedback remote; this client puts a short burst of
--- sparks where it happened: at your character for a coin, at the drone
--- for a hit, and at the wrench when the swing reaches its Impact frame.
+-- sparks where it happened: at your character for a coin. The sparks of a
+-- hit are not here: CombatClient.confirm bursts "hit" at the exact
+-- HitConfirm position, so a swing that misses has none.
 -- ParticleEmitter:Emit spends a fixed count instead of a running Rate,
 -- so a burst cannot keep going. Reduced motion keeps a small share of
 -- each burst and slows the sparks. Counts live in Config.
@@ -22,11 +23,10 @@ end
 local Config = require(configModule) :: {
 	VFX_COIN_SPARKS: number,
 	VFX_HIT_SPARKS: number,
-	VFX_IMPACT_SPARKS: number,
 	VFX_REDUCED_SHARE: number,
 }
 
-export type BurstKind = "coin" | "hit" | "impact"
+export type BurstKind = "coin" | "hit"
 
 type BurstStyle = {
 	count: number,
@@ -42,7 +42,6 @@ local LIFETIME = 0.6
 local STYLES: { [BurstKind]: BurstStyle } = {
 	coin = { count = Config.VFX_COIN_SPARKS, color = Color3.fromRGB(255, 214, 92), speed = 9, size = 0.5 },
 	hit = { count = Config.VFX_HIT_SPARKS, color = Color3.fromRGB(255, 244, 214), speed = 14, size = 0.6 },
-	impact = { count = Config.VFX_IMPACT_SPARKS, color = Color3.fromRGB(255, 170, 70), speed = 11, size = 0.4 },
 }
 
 local VfxClient = {}
@@ -99,16 +98,6 @@ local function characterPosition(): Vector3?
 	return nil
 end
 
-local function dronePosition(): Vector3?
-	local yard = workspace:FindFirstChild("Yard")
-	local drone = yard and yard:FindFirstChild("Drone")
-	local root = drone and drone:FindFirstChild("Root")
-	if root ~= nil and root:IsA("BasePart") then
-		return root.Position
-	end
-	return nil
-end
-
 function VfxClient.start()
 	if started then
 		return
@@ -124,12 +113,6 @@ function VfxClient.start()
 			local at = characterPosition()
 			if at then
 				VfxClient.burst(at, "coin")
-			end
-		elseif kind == "hit" then
-			-- The drone may already be gone when it was the killing hit.
-			local at = dronePosition() or characterPosition()
-			if at then
-				VfxClient.burst(at, "hit")
 			end
 		end
 	end)

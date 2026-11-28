@@ -18,8 +18,8 @@
 --     store:subscribe(key, fn) calls fn(newValue) after an applied message
 --     changes that top-level key, and returns a function that unsubscribes.
 --
--- Two additions to the challenge version. A table with integer keys (a
--- list) counts as one leaf: it is compared deeply and replaced
+-- Two additions to the challenge version. A table with integer keys (the
+-- quest list) counts as one leaf: it is compared deeply and replaced
 -- whole, because a dotted path cannot name an array slot. And State.copy,
 -- the deep copy the module already used, is exported so the server and
 -- the client store do not each write another.

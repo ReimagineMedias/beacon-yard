@@ -11,6 +11,10 @@
 -- server to open the Roblox prompt. Until COIN_PACK_PRODUCT_ID and
 -- SPEED_PASS_ID are set in Ids.luau, those buttons say so.
 --
+-- requestOpen lets other client screens open the panel (the offer banner
+-- does). The server owns ShopOpen, which a client cannot fire at itself,
+-- so this is a client-side signal the panel listens to as well.
+--
 -- The ScreenGui is made here and the panel goes into it through a portal.
 -- A React root empties its container when it first renders, so the
 -- ResponsiveScale that UiScale adds would be lost if it were the root.
@@ -21,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ShopApp = require(script.Parent.ShopApp)
 
 local sharedFolder = ReplicatedStorage:WaitForChild("Shared")
+local Signal = require(sharedFolder:WaitForChild("Signal"))
 local UiScale = require(sharedFolder:WaitForChild("UiScale")) :: {
 	attach: (gui: ScreenGui) -> (),
 }
@@ -41,6 +46,13 @@ local React = require(Packages:WaitForChild("React"))
 local ReactRoblox = require(Packages:WaitForChild("ReactRoblox"))
 
 local ShopGui = {}
+
+local openRequested = Signal.new() :: Signal.Signal<>
+
+-- Opens the shop panel from another client screen.
+function ShopGui.requestOpen()
+	openRequested:Fire()
+end
 
 local function remoteEvent(name: string): RemoteEvent
 	local folder = ReplicatedStorage:WaitForChild("Remotes")
@@ -76,6 +88,9 @@ function ShopGui.start()
 		},
 		packReady = Ids.COIN_PACK_PRODUCT_ID > 0,
 		passReady = Ids.SPEED_PASS_ID > 0,
+		packProductId = Ids.COIN_PACK_PRODUCT_ID,
+		passId = Ids.SPEED_PASS_ID,
+		openRequested = openRequested,
 		tweenSeconds = Config.UI_TWEEN_SECONDS,
 		shopOpen = remoteEvent("ShopOpen"),
 		shopBuy = remoteEvent("ShopBuy"),

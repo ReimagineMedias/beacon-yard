@@ -52,6 +52,13 @@ local BadgeAwards = require(childModule(serverFolder, "BadgeAwards")) :: {
 }
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local StrikeService = require(script.Parent.StrikeService)
+local UpgradeService = require(script.Parent.UpgradeService)
+local GameEvents = require(script.Parent.GameEvents)
+local SwingRelay = require(sharedFolder:WaitForChild("SwingRelay"))
+local Ids = require(sharedFolder:WaitForChild("Ids")) :: {
+	WRENCH_SWING_ANIMATION: number,
+	asset: (id: number) -> string?,
+}
 local PlayerScopes = require(script.Parent.PlayerScopes)
 local CrawlerService = require(childModule(serverFolder, "CrawlerService")) :: {
 	damageFromWrench: (player: Player, hit: Instance, amount: number) -> boolean,
@@ -74,14 +81,19 @@ CombatService.deps = {
 	"RemoteGuard",
 	"Remotes",
 	"StrikeService",
+	"UpgradeService",
 }
 
 local started = false
 -- Up to m14 this table kept one entry per visitor forever. The PlayerAdded
 -- handler in start now registers its cleanup in the player's scope.
 local lastSwing: { [Player]: number } = {}
+-- The last hit id sent to each player (hit confirm, below).
+local hitIds: { [Player]: number } = {}
 -- The wrench in StarterPack, built by init and handed out by start.
 local wrench: Tool? = nil
+-- Test only: sees each relay (see relaySwing).
+local relayProbe: ((swinger: Player, recipients: { Player }) -> ())? = nil
 
 local function feedback(player: Player, kind: FeedbackKind, text: string?)
 	local event = Remotes.get("Feedback")
@@ -174,12 +186,13 @@ local function give(player: Player)
 	end
 end
 
--- One cleanup per player, registered when they join: their swing entry
--- and the respawn connection go when the scope is cleaned.
+-- One cleanup per player, registered when they join: their swing and hit
+-- entries, and the respawn connection, all go when the scope is cleaned.
 local function onPlayerAdded(player: Player)
 	local scope = PlayerScopes.For(player)
 	scope:Add(function()
 		lastSwing[player] = nil
+		hitIds[player] = nil
 	end)
 	scope:Connect(player.CharacterAdded, function()
 		task.defer(give, player)
@@ -187,15 +200,62 @@ local function onPlayerAdded(player: Player)
 	task.defer(give, player)
 end
 
--- The drone a swing hits, judged where the player saw it: the id and how
--- far along the swing it was touched. seenSeq and alpha are what the client
--- claims it was drawing; anything unusable means now.
-local function droneHit(origin: Vector3, direction: Vector3, seenSeq: unknown, alpha: unknown): (number?, number)
+-- Hit confirm (m16): only a hit the server accepted reaches the client,
+-- never a miss or a rejected swing. The payload is an incrementing id (so a
+-- duplicate never plays twice), where the wrench landed, the damage for the
+-- popup and the target tag. CombatClient plans hit stop, shake and the
+-- popup from it (FeelRules). The damage is what this swing dealt
+-- (UpgradeService.wrenchDamage), so an upgraded or worn wrench shows its
+-- real number.
+local function confirmHit(player: Player, position: Vector3, damage: number, target: "Drone" | "Crawler")
+	local id = (hitIds[player] or 0) + 1
+	hitIds[player] = id
+	Remotes.get("HitConfirm"):FireClient(player, id, position, damage, target)
+end
+
+-- Swing relay (m16). With no swing animation id the wrench swings by
+-- turning Tool.Grip on the swinger's client, and that change stays on that
+-- client. So an accepted swing, hit or miss, is sent to every other player
+-- as SwingSeen(swinger), and each client plays the same arc on that
+-- player's wrench. With a real animation nothing is sent: the animation
+-- replicates through the server-made Animator. It rides on swings the
+-- guard, the rate limit and the cooldown already accepted, so it cannot
+-- flood clients. The server never writes a Grip.
+local function relaySwing(swinger: Player)
+	if not SwingRelay.needed(Ids.asset(Ids.WRENCH_SWING_ANIMATION)) then
+		return
+	end
+	local recipients = SwingRelay.recipients(Players:GetPlayers(), swinger)
+	local event = Remotes.get("SwingSeen")
+	for _, other in recipients do
+		event:FireClient(other, swinger)
+	end
+	if relayProbe ~= nil then
+		relayProbe(swinger, recipients)
+	end
+end
+
+-- Test only: the playtest passes a function that is called with the
+-- swinger and the players who got SwingSeen. nil removes it.
+function CombatService.setRelayProbe(probe: ((swinger: Player, recipients: { Player }) -> ())?)
+	relayProbe = probe
+end
+
+-- The drone a swing hits, judged where the player saw it: the id, how far
+-- along the swing it was touched, and where it was then. seenSeq and alpha
+-- are what the client claims it was drawing; anything unusable means now.
+local function droneHit(
+	origin: Vector3,
+	direction: Vector3,
+	seenSeq: unknown,
+	alpha: unknown
+): (number?, number, Vector3?)
 	local now = workspace:GetServerTimeNow()
 	local at = RewindBuffer.rewindTime(now, DroneService.sentTime(seenSeq, alpha))
 	local offset = direction.Unit * Config.WRENCH_RANGE
 	local bestId: number? = nil
 	local bestDistance = math.huge
+	local bestPosition: Vector3? = nil
 	for id, history in DroneService.histories() do
 		local position = RewindBuffer.at(history, at)
 		if position ~= nil and RewindBuffer.rayHitsSphere(origin, offset, position, DroneService.HIT_RADIUS) then
@@ -203,10 +263,11 @@ local function droneHit(origin: Vector3, direction: Vector3, seenSeq: unknown, a
 			if distance < bestDistance then
 				bestId = id
 				bestDistance = distance
+				bestPosition = position
 			end
 		end
 	end
-	return bestId, bestDistance
+	return bestId, bestDistance, bestPosition
 end
 
 function CombatService.trySwing(
@@ -253,6 +314,7 @@ function CombatService.trySwing(
 	lastSwing[player] = now
 
 	feedback(player, "swing", nil)
+	relaySwing(player)
 
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
@@ -262,27 +324,38 @@ function CombatService.trySwing(
 	local tag = if result then targetTag(result.Instance) else nil
 	local rayDistance = if result ~= nil and tag ~= nil then result.Distance else math.huge
 
-	local droneId, droneDistance = droneHit(origin, direction, seenSeq, alpha)
+	local droneId, droneDistance, dronePosition = droneHit(origin, direction, seenSeq, alpha)
+	local hitPosition: Vector3? = if result ~= nil then result.Position else nil
 	if droneId ~= nil and droneDistance < rayDistance then
 		tag = DRONE_TAG
 		rayDistance = droneDistance
+		hitPosition = dronePosition
 	end
 	if tag == nil then
 		return "miss"
 	end
 
 	feedback(player, "hit", nil)
+	-- Wrench upgrades (m16) add damage per tier.
+	local damage = UpgradeService.wrenchDamage(player)
 	if tag == CRAWLER_TAG then
 		-- The crawler pays its own bounty, so there is no badge here.
 		if result ~= nil then
-			CrawlerService.damageFromWrench(player, result.Instance, Config.WRENCH_DAMAGE)
+			CrawlerService.damageFromWrench(player, result.Instance, damage)
+		end
+		if hitPosition ~= nil then
+			confirmHit(player, hitPosition, damage, "Crawler")
 		end
 		return "hit"
 	end
-	local destroyed = DroneService.damageFromWrench(Config.WRENCH_DAMAGE, droneId)
+	local destroyed = DroneService.damageFromWrench(damage, droneId)
 	if destroyed then
 		-- The swing that finishes the drone earns DRONE_DOWN.
 		BadgeAwards.award(player, "DRONE_DOWN")
+		GameEvents.fire(player, "drone_down")
+	end
+	if hitPosition ~= nil then
+		confirmHit(player, hitPosition, damage, "Drone")
 	end
 	return "hit"
 end

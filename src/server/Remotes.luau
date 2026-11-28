@@ -18,6 +18,11 @@ local REMOTE_NAMES: { string } = {
 	"State",
 	"StateSync",
 	"GrantCoins",
+	"Upgrade",
+	"ClaimQuest",
+	"HitConfirm",
+	"Offer",
+	"SwingSeen",
 }
 
 -- UnreliableRemoteEvents: no ordering, no resend, at most 1000 bytes a

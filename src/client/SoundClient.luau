@@ -5,7 +5,9 @@
 -- one SoundGroup, Effects, so a single volume controls all of them. Each
 -- kind has its own base pitch, and every play nudges that pitch a little
 -- (Config.SFX_PITCH_SPREAD) so ten coins in a row do not sound like a
--- loop. The toast kind may have no sound. When the event includes text,
+-- loop. A confirmed hit plays two layers (m16): the body thump (the "hit"
+-- sound) and a metal clang on top, each with its own pitch jitter. The toast
+-- kind may have no sound. When the event includes text,
 -- that string is fired on a client-only BindableEvent so the HUD can list
 -- it. The server does not create that bindable.
 
@@ -14,6 +16,7 @@ local SoundService = game:GetService("SoundService")
 
 local sharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(sharedFolder:WaitForChild("Types"))
+local FeelRules = require(sharedFolder:WaitForChild("FeelRules"))
 
 type FeedbackKind = Types.FeedbackKind
 
@@ -114,12 +117,12 @@ local function effectsGroup(volume: number): SoundGroup
 	return group
 end
 
-local function playFlat(spec: SoundSpec, kind: FeedbackKind, group: SoundGroup, spread: number)
+local function playFlat(spec: SoundSpec, name: string, group: SoundGroup, spread: number)
 	local sound = Instance.new("Sound")
-	sound.Name = kind
+	sound.Name = name
 	sound.SoundId = spec.file
 	sound.Volume = spec.volume
-	sound.PlaybackSpeed = spec.pitch * (1 + random:NextNumber(-spread, spread))
+	sound.PlaybackSpeed = FeelRules.jitterPitch(spec.pitch, spread, random:NextNumber())
 	sound.SoundGroup = group
 	sound.Looped = false
 	sound.Parent = SoundService
@@ -164,6 +167,11 @@ function SoundClient.start()
 		local spec = config.SOUNDS[kind]
 		if typeof(spec) == "table" and typeof(spec.file) == "string" and spec.file ~= "" then
 			playFlat(spec, kind, group, config.SFX_PITCH_SPREAD)
+		end
+		-- The metal layer of a confirmed hit; the server only sends "hit" for one.
+		local clang = config.SOUNDS.clang
+		if kind == "hit" and typeof(clang) == "table" and clang.file ~= "" then
+			playFlat(clang, "clang", group, config.SFX_PITCH_SPREAD)
 		end
 	end)
 end

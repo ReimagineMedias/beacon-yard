@@ -10,7 +10,7 @@
 
 local ContextActionService = game:GetService("ContextActionService")
 
-export type ActionName = "WrenchSwing" | "CameraFieldOfView" | "OpenSettings" | "CloseShop"
+export type ActionName = "WrenchSwing" | "CameraFieldOfView" | "OpenSettings" | "CloseShop" | "OpenProgress" | "OpenQuests"
 
 export type Handler = (actionName: string, state: Enum.UserInputState, input: InputObject) -> Enum.ContextActionResult?
 
@@ -34,6 +34,18 @@ local BINDINGS: { [ActionName]: Binding } = {
 	OpenSettings = {
 		title = "Settings",
 		inputs = { Enum.KeyCode.P, Enum.KeyCode.DPadUp },
+		touchButton = true,
+	},
+	-- The progress panel (m16): upgrades, and the rebuild.
+	OpenProgress = {
+		title = "Progress",
+		inputs = { Enum.KeyCode.J, Enum.KeyCode.DPadRight },
+		touchButton = true,
+	},
+	-- The quest board and the streak (QuestGui).
+	OpenQuests = {
+		title = "Quests",
+		inputs = { Enum.KeyCode.K, Enum.KeyCode.DPadLeft },
 		touchButton = true,
 	},
 	-- Bound only while the shop is open. A mouse or a finger uses the

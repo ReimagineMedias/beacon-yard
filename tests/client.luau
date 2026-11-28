@@ -168,6 +168,7 @@ local function run()
 	checkAction("swing_action", "WrenchSwing", Enum.KeyCode.F, Enum.KeyCode.ButtonR2)
 	checkAction("zoom_action", "CameraFieldOfView", Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
 	checkAction("settings_action", "OpenSettings", Enum.KeyCode.P, Enum.KeyCode.DPadUp)
+	checkAction("quests_action", "OpenQuests", Enum.KeyCode.K, Enum.KeyCode.DPadLeft)
 
 	-- Larger text goes through the server: ask, wait for the attribute
 	-- to come back, then read the HUD. Put the option back afterwards.
@@ -285,11 +286,180 @@ local function run()
 	-- 16-bit wrap.
 	local DroneClient = require(client:WaitForChild("DroneClient")) :: {
 		isNewer: (seq: number, last: number?) -> boolean,
+		holding: () -> boolean,
 	}
 	if DroneClient.isNewer(3, 65534) and not DroneClient.isNewer(65534, 3) and not DroneClient.isNewer(7, 7) then
 		pass("drone_stream_order")
 	else
 		fail("drone_stream_order", "isNewer does not handle the sequence wrap")
+	end
+
+	-- Hit feel (m16): a confirmed hit plays once; a repeat id and a miss
+	-- play nothing.
+	local CombatClient = require(client:WaitForChild("CombatClient")) :: {
+		confirm: (
+			hitId: unknown,
+			position: unknown,
+			damage: unknown,
+			target: unknown
+		) -> { playConfirm: boolean, hitStopSeconds: number }?,
+		playSeen: (character: Model) -> boolean,
+	}
+	local first = CombatClient.confirm(900001, Vector3.new(0, 5, 0), 34, "Drone")
+	local repeat_ = CombatClient.confirm(900001, Vector3.new(0, 5, 0), 34, "Drone")
+	local malformed = CombatClient.confirm(900002, "nowhere", 34, "Drone")
+	if first and first.playConfirm and repeat_ and not repeat_.playConfirm and malformed == nil then
+		pass("hit_feel_once")
+	else
+		fail("hit_feel_once", "a hit must play once; a repeated id plays nothing and a malformed message is dropped")
+	end
+
+	-- Hit stop (m16): a confirmed hit on the drone holds its drawn position.
+	-- Reduced motion has no hit stop, so there is nothing to hold then.
+	local stopPlan = CombatClient.confirm(900003, Vector3.new(0, 5, 0), 34, "Drone")
+	if stopPlan == nil or not stopPlan.playConfirm then
+		fail("hit_stop_drone_hold", "a fresh drone hit did not play")
+	elseif stopPlan.hitStopSeconds <= 0 then
+		print("TEST SKIP hit_stop_drone_hold: Reduced motion has no hit stop")
+	elseif DroneClient.holding() then
+		pass("hit_stop_drone_hold")
+	else
+		fail("hit_stop_drone_hold", "DroneClient is not holding after a confirmed drone hit")
+	end
+
+	-- Another player's swing (m16): the relay handler plays the arc on that
+	-- player's wrench. A stand-in character with a Wrench shows the Grip turn
+	-- and then return to where it was.
+	local seenCharacter = Instance.new("Model")
+	seenCharacter.Name = "SwingSeenTest"
+	local seenWrench = Instance.new("Tool")
+	seenWrench.Name = "Wrench"
+	local seenHandle = Instance.new("Part")
+	seenHandle.Name = "Handle"
+	seenHandle.Anchored = true
+	seenHandle.CanCollide = false
+	seenHandle.Transparency = 1
+	seenHandle.Parent = seenWrench
+	seenWrench.Grip = CFrame.new(0, 0, 0.5) * CFrame.Angles(0, math.rad(20), 0)
+	seenWrench.Parent = seenCharacter
+	seenCharacter.Parent = workspace
+	local restGrip = seenWrench.Grip
+	local function gripIsRest(): boolean
+		local now = seenWrench.Grip
+		return (now.Position - restGrip.Position).Magnitude < 1e-4
+			and (now.LookVector - restGrip.LookVector).Magnitude < 1e-4
+			and (now.UpVector - restGrip.UpVector).Magnitude < 1e-4
+	end
+	local seenStarted = CombatClient.playSeen(seenCharacter)
+	local seenTurned = false
+	local deadline = os.clock() + 0.25
+	while os.clock() < deadline do
+		task.wait()
+		seenTurned = seenTurned or not gripIsRest()
+	end
+	task.wait(0.8)
+	local restored = gripIsRest()
+	seenCharacter:Destroy()
+	if seenStarted and seenTurned and restored then
+		pass("swing_seen_arc")
+	else
+		fail(
+			"swing_seen_arc",
+			string.format(
+				"started=%s turned=%s restored=%s",
+				tostring(seenStarted),
+				tostring(seenTurned),
+				tostring(restored)
+			)
+		)
+	end
+
+	-- The progress panel exists and no longer carries the quest board:
+	-- QuestGui owns it, so the board is never shown twice.
+	local progress = playerGui:FindFirstChild("BeaconProgress")
+	local body = progress and progress:FindFirstChild("Body", true)
+	if progress ~= nil and body ~= nil and body:FindFirstChild("QuestsTitle") == nil then
+		pass("progress_panel")
+	else
+		fail("progress_panel", "BeaconProgress is missing or still lists the quest board")
+	end
+
+	-- The FTUE cues (FtueClient) read the OnboardingStep attribute. A player
+	-- who finished onboarding (step 5) sees no hint and has no cue beam; a
+	-- new player at step 1 to 4 has the cue layer built.
+	local ftue = playerGui:FindFirstChild("BeaconFtue")
+	local ftueStep = player:GetAttribute("OnboardingStep")
+	local ftueHint = ftue and ftue:FindFirstChild("Hint")
+	local character = player.Character
+	local cueBeam = character ~= nil and character:FindFirstChild("FtueBeam", true) ~= nil
+	if ftue == nil or ftueHint == nil or not ftueHint:IsA("TextLabel") then
+		fail("ftue_client", "BeaconFtue or its Hint label is missing")
+	elseif typeof(ftueStep) == "number" and ftueStep >= 5 and (ftueHint.Visible or cueBeam) then
+		fail("ftue_client", "a player at step " .. tostring(ftueStep) .. " still sees a cue")
+	else
+		pass("ftue_client")
+	end
+
+	-- The quest board panel: a streak line with its grace status, and one
+	-- row per quest the server replicated (three dailies and the weekly).
+	local quests = playerGui:FindFirstChild("BeaconQuests")
+	local questBody = quests and quests:FindFirstChild("Body", true)
+	local streakLine = questBody and questBody:FindFirstChild("Streak")
+	local rows = 0
+	if questBody ~= nil then
+		for _, child in questBody:GetChildren() do
+			if string.sub(child.Name, 1, 6) == "Quest_" then
+				rows += 1
+			end
+		end
+	end
+	if
+		streakLine ~= nil
+		and streakLine:IsA("TextLabel")
+		and string.find(streakLine.Text, "Streak:", 1, true) ~= nil
+		and rows == 4
+	then
+		pass("quest_gui")
+	else
+		fail("quest_gui", "BeaconQuests has no streak line, or rows = " .. tostring(rows) .. " (want 4)")
+	end
+
+	-- The offer banner (m16) is built and hidden until the server sends an
+	-- offer after a drill: copy, Open shop and Close, and no Buy button.
+	local offer = playerGui:FindFirstChild("BeaconOffer")
+	local offerPanel = offer and offer:FindFirstChild("Panel")
+	local offerButtons = offerPanel and offerPanel:FindFirstChild("Buttons")
+	if
+		offerPanel ~= nil
+		and offerPanel:IsA("Frame")
+		and not offerPanel.Visible
+		and offerPanel:FindFirstChild("Copy") ~= nil
+		and offerButtons ~= nil
+		and offerButtons:FindFirstChild("OpenShop") ~= nil
+		and offerButtons:FindFirstChild("Close") ~= nil
+		and offerButtons:FindFirstChild("Buy") == nil
+	then
+		pass("offer_banner")
+	else
+		fail("offer_banner", "BeaconOffer needs a hidden Panel with Copy, OpenShop and Close")
+	end
+
+	-- The banner builds its own line (the server sends the kind and the
+	-- Shield's coin price): the Shield line names coins and no Robux, and an
+	-- unknown kind shows nothing.
+	local OfferBanner = require(client:WaitForChild("OfferBanner")) :: {
+		copyFor: (kind: unknown, price: unknown) -> string?,
+	}
+	local shieldLine = OfferBanner.copyFor("shield", 40)
+	if
+		shieldLine ~= nil
+		and string.find(shieldLine, "40 coins", 1, true) ~= nil
+		and string.find(shieldLine, "Robux", 1, true) == nil
+		and OfferBanner.copyFor("mystery", 40) == nil
+	then
+		pass("offer_banner_copy")
+	else
+		fail("offer_banner_copy", "the Shield line should name 40 coins and no Robux; an unknown kind shows nothing")
 	end
 
 	print("TEST CLIENT DONE")

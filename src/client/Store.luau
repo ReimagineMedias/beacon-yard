@@ -45,12 +45,23 @@ local Store = {}
 -- server starts with.
 local DEFAULTS: PlayerStateData = {
 	coins = 0,
+	boughtCoins = 0,
 	speedOwned = false,
 	speedPass = false,
 	shieldCharges = 0,
 	settings = { ReducedMotion = false, LargeText = false },
 	round = { phase = "Idle", endsAt = 0 },
 	zone = "",
+	wrenchTier = 0,
+	shieldTier = 0,
+	prestigeCount = 0,
+	wrenchWear = 0,
+	drills = 0,
+	onboardingStep = 0,
+	quests = {},
+	streak = 0,
+	streakGraceReady = true,
+	beaconDamaged = false,
 }
 
 local store = State.newStore()

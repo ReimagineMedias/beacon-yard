@@ -71,8 +71,12 @@ describe("ShopLabels.pack", function()
 		expect(ShopLabels.pack(false, 50)).toBe("Coin Pack\nset COIN_PACK_PRODUCT_ID")
 	end)
 
-	it("shows the coins in the pack once it is on sale", function()
-		expect(ShopLabels.pack(true, 50)).toBe("Coin Pack\n50 coins")
+	it("shows the coins in the pack once it is on sale, with Robux until the price is known", function()
+		expect(ShopLabels.pack(true, 50)).toBe("Coin Pack\n50 coins, Robux")
+	end)
+
+	it("shows the live Robux price when it is known", function()
+		expect(ShopLabels.pack(true, 50, nil, 99)).toBe("Coin Pack\n50 coins, 99 Robux")
 	end)
 end)
 
@@ -87,5 +91,9 @@ describe("ShopLabels.pass", function()
 
 	it("shows the bonus while it is for sale", function()
 		expect(ShopLabels.pass(true, false, 4)).toBe("Speed Pass\n+4 speed for good, Robux")
+	end)
+
+	it("shows the live Robux price when it is known", function()
+		expect(ShopLabels.pass(true, false, 4, nil, 199)).toBe("Speed Pass\n+4 speed for good, 199 Robux")
 	end)
 end)

@@ -23,6 +23,11 @@
 -- Root that carries StunnedUntil, so RotorClient and VfxClient treat it as
 -- a drone. The swing sends seen(), the packet pair the last frame drew, so
 -- the server can judge the swing where this player saw the drone.
+--
+-- Hit stop (m16): holdFor(seconds) keeps the drawn drone where it is for
+-- that long, so a confirmed hit reads as contact. The packets keep
+-- arriving meanwhile, and seen() keeps the held frame's pair, which is
+-- what the player is looking at.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -67,6 +72,7 @@ local lastSeq: number? = nil
 -- running (and wraps) while this client hears nothing.
 local lastAcceptedAt = 0
 local lastDrawn: Drawn? = nil
+local holdUntil = 0
 local state: Instance? = nil
 local started = false
 
@@ -175,6 +181,9 @@ local function render()
 			tracks[id] = nil
 			continue
 		end
+		if now < holdUntil and track.body ~= nil and track.body.model.Parent ~= nil then
+			continue
+		end
 		local at = DronePacket.interpolate(track.snapshots, renderTime)
 		if at == nil then
 			continue
@@ -186,6 +195,18 @@ local function render()
 		DroneVisual.paint(body, track.colors, track.stunned, health / Config.DRONE_MAX_HEALTH)
 		lastDrawn = pairAt(track, renderTime)
 	end
+end
+
+-- Keeps the drawn drone at its last position for `seconds` (hit stop).
+function DroneClient.holdFor(seconds: number)
+	if seconds > 0 then
+		holdUntil = math.max(holdUntil, os.clock() + seconds)
+	end
+end
+
+-- True while holdFor is keeping the drone still.
+function DroneClient.holding(): boolean
+	return os.clock() < holdUntil
 end
 
 -- The seq pair and blend fraction the last frame drew, or nil when no drone

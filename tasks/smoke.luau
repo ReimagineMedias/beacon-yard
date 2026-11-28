@@ -21,6 +21,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Content = require(Shared:WaitForChild("Content"))
 local ContentSchema = require(Shared:WaitForChild("ContentSchema"))
 local DronePacket = require(Shared:WaitForChild("DronePacket"))
+local EconomyModel = require(Shared:WaitForChild("EconomyModel"))
 local Scope = require(Shared:WaitForChild("Scope"))
 
 local failed = 0
@@ -46,6 +47,14 @@ check(
 	seq == 7 and back ~= nil and math.abs(back.x - drone.x) <= DronePacket.STEP and back.stunned,
 	"the packet did not round-trip"
 )
+
+local bad = {}
+for _, verdict in EconomyModel.verdicts() do
+	if not verdict.ok then
+		table.insert(bad, verdict.archetype .. " " .. verdict.reason)
+	end
+end
+check("economy_bands", #bad == 0, table.concat(bad, ", "))
 
 -- Soak: 200 players join and leave. Each join writes into a tracked table
 -- and adds a cleanup item; afterwards every table is empty, every item ran.

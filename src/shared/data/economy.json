@@ -1,0 +1,5 @@
+[
+  { "id": "Casual", "drills": 3, "padsPerDrill": 4, "crawlersPerDrill": 0.5, "shieldsPerDay": 0, "minBalance": 0, "maxBalance": 800, "minSinkRatio": 0.4, "maxUpkeepShare": 0.5 },
+  { "id": "Regular", "drills": 8, "padsPerDrill": 6, "crawlersPerDrill": 1, "shieldsPerDay": 1, "minBalance": 0, "maxBalance": 1500, "minSinkRatio": 0.4, "maxUpkeepShare": 0.5 },
+  { "id": "Grinder", "drills": 20, "padsPerDrill": 8, "crawlersPerDrill": 2, "shieldsPerDay": 2, "minBalance": 0, "maxBalance": 4000, "minSinkRatio": 0.3, "maxUpkeepShare": 0.5 }
+]

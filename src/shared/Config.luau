@@ -21,9 +21,14 @@ local crawler = Content.enemy("Crawler")
 local Config = {
 	ROUND_SECONDS = 40,
 	COOLDOWN_SECONDS = 8,
+	-- The wave counter goes back to 1 when no drill has started for this
+	-- long, or the server empties (RoundService).
+	WAVE_IDLE_RESET_SECONDS = 600,
 	COIN_VALUE = Content.reward("CoinPickup").coins,
 	COIN_RESPAWN_SECONDS = 4,
 	SURVIVAL_BONUS = Content.reward("SurvivalBonus").coins,
+	-- What each of the two pullers gets for a co-op beacon repair (m16).
+	CREW_BONUS = Content.reward("BeaconRepair").coins,
 	DRONE_SPEED = drone.speed,
 	DRONE_DAMAGE = drone.damage,
 	DRONE_HIT_COOLDOWN = drone.hitCooldown,
@@ -77,17 +82,14 @@ local Config = {
 	-- DATASTORE_NAME.
 	PROFILE_STORE_NAME = "BeaconYard_v2",
 	DATASTORE_NAME = "BeaconYard_v1",
-	-- Feel. The swing spark waits for the animation's Impact marker. With
-	-- no animation id it plays this many seconds after the input instead.
-	SWING_IMPACT_FALLBACK_SECONDS = 0.12,
-	WRENCH_IMPACT_MARKER = "Impact",
+	-- Feel. Sparks come only from a confirmed hit (HitConfirm), never from
+	-- a swing, so a miss has no sparks.
 	UI_TWEEN_SECONDS = 0.18,
 	LARGE_TEXT_SCALE = 1.3,
 	SFX_VOLUME = 0.7,
 	SFX_PITCH_SPREAD = 0.08,
 	VFX_COIN_SPARKS = 14,
 	VFX_HIT_SPARKS = 18,
-	VFX_IMPACT_SPARKS = 10,
 	-- Reduced motion keeps this share of every particle burst.
 	VFX_REDUCED_SHARE = 0.3,
 	-- Network budget per player, bytes per second, by system (m15).
@@ -121,6 +123,11 @@ local Config = {
 		["RemoteGuard+Swing"] = 1,
 		DroneStream = 0.5,
 	} :: { [string]: number },
+	-- Wrench upkeep (m16): after WRENCH_REPAIR_EVERY drills the wrench is
+	-- worn and its upgrade damage stops until the player pays
+	-- WRENCH_REPAIR_COST (the Repair row of items.json) at the shop.
+	WRENCH_REPAIR_COST = Content.price("Repair"),
+	WRENCH_REPAIR_EVERY = 5,
 	-- A coin grant this large or larger gets an EconomyAudit record.
 	AUDIT_GRANT_THRESHOLD = 50,
 	-- Drone rotor spin, in radians per second (m13).
@@ -137,7 +144,21 @@ local Config = {
 		start = { file = "rbxasset://sounds/impact_explosion_03.mp3", pitch = 0.7, volume = 0.5 },
 		hurt = { file = "rbxasset://sounds/ouch.ogg", pitch = 1, volume = 0.7 },
 		deny = { file = "rbxasset://sounds/volume_slider.ogg", pitch = 0.6, volume = 0.7 },
+		-- The metal layer of a confirmed hit (m16), on top of "hit".
+		clang = { file = "rbxasset://sounds/impact_explosion_03.mp3", pitch = 2.4, volume = 0.35 },
 	},
+	-- The Robux offer arm (m16 audit). Off: OfferService offers the Shield
+	-- for coins only. The monetization lesson's advice is to ship the Shield
+	-- arm first, measure it, then turn the Robux (Coin Pack) arm on.
+	OFFER_ROBUX_ARM = false,
+	-- The wrench swing without an uploaded animation (m16 audit): seconds
+	-- for the wind-up, the strike and the return, and the arc in degrees
+	-- (a smaller one under Reduced motion). CombatClient turns Tool.Grip.
+	SWING_PROCEDURAL_WINDUP = 0.08,
+	SWING_PROCEDURAL_STRIKE = 0.12,
+	SWING_PROCEDURAL_RETURN = 0.15,
+	SWING_PROCEDURAL_ARC_DEGREES = 70,
+	SWING_PROCEDURAL_REDUCED_ARC_DEGREES = 18,
 }
 
 -- items.json and enemies.json are checked by ContentRules here, because

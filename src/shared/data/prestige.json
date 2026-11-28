@@ -1,0 +1,3 @@
+[
+  { "id": "Rebuild", "label": "Rebuild the yard", "requiredTier": 2, "coinBonusPercent": 10 }
+]

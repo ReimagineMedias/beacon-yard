@@ -115,14 +115,14 @@ describe("ContentRules.validate", function()
 
 	it("keeps Robux prices out of the data and asks for a productKey", function()
 		expectOne(
-			broken("items", 3, function(row)
+			broken("items", 5, function(row)
 				row.price = 99
 			end),
 			"CoinPack",
 			"price"
 		)
 		expectOne(
-			broken("items", 4, function(row)
+			broken("items", 6, function(row)
 				row.productKey = nil
 			end),
 			"SpeedPass",

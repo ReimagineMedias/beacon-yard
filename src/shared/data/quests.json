@@ -1,0 +1,9 @@
+[
+  { "id": "PadRun", "label": "Collect 10 coin pickups", "kind": "daily", "event": "coin", "target": 10, "reward": 20 },
+  { "id": "Survivor", "label": "Survive 2 drills", "kind": "daily", "event": "drill_survived", "target": 2, "reward": 25 },
+  { "id": "Scrapper", "label": "Knock out 3 crawlers", "kind": "daily", "event": "crawler_down", "target": 3, "reward": 25 },
+  { "id": "DroneDown", "label": "Bring down the drone", "kind": "daily", "event": "drone_down", "target": 1, "reward": 30 },
+  { "id": "Teamwork", "label": "Repair the beacon with another player", "kind": "weekly", "event": "repair", "target": 2, "reward": 60 },
+  { "id": "Tinkerer", "label": "Buy an upgrade", "kind": "daily", "event": "upgrade", "target": 1, "reward": 15 },
+  { "id": "YardWeek", "label": "Survive 15 drills this week", "kind": "weekly", "event": "drill_survived", "target": 15, "reward": 150 }
+]

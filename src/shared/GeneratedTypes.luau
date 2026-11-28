@@ -5,13 +5,13 @@
 -- Do not edit: change the data or the schema and run the command again.
 
 -- Every item id in items.json, so a misspelt id is a type error.
-export type ItemId = "CoinPack" | "Shield" | "Speed" | "SpeedPass"
+export type ItemId = "CoinPack" | "Rebuild" | "Repair" | "Shield" | "Speed" | "SpeedPass"
 
 -- items.json: What the quartermaster sells. Robux items carry a productKey, not a price
 export type ItemRow = {
 	id: ItemId,
-	-- upgrade is kept, consumable is used up
-	kind: "upgrade" | "consumable" | "pass" | "pack",
+	-- upgrade is kept, consumable is used up, upkeep and rebuild are charged by the game
+	kind: "upgrade" | "consumable" | "upkeep" | "rebuild" | "pass" | "pack",
 	currency: "Coins" | "Robux",
 	-- Price in coins; left out for Robux items
 	price: number?,
@@ -58,11 +58,83 @@ export type ZoneRow = {
 	landmark: boolean,
 }
 
+-- upgrades.json: Tiered upgrades bought with coins (m16); tier costs follow ProgressionCurves
+export type UpgradeRow = {
+	-- Unique name of the row in this file
+	id: string,
+	-- Name shown in the progress panel
+	label: string,
+	-- Cost of tier 1
+	base: number,
+	-- How fast the cost grows per tier
+	growth: number,
+	-- Curve family: linear adds, poly is a power, exp multiplies
+	mode: "linear" | "poly" | "exp",
+	-- Highest tier
+	maxTier: number,
+	-- Wrench: damage per tier. DroneShield: shield charges at each drill start per tier
+	effectPerTier: number,
+}
+
+-- prestige.json: The Rebuild loop (m16): reset upgrades for a lasting coin bonus and a marker
+export type PrestigeRow = {
+	-- Unique name of the row in this file
+	id: string,
+	-- Button text
+	label: string,
+	-- Wrench tier needed to rebuild
+	requiredTier: number,
+	-- Extra pickup coins per rebuild
+	coinBonusPercent: number,
+}
+
+-- quests.json: The quest board pool (m16): the board draws three dailies and shows every weekly
+export type QuestRow = {
+	-- Unique name of the row in this file
+	id: string,
+	-- What the board says
+	label: string,
+	-- Resets every UTC day or week
+	kind: "daily" | "weekly",
+	-- The game event that counts towards it
+	event: "coin" | "drill_survived" | "crawler_down" | "drone_down" | "purchase" | "repair" | "upgrade",
+	-- Count needed
+	target: number,
+	-- Coins paid on claim
+	reward: number,
+}
+
+-- economy.json: Player types for the 30-day economy simulation (m16) and the bands each must stay in
+export type ArchetypeRow = {
+	-- Unique name of the row in this file
+	id: string,
+	-- Drills played per day
+	drills: number,
+	-- Coin pickups per drill
+	padsPerDrill: number,
+	-- Crawlers knocked out per drill
+	crawlersPerDrill: number,
+	-- Shields bought per day
+	shieldsPerDay: number,
+	-- Lowest healthy balance after 30 days
+	minBalance: number,
+	-- Highest healthy balance after 30 days
+	maxBalance: number,
+	-- Least share of earnings spent
+	minSinkRatio: number,
+	-- Most share of earnings spent on upkeep
+	maxUpkeepShare: number,
+}
+
 export type ContentFiles = {
 	items: { ItemRow },
 	enemies: { EnemyRow },
 	rewards: { RewardRow },
 	zones: { ZoneRow },
+	upgrades: { UpgradeRow },
+	prestige: { PrestigeRow },
+	quests: { QuestRow },
+	economy: { ArchetypeRow },
 }
 
 return {}

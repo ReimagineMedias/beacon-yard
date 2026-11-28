@@ -20,6 +20,10 @@ local VfxClient = require(script.VfxClient) :: ClientModule
 local SettingsGui = require(script.SettingsGui) :: ClientModule
 local RotorClient = require(script.RotorClient) :: ClientModule
 local DroneClient = require(script.DroneClient) :: ClientModule
+local ProgressGui = require(script.ProgressGui) :: ClientModule
+local FtueClient = require(script.FtueClient) :: ClientModule
+local QuestGui = require(script.QuestGui) :: ClientModule
+local OfferBanner = require(script.OfferBanner) :: ClientModule
 
 -- The store first: every screen reads the player's state from it.
 -- Then Accessibility, so every other module reads the right options.
@@ -35,3 +39,8 @@ SettingsGui.start()
 RotorClient.start()
 -- Draws the streamed drones (m15).
 DroneClient.start()
+-- The design pass (m16): progress panel, quest board, first-session cues, offers.
+ProgressGui.start()
+QuestGui.start()
+FtueClient.start()
+OfferBanner.start()

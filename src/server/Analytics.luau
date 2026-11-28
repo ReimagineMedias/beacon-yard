@@ -3,10 +3,18 @@
 -- AnalyticsService records what players did, for the Creator Hub, not
 -- for gameplay. It takes three kinds of event here:
 --
---   Custom events (log): one name and a number, such as round_started.
+--   Custom events (log): one name and a number, such as round_started,
+--   plus up to three string fields that split the chart (customFields).
+--   Roblox honours only CustomField01 to 03 and keeps at most 8,000
+--   distinct field combinations per experience, so a field holds a small
+--   fixed set of words (an outcome, a quest id, "Wave 3"), never a user
+--   id or a timestamp. One event name with a field beats one name per
+--   variant.
 --   The onboarding funnel (onboarding): the first-session steps in order,
 --   Joined > FirstCoin > StartedDrill > SurvivedDrill > FirstPurchase.
---   The Funnels page shows where new players stop.
+--   The Funnels page shows where new players stop. The saved step is also
+--   mirrored to the OnboardingStep player attribute, on join and on every
+--   advance, for the client's FTUE cues.
 --   Economy events (coinSource, coinSink): every coin that enters or
 --   leaves the game, with the balance after it. The Economy page shows
 --   where coins come from and where they go.
@@ -16,8 +24,13 @@
 
 local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AnalyticsFields = require(Shared:WaitForChild("AnalyticsFields"))
 
 local DataService = require(script.Parent.DataService)
+local PlayerState = require(script.Parent.PlayerState)
 local EconomyAudit = require(script.Parent.EconomyAudit)
 
 export type OnboardingStep = "Joined" | "FirstCoin" | "StartedDrill" | "SurvivedDrill" | "FirstPurchase"
@@ -28,7 +41,7 @@ local ONBOARDING: { OnboardingStep } = { "Joined", "FirstCoin", "StartedDrill", 
 local CURRENCY = "Coins"
 
 local Analytics = {}
-Analytics.deps = { "DataService" }
+Analytics.deps = { "DataService", "PlayerState" }
 
 local warned = false
 
@@ -46,9 +59,16 @@ local function safely(call: () -> ())
 	warn("AnalyticsService is unavailable (" .. failure .. "). Analytics events were skipped.")
 end
 
-function Analytics.log(player: Player, eventName: string, value: number?)
+-- Turns up to three strings into the dictionary LogCustomEvent wants (see
+-- AnalyticsFields). Nil when there is nothing to send.
+function Analytics.customFields(fields: { string }?): { [string]: string }?
+	return AnalyticsFields.build(fields)
+end
+
+function Analytics.log(player: Player, eventName: string, value: number?, fields: { string }?)
+	local custom = Analytics.customFields(fields)
 	safely(function()
-		AnalyticsService:LogCustomEvent(player, eventName, value)
+		AnalyticsService:LogCustomEvent(player, eventName, value, custom)
 	end)
 end
 
@@ -67,6 +87,10 @@ function Analytics.onboarding(player: Player, step: OnboardingStep): boolean
 		return false
 	end
 	data.onboardingStep = index
+	-- The client's FTUE cues (m16) read the step from the OnboardingStep
+	-- attribute; PlayerState carries the same number for the rest of the UI.
+	player:SetAttribute("OnboardingStep", index)
+	PlayerState.set(player, "onboardingStep", index)
 	safely(function()
 		AnalyticsService:LogOnboardingFunnelStepEvent(player, index, step)
 	end)
@@ -113,6 +137,12 @@ end
 function Analytics.start()
 	local function joined(player: Player)
 		if player:WaitForChild("leaderstats", 30) ~= nil then
+			-- A returning player keeps their saved step; Joined only logs
+			-- for a new one, so the attribute is set first.
+			local ok, data = pcall(DataService.get, player)
+			if ok then
+				player:SetAttribute("OnboardingStep", data.onboardingStep)
+			end
 			Analytics.onboarding(player, "Joined")
 		end
 	end

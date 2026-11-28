@@ -21,6 +21,10 @@ type ItemRow = GeneratedTypes.ItemRow
 type EnemyRow = GeneratedTypes.EnemyRow
 type RewardRow = GeneratedTypes.RewardRow
 type ZoneRow = GeneratedTypes.ZoneRow
+type UpgradeRow = GeneratedTypes.UpgradeRow
+type PrestigeRow = GeneratedTypes.PrestigeRow
+type QuestRow = GeneratedTypes.QuestRow
+type ArchetypeRow = GeneratedTypes.ArchetypeRow
 
 local folder = script.Parent:WaitForChild("data")
 
@@ -54,6 +58,10 @@ local files: GeneratedTypes.ContentFiles = {
 	enemies = enemiesFile.enemies,
 	rewards = raw.rewards :: { RewardRow },
 	zones = raw.zones :: { ZoneRow },
+	upgrades = raw.upgrades :: { UpgradeRow },
+	prestige = raw.prestige :: { PrestigeRow },
+	quests = raw.quests :: { QuestRow },
+	economy = raw.economy :: { ArchetypeRow },
 }
 
 local function byId<T>(rows: { T }, id: string, file: string): T
@@ -106,6 +114,18 @@ end
 
 function Content.zones(): { ZoneRow }
 	return files.zones
+end
+
+function Content.upgrade(id: string): UpgradeRow
+	return byId(files.upgrades, id, "upgrades")
+end
+
+function Content.prestige(id: string): PrestigeRow
+	return byId(files.prestige, id, "prestige")
+end
+
+function Content.quests(): { QuestRow }
+	return files.quests
 end
 
 return Content

@@ -23,7 +23,31 @@ export type ProfileData = {
 	-- for (m14). The id is saved in the same write as the coins, so a
 	-- receipt Roblox delivers again is recognised. See ReceiptRules.
 	recentPurchaseIds: { string },
+	-- The part of coins that came from the Coin Pack (Robux). A Rebuild
+	-- never takes it, and spending uses earned coins first (CoinSplit).
+	-- Always 0 <= boughtCoins <= coins.
+	boughtCoins: number,
+	-- The design pass (m16). Upgrade tiers and rebuilds use the names of
+	-- ProgressionCurves.ProgressionProfile; wrenchWear counts drills since
+	-- the last wrench repair. Reconcile fills them for old profiles, and
+	-- renameDesignFields moves the shape an early design-pass build saved.
+	wrenchTier: number,
+	shieldTier: number,
+	prestigeCount: number,
+	wrenchWear: number,
+	markers: { string },
+	drills: number,
+	-- The quest board and the streak (m16, the retention lesson): the UTC
+	-- day and week the slots were drawn for, three daily slots, one weekly
+	-- slot, and the streak state Quests.advanceStreak keeps.
+	questDayKey: number,
+	questWeekKey: number,
+	dailySlots: { QuestSlot },
+	weeklySlot: QuestSlot?,
+	streak: { count: number, lastDay: number?, lastGraceDay: number? },
 }
+
+export type QuestSlot = { id: string, progress: number, target: number, reward: number, claimed: boolean }
 
 export type LegacyRecord = {
 	coins: number,
@@ -43,6 +67,17 @@ function DataMigration.template(): ProfileData
 		legacyImported = false,
 		onboardingStep = 0,
 		recentPurchaseIds = {},
+		boughtCoins = 0,
+		wrenchTier = 0,
+		shieldTier = 0,
+		prestigeCount = 0,
+		wrenchWear = 0,
+		markers = {},
+		drills = 0,
+		questDayKey = -1,
+		questWeekKey = -1,
+		dailySlots = {},
+		streak = { count = 0 },
 	}
 end
 
@@ -51,6 +86,54 @@ end
 -- value (tables copied), a key that is present is left alone, nested
 -- tables are filled the same way. Pure, so the frozen fixtures in
 -- DataMigration.spec can prove every old profile shape loads complete.
+-- An early build of the design pass, before its names matched the
+-- progression and retention lessons, saved upgrades = { Wrench,
+-- DroneShield } and prestige, and a quest board shaped quests = { day,
+-- week, daily, weekly }. No tag writes those shapes, but a Studio save or
+-- test place from that build can still hold one. This moves the old tiers
+-- into wrenchTier, shieldTier and prestigeCount once (keeping the higher
+-- number if both exist) and removes the old keys, and moves the board into
+-- questDayKey, questWeekKey, dailySlots and weeklySlot. The board wins over
+-- the empty fields Reconcile just filled, and the old key is removed, so it
+-- moves once. Returns true when it moved anything. Safe to run on every load.
+function DataMigration.renameDesignFields(data: { [string]: unknown }): boolean
+	local moved = false
+	local function take(newKey: string, old: unknown)
+		if typeof(old) == "number" then
+			local current = data[newKey]
+			data[newKey] = math.max(if typeof(current) == "number" then current else 0, old)
+			moved = true
+		end
+	end
+	local upgrades = data.upgrades
+	if typeof(upgrades) == "table" then
+		local tiers = upgrades :: { [string]: unknown }
+		take("wrenchTier", tiers.Wrench)
+		take("shieldTier", tiers.DroneShield)
+		data.upgrades = nil
+		moved = true
+	end
+	if data.prestige ~= nil then
+		take("prestigeCount", data.prestige)
+		data.prestige = nil
+		moved = true
+	end
+	local board = data.quests
+	if board ~= nil then
+		if typeof(board) == "table" then
+			local old = board :: { [string]: unknown }
+			local weekly = old.weekly
+			data.questDayKey = old.day
+			data.questWeekKey = old.week
+			data.dailySlots = old.daily
+			data.weeklySlot = if typeof(weekly) == "table" then (weekly :: { unknown })[1] else nil
+		end
+		data.quests = nil
+		moved = true
+	end
+	return moved
+end
+
 function DataMigration.reconcile(data: { [string]: unknown }): { [string]: unknown }
 	local function fill(target: { [string]: unknown }, template: { [string]: unknown })
 		for key, value in template do
@@ -62,6 +145,7 @@ function DataMigration.reconcile(data: { [string]: unknown }): { [string]: unkno
 			end
 		end
 	end
+	DataMigration.renameDesignFields(data)
 	fill(data, (DataMigration.template() :: unknown) :: { [string]: unknown })
 	return data
 end

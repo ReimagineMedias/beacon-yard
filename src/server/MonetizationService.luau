@@ -5,7 +5,8 @@
 -- the coins: check the id is not in the player's data, add the 50 coins
 -- and write the id into that same data (ReceiptRules.applyReceipt), save
 -- that one record and wait, and return PurchaseGranted only when the
--- save landed. A server that stops at any point leaves both facts saved
+-- save landed. The same write adds the coins to boughtCoins, the part of
+-- the balance a Rebuild never destroys (CoinSplit). A server that stops at any point leaves both facts saved
 -- or neither, so a receipt Roblox delivers again never pays twice. Studio
 -- simulates the prompt, so a test click does not spend Robux. The product
 -- id lives in Ids.luau; at 0 the Coin Pack is off and the prompt is
@@ -53,10 +54,18 @@ local Analytics = require(childModule(serverFolder, "Analytics")) :: {
 }
 local ReceiptRules = require(script.Parent.ReceiptRules)
 local DataService = require(childModule(serverFolder, "DataService")) :: {
-	tryGet: (player: Player) -> ReceiptRules.ReceiptData?,
+	tryGet: (player: Player) -> GrantData?,
 	syncCoins: (player: Player) -> (),
 	save: (player: Player) -> boolean,
 	store: () -> DataStore?,
+}
+
+-- The profile fields this module touches: the receipt fields plus
+-- boughtCoins, which grows with each Coin Pack.
+type GrantData = {
+	coins: number,
+	recentPurchaseIds: { string },
+	boughtCoins: number,
 }
 
 local MonetizationService = {}
@@ -152,10 +161,12 @@ local function grantReceipt(receipt: ReceiptRules.ReceiptInfo): Enum.ProductPurc
 		-- The id appeared in the profile while the old row was being read.
 		return granted
 	end
+	data.boughtCoins += Config.COIN_PACK_COINS
 	DataService.syncCoins(player)
 
 	if not DataService.save(player) then
 		ReceiptRules.undoReceipt(data, receipt, Config.COIN_PACK_COINS, applied)
+		data.boughtCoins = math.max(0, data.boughtCoins - Config.COIN_PACK_COINS)
 		DataService.syncCoins(player)
 		return notYet
 	end

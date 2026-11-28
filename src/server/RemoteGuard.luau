@@ -20,10 +20,10 @@
 -- it.
 --
 -- The remotes only the server fires (RoundState, State, Feedback,
--- ShopOpen) listen for a client firing them, which no real client does:
--- each such call is a honeypot strike. The honeypot remote GrantCoins
--- has no handler at all: no real client ever fires it, so any call is a
--- strike.
+-- ShopOpen, HitConfirm, SwingSeen, Offer) listen for a client firing them, which no
+-- real client does: each such call is a honeypot strike. The honeypot
+-- remote GrantCoins has no handler at all: no real client ever fires it,
+-- so any call is a strike.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -105,6 +105,19 @@ RemoteGuard.RULES = {
 		burst = 4,
 		perSecond = 2,
 	},
+	-- The design pass (m16): upgrade tiers, the rebuild, quest claims.
+	Upgrade = {
+		schema = { { type = "string", oneOf = { "Wrench", "DroneShield", "Rebuild" } } },
+		burst = 3,
+		perSecond = 2,
+		allow = hasProfile,
+	},
+	ClaimQuest = {
+		schema = { { type = "string", maxLength = 40 } },
+		burst = 4,
+		perSecond = 2,
+		allow = hasProfile,
+	},
 	-- A client asks for a fresh snapshot (at start, or after a gap): no arguments.
 	StateSync = {
 		schema = {},
@@ -114,7 +127,7 @@ RemoteGuard.RULES = {
 } :: { [string]: Rule }
 
 -- Remotes the server fires and no client should (honeypots).
-RemoteGuard.SERVER_ONLY = { "RoundState", "State", "Feedback", "ShopOpen" }
+RemoteGuard.SERVER_ONLY = { "RoundState", "State", "Feedback", "ShopOpen", "HitConfirm", "SwingSeen", "Offer" }
 
 local buckets: { [string]: TokenBucket.Keyed<Player> } = {}
 local lastLog: { [Player]: { [string]: number } } = {}

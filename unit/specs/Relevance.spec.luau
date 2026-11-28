@@ -3,30 +3,30 @@
 -- Relevance decides which players receive a drone's snapshots. These
 -- specs are the big worlds challenge checks: zones that touch (undirected),
 -- flat distance, enter and leave ranges, and that the current set is
--- never changed.
+-- never changed. One also runs the game's own zone links.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local JestGlobals = require(ReplicatedStorage.DevPackages.JestGlobals)
 local Relevance = require(ReplicatedStorage.Shared.Relevance)
+local ZoneLayout = require(ReplicatedStorage.Shared.ZoneLayout)
 
 local describe = JestGlobals.describe
 local it = JestGlobals.it
 local expect = JestGlobals.expect
 
--- Spawn and ScrapField both join CentralYard, but not each other. The
--- game has one zone and no links; these tables are the spec's own.
+-- WestApron and NorthVault both join CentralYard, but not each other.
 local links: { Relevance.ZoneLink } = {
-	{ a = "Spawn", b = "CentralYard", width = 12 },
-	{ a = "CentralYard", b = "ScrapField", width = 10 },
+	{ a = "WestApron", b = "CentralYard", width = 12 },
+	{ a = "CentralYard", b = "NorthVault", width = 10 },
 }
 
 local drone: Relevance.Entity = { position = Vector3.new(0, 4, 0), zone = "CentralYard" }
 local viewers: { Relevance.Viewer } = {
 	{ id = 1, position = Vector3.new(30, 3, 0), zone = "CentralYard" }, -- 30 studs, same zone
-	{ id = 2, position = Vector3.new(-100, 3, 0), zone = "Spawn" }, -- 100, linked zone
-	{ id = 3, position = Vector3.new(0, 3, 130), zone = "ScrapField" }, -- 130, linked, between ranges
-	{ id = 4, position = Vector3.new(0, 3, 150), zone = "ScrapField" }, -- 150, beyond leave range
+	{ id = 2, position = Vector3.new(-100, 3, 0), zone = "WestApron" }, -- 100, linked zone
+	{ id = 3, position = Vector3.new(0, 3, 130), zone = "NorthVault" }, -- 130, linked, between ranges
+	{ id = 4, position = Vector3.new(0, 3, 150), zone = "NorthVault" }, -- 150, beyond leave range
 	{ id = 5, position = Vector3.new(10, 103, 0), zone = "CentralYard" }, -- 10 flat, 100 up
 }
 
@@ -54,19 +54,21 @@ describe("Relevance.zonesTouch", function()
 	end)
 
 	it("follows a link", function()
-		expect(Relevance.zonesTouch(links, "Spawn", "CentralYard")).toBe(true)
+		expect(Relevance.zonesTouch(links, "WestApron", "CentralYard")).toBe(true)
 	end)
 
 	it("treats links as undirected", function()
-		expect(Relevance.zonesTouch(links, "CentralYard", "Spawn")).toBe(true)
+		expect(Relevance.zonesTouch(links, "CentralYard", "WestApron")).toBe(true)
 	end)
 
 	it("does not touch two zones with no link between them", function()
-		expect(Relevance.zonesTouch(links, "Spawn", "ScrapField")).toBe(false)
+		expect(Relevance.zonesTouch(links, "WestApron", "NorthVault")).toBe(false)
 	end)
 
-	it("needs no link inside the one zone the game uses", function()
-		expect(Relevance.zonesTouch({}, "CentralYard", "CentralYard")).toBe(true)
+	it("joins all three blockout zones with the game's links", function()
+		expect(Relevance.zonesTouch(ZoneLayout.links, "WestApron", "CentralYard")).toBe(true)
+		expect(Relevance.zonesTouch(ZoneLayout.links, "CentralYard", "NorthVault")).toBe(true)
+		expect(Relevance.zonesTouch(ZoneLayout.links, "NorthVault", "WestApron")).toBe(true)
 	end)
 end)
 
@@ -101,9 +103,9 @@ describe("Relevance.recipients", function()
 	end)
 
 	it("blocks a close player in an unlinked zone", function()
-		local westDrone: Relevance.Entity = { position = Vector3.new(-60, 4, 60), zone = "Spawn" }
+		local westDrone: Relevance.Entity = { position = Vector3.new(-60, 4, 60), zone = "WestApron" }
 		local vault: { Relevance.Viewer } = {
-			{ id = 7, position = Vector3.new(-50, 3, 70), zone = "ScrapField" },
+			{ id = 7, position = Vector3.new(-50, 3, 70), zone = "NorthVault" },
 			{ id = 8, position = Vector3.new(-40, 3, 40), zone = "CentralYard" },
 		}
 		local zoned = Relevance.recipients(westDrone, vault, links, { [7] = true })

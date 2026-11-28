@@ -40,6 +40,8 @@ local Ids = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ids")
 	SPEED_PASS_ID: number,
 	BADGE_FIRST_DRILL: number,
 	BADGE_DRONE_DOWN: number,
+	WRENCH_SWING_ANIMATION: number,
+	asset: (id: number) -> string?,
 }
 
 -- The server creates these in Remotes.init before any client asks.
@@ -53,6 +55,11 @@ local EXPECTED_REMOTES = {
 	"State",
 	"StateSync",
 	"GrantCoins",
+	"Upgrade",
+	"ClaimQuest",
+	"HitConfirm",
+	"Offer",
+	"SwingSeen",
 }
 
 type ProfileData = {
@@ -113,6 +120,7 @@ type RoundApi = {
 }
 type CombatApi = {
 	trySwing: (player: Player, origin: unknown, direction: unknown) -> string,
+	setRelayProbe: (probe: ((swinger: Player, recipients: { Player }) -> ())?) -> (),
 }
 type FlagApi = {
 	multiplier: (enabled: unknown, value: unknown) -> number,
@@ -562,12 +570,22 @@ local function run()
 		end
 	end)
 
+	-- Each drill advances the wave once (RoundService.waveIndex, published as
+	-- the DrillNumber attribute by DrillDirector).
+	local waveBefore = workspace:GetAttribute("DrillNumber")
+	local waveBeforeNumber = if typeof(waveBefore) == "number" then waveBefore else 0
 	RoundService.requestStart(player)
 
 	local becameActive = waitFor(3, function()
 		return phase() == "Active" and liveDrone() ~= nil
 	end)
 	expect("round_active", becameActive, "phase stayed " .. phase())
+	local waveNow = workspace:GetAttribute("DrillNumber")
+	expect(
+		"wave_advanced",
+		waveNow == waveBeforeNumber + 1,
+		string.format("DrillNumber was %d, now %s", waveBeforeNumber, tostring(waveNow))
+	)
 
 	-- The drone body clients draw (DroneVisual) is a rig: four rotors on
 	-- Motor6D joints, free to turn. The server has no body, so build one
@@ -862,7 +880,7 @@ local function run()
 	local ShopLabels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopLabels")) :: {
 		item: (name: string, price: number, coins: number, detail: string) -> string,
 		wallet: (coins: number) -> string,
-		pack: (ready: boolean, packCoins: number) -> string,
+		pack: (ready: boolean, packCoins: number, t: unknown?, robux: number?) -> string,
 		pass: (ready: boolean, owned: boolean, bonus: number) -> string,
 		source: () -> { [string]: string },
 	}
@@ -872,7 +890,8 @@ local function run()
 			and ShopLabels.item("Speed", 25, 25, "faster for good") == "Speed\n25 coins, faster for good"
 			and ShopLabels.wallet(7) == "You have 7 coins"
 			and string.find(ShopLabels.pack(false, 50), "COIN_PACK_PRODUCT_ID", 1, true) ~= nil
-			and ShopLabels.pack(true, 50) == "Coin Pack\n50 coins"
+			and ShopLabels.pack(true, 50) == "Coin Pack\n50 coins, Robux"
+			and ShopLabels.pack(true, 50, nil, 99) == "Coin Pack\n50 coins, 99 Robux"
 			and string.find(ShopLabels.pass(false, false, 4), "SPEED_PASS_ID", 1, true) ~= nil
 			and ShopLabels.pass(true, true, 4) == "Speed Pass\nowned"
 			and string.find(ShopLabels.pass(true, false, 4), "+4 speed", 1, true) ~= nil,
@@ -1077,6 +1096,55 @@ local function run()
 	end
 	place(player, CFrame.new(-40, 8, -40))
 
+	-- The procedural swing is relayed (m16): a swing the server accepted
+	-- reaches every other client, never the swinger, and a rejected swing
+	-- reaches nobody. With a real swing animation there is no relay (the
+	-- animation replicates), so the check skips. The probe sees the list
+	-- CombatService fired to.
+	if Ids.asset(Ids.WRENCH_SWING_ANIMATION) ~= nil then
+		skip("swing_relay", "a real swing animation replicates, so nothing is relayed")
+	else
+		local relayHead = player.Character and player.Character:FindFirstChild("Head")
+		if not equipWrench(player) or relayHead == nil or not relayHead:IsA("BasePart") then
+			fail("swing_relay", "wrench or head missing")
+		else
+			task.wait(0.6)
+			local relays: { { swinger: Player, recipients: { Player } } } = {}
+			CombatService.setRelayProbe(function(swinger: Player, recipients: { Player })
+				table.insert(relays, { swinger = swinger, recipients = recipients })
+			end)
+			local accepted = CombatService.trySwing(player, relayHead.Position, Vector3.new(0, 1, 0))
+			local rejected = CombatService.trySwing(player, relayHead.Position, Vector3.zero)
+			CombatService.setRelayProbe(nil)
+			local first = relays[1]
+			local toSwinger = false
+			if first ~= nil then
+				for _, recipient in first.recipients do
+					toSwinger = toSwinger or recipient == player
+				end
+			end
+			expect(
+				"swing_relay",
+				accepted ~= "rejected"
+					and rejected == "rejected"
+					and #relays == 1
+					and first ~= nil
+					and first.swinger == player
+					and not toSwinger
+					and #first.recipients == #Players:GetPlayers() - 1,
+				string.format(
+					"accepted=%s rejected=%s relays=%d recipients=%d players=%d toSwinger=%s",
+					accepted,
+					rejected,
+					#relays,
+					if first ~= nil then #first.recipients else -1,
+					#Players:GetPlayers(),
+					tostring(toSwinger)
+				)
+			)
+		end
+	end
+
 	local HttpService = game:GetService("HttpService")
 
 	-- The m09 record shape becomes a ProfileStore profile. DataMigration is
@@ -1275,6 +1343,18 @@ local function run()
 		}
 	) -> ()
 	scaleChecks(player, { expect = expect, skip = skip, waitFor = waitFor, coinValue = coinValue })
+
+	-- The design pass (m16): upgrades, quests, streak, co-op, offers, FTUE.
+	local designChecks = require(script:WaitForChild("design")) :: (
+		player: Player,
+		helpers: {
+			expect: (name: string, ok: boolean, reason: string) -> (),
+			skip: (name: string, reason: string) -> (),
+			waitFor: (seconds: number, predicate: () -> boolean) -> boolean,
+			coinValue: (player: Player) -> number,
+		}
+	) -> ()
+	designChecks(player, { expect = expect, skip = skip, waitFor = waitFor, coinValue = coinValue })
 
 	local dataStore = DataService.store()
 	if dataStore == nil then

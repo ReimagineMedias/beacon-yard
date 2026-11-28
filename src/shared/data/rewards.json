@@ -1,5 +1,6 @@
 [
   { "id": "CoinPickup", "coins": 5 },
   { "id": "SurvivalBonus", "coins": 10 },
-  { "id": "CoinPack", "coins": 50 }
+  { "id": "CoinPack", "coins": 50 },
+  { "id": "BeaconRepair", "coins": 15 }
 ]

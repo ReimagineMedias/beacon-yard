@@ -285,24 +285,8 @@ function Hud.start()
 		coinsLabel.Text = string.format("Coins  %d", coins)
 	end)
 
-	-- First join only. This LocalScript does not re-run on respawn.
-	local tutorial = {
-		"Welcome to Beacon Yard.",
-		"Walk onto a yellow pad to pick up 5 coins.",
-		"Go to the beacon and hold E to start the drill.",
-		"Press F to swing the wrench. The shop sells Speed, Shield, and a coin pack.",
-		"Press P for settings: reduced motion and larger text.",
-	}
-	task.spawn(function()
-		task.wait(1.5)
-		for _, line in tutorial do
-			if screen.Parent == nil then
-				return
-			end
-			toast:Fire(line)
-			task.wait(3.2)
-		end
-	end)
+	-- The first-join toasts moved to FtueClient (m16), which shows one cue
+	-- per onboarding step and nothing to a returning player.
 end
 
 return Hud

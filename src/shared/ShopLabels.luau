@@ -30,10 +30,14 @@ local SOURCE: { [string]: string } = {
 	["shop.item.ok"] = "{price}, {detail}",
 	["shop.wallet"] = "You have {n} coins",
 	["shop.pack"] = "Coin Pack",
-	["shop.pack.ready"] = "{n} coins",
+	["shop.pack.ready"] = "{n} coins, {price}",
 	["shop.pass"] = "Speed Pass",
 	["shop.pass.owned"] = "owned",
-	["shop.pass.sale"] = "+{bonus} speed for good, Robux",
+	["shop.pass.sale"] = "+{bonus} speed for good, {price}",
+	["shop.robux"] = "{n} Robux",
+	["shop.robux.unknown"] = "Robux",
+	["shop.repair"] = "Wrench repair",
+	["shop.rebuild"] = "Rebuild the yard",
 }
 
 local ShopLabels = {}
@@ -99,18 +103,31 @@ function ShopLabels.wallet(coins: number, t: Translate?): string
 	return translate("shop.wallet", withArgs({ n = coins }))
 end
 
+-- The price in Robux, read live by the shop, or just the word Robux when
+-- the lookup failed or has not arrived yet.
+function ShopLabels.robux(robux: number?, t: Translate?): string
+	local translate: Translate = t or ShopLabels.english
+	if robux == nil then
+		return translate("shop.robux.unknown")
+	end
+	return translate("shop.robux", withArgs({ n = robux }))
+end
+
 -- The Coin Pack is a developer product, so it says so until its id is set.
 -- That line is for the developer, so it stays in English.
-function ShopLabels.pack(ready: boolean, packCoins: number, t: Translate?): string
+function ShopLabels.pack(ready: boolean, packCoins: number, t: Translate?, robux: number?): string
 	local translate: Translate = t or ShopLabels.english
 	if ready then
-		return translate("shop.pack") .. "\n" .. translate("shop.pack.ready", withArgs({ n = packCoins }))
+		local price = ShopLabels.robux(robux, t)
+		return translate("shop.pack")
+			.. "\n"
+			.. translate("shop.pack.ready", withArgs({ n = packCoins, price = price }))
 	end
 	return translate("shop.pack") .. "\nset COIN_PACK_PRODUCT_ID"
 end
 
 -- The Speed Pass is a game pass: owned for good, or bought with Robux.
-function ShopLabels.pass(ready: boolean, owned: boolean, bonus: number, t: Translate?): string
+function ShopLabels.pass(ready: boolean, owned: boolean, bonus: number, t: Translate?, robux: number?): string
 	local translate: Translate = t or ShopLabels.english
 	local name = translate("shop.pass")
 	if not ready then
@@ -119,7 +136,7 @@ function ShopLabels.pass(ready: boolean, owned: boolean, bonus: number, t: Trans
 	if owned then
 		return name .. "\n" .. translate("shop.pass.owned")
 	end
-	return name .. "\n" .. translate("shop.pass.sale", withArgs({ bonus = bonus }))
+	return name .. "\n" .. translate("shop.pass.sale", withArgs({ bonus = bonus, price = ShopLabels.robux(robux, t) }))
 end
 
 return ShopLabels

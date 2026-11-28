@@ -21,6 +21,7 @@ end
 local PICKUP = { id = "CoinPickup", coins = 5 }
 local SURVIVAL = { id = "SurvivalBonus", coins = 10 }
 local PACK = { id = "CoinPack", coins = 50 }
+local REPAIR = { id = "BeaconRepair", coins = 15 }
 
 describe("ContentSchema.validate", function()
 	it("accepts the shipped content", function()
@@ -31,19 +32,26 @@ describe("ContentSchema.validate", function()
 	it("catches a negative or fractional number", function()
 		local bad = table.clone(SURVIVAL)
 		bad.coins = -3.5
-		local errors = rewards({ PICKUP, bad, PACK })
+		local errors = rewards({ PICKUP, bad, PACK, REPAIR })
 		expect(errors).toContain("rewards[2].coins: must be a whole number")
 		expect(errors).toContain("rewards[2].coins: must be at least 0")
 	end)
 
 	it("catches a missing field and an unknown one", function()
-		local errors = rewards({ PICKUP, { id = "SurvivalBonus", gems = 10 }, PACK })
+		local errors = rewards({ PICKUP, { id = "SurvivalBonus", gems = 10 }, PACK, REPAIR })
 		expect(errors).toContain("rewards[2].coins: missing")
 		expect(errors).toContain("rewards[2]: unknown field gems")
 	end)
 
+	it("catches a value outside its list", function()
+		local errors = ContentSchema.validate("quests", {
+			{ id = "A", label = "A", kind = "yearly", event = "coin", target = 1, reward = 1 },
+		})
+		expect(errors[1]).toBe("quests[1].kind: must be one of daily, weekly")
+	end)
+
 	it("catches a duplicate id and a row the game needs", function()
-		local errors = rewards({ PICKUP, PICKUP, PACK })
+		local errors = rewards({ PICKUP, PICKUP, PACK, REPAIR })
 		expect(errors).toContain("rewards[2].id: CoinPickup is used twice")
 		expect(errors).toContain("rewards: the game needs a row with id SurvivalBonus")
 	end)
@@ -74,16 +82,16 @@ describe("ContentSchema.generateTypes", function()
 		expect(text).toContain('export type ItemId = "Speed"')
 		expect(text).toContain("export type ItemRow = {")
 		expect(text).toContain("items: { ItemRow },")
-		expect(text).toContain("landmark: boolean,")
+		expect(text).toContain('kind: "daily" | "weekly",')
 		expect(text).toContain("center: { number },")
 		expect(text).toContain("zones: { ZoneRow },")
 	end)
 
-	it("runs the cross-row rules: every zone sits inside the Yard", function()
-		local errors = ContentSchema.validate("zones", {
-			{ id = "Yard", label = "Yard", center = { 0, 6, 0 }, size = { 96, 12, 96 }, landmark = false },
-			{ id = "Shed", label = "Shed", center = { 60, 4, 0 }, size = { 16, 8, 16 }, landmark = false },
+	it("runs the cross-row rules: enough quests", function()
+		local quests = ContentSchema.validate("quests", {
+			{ id = "A", label = "A", kind = "daily", event = "coin", target = 1, reward = 1 },
 		})
-		expect(errors).toContain("zones[2]: Shed reaches outside the Yard")
+		expect(quests).toContain("quests: the board needs at least 3 daily quests")
+		expect(quests).toContain("quests: the board needs at least 1 weekly quest")
 	end)
 end)

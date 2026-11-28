@@ -9,6 +9,8 @@
 -- The kinds (data/items.json):
 --   upgrade     bought once and kept (Speed)
 --   consumable  bought and used up (Shield)
+--   upkeep      the wrench repair, charged by UpgradeService (Repair)
+--   rebuild     the prestige reset, run by UpgradeService (Rebuild)
 --   pack, pass  Robux: the handler only opens the Roblox purchase prompt
 --               for the id that the row's productKey names in Ids.luau.
 -- A new row of one of these kinds needs no code here. A new upgrade or
@@ -36,6 +38,8 @@ local Content = require(sharedFolder:WaitForChild("Content"))
 local GeneratedTypes = require(sharedFolder:WaitForChild("GeneratedTypes"))
 local Ids = require(sharedFolder:WaitForChild("Ids"))
 local RemoteGuard = require(script.Parent.RemoteGuard)
+local GameEvents = require(script.Parent.GameEvents)
+local UpgradeService = require(script.Parent.UpgradeService)
 local Remotes = require(childModule(serverFolder, "Remotes")) :: {
 	get: (name: string) -> RemoteEvent,
 }
@@ -69,6 +73,7 @@ ShopService.deps = {
 	"PassService",
 	"RemoteGuard",
 	"Remotes",
+	"UpgradeService",
 }
 
 local started = false
@@ -146,6 +151,7 @@ local function buyWithCoins(player: Player, item: ItemRow, effects: { [string]: 
 	local balance = DataService.get(player).coins
 	Analytics.coinSink(player, price, balance, Enum.AnalyticsEconomyTransactionType.Shop.Name, item.id)
 	Analytics.onboarding(player, "FirstPurchase")
+	GameEvents.fire(player, "purchase")
 	feedback(player, "buy", item.id)
 end
 
@@ -186,6 +192,13 @@ local HANDLERS: { [string]: (player: Player, item: ItemRow) -> () } = {
 	consumable = function(player: Player, item: ItemRow)
 		buyWithCoins(player, item, CONSUMABLES)
 	end,
+	upkeep = function(player: Player, _item: ItemRow)
+		UpgradeService.repair(player)
+	end,
+	-- The Rebuild (m16): resets coins, tiers and Speed for a lasting bonus.
+	rebuild = function(player: Player, _item: ItemRow)
+		UpgradeService.rebuild(player)
+	end,
 	pack = promptRobux(function(player: Player)
 		MonetizationService.prompt(player)
 	end),
@@ -208,6 +221,23 @@ function ShopService.start(deps: { MapBuilder: { handles: () -> { shopPrompt: Pr
 	RemoteGuard.connect("ShopBuy", function(player: Player, item: unknown)
 		ShopService.purchase(player, item)
 	end)
+end
+
+-- Wrench repair (m16): 20 coins once the wrench has worn out (every 5
+-- drills), coin sink sku WrenchRepair. Returns what happened.
+function ShopService.buyRepair(player: Player): string
+	return UpgradeService.repair(player)
+end
+
+-- One upgrade tier. tier must be the next one, so a double click or a
+-- stale panel cannot buy twice; sinks are WrenchTier_<n> and
+-- ShieldTier_<n>. track is "Wrench" or "DroneShield".
+function ShopService.buyUpgrade(player: Player, track: "Wrench" | "DroneShield", tier: number): string
+	if tier ~= UpgradeService.tier(player, track) + 1 then
+		feedback(player, "deny", "That tier is not next")
+		return "stale"
+	end
+	return UpgradeService.buy(player, track)
 end
 
 function ShopService.purchase(player: Player, item: unknown)

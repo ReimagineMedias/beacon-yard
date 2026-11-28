@@ -103,9 +103,9 @@ describe("Loader.order", function()
 	end)
 
 	it("rejects a dependency that no spec names", function()
-		local order, err = Loader.order({ { name = "CoinService", deps = { "GhostService" } } })
+		local order, err = Loader.order({ { name = "CoinService", deps = { "QuestService" } } })
 		expect(order).toBeNil()
-		expect(err).toBe("unknown dependency: CoinService needs GhostService")
+		expect(err).toBe("unknown dependency: CoinService needs QuestService")
 	end)
 
 	it("returns only the roots and what they need", function()

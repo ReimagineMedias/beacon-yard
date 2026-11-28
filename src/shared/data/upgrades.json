@@ -1,0 +1,4 @@
+[
+  { "id": "Wrench", "label": "Wrench", "base": 200, "growth": 2, "mode": "exp", "maxTier": 2, "effectPerTier": 20 },
+  { "id": "DroneShield", "label": "Drone shield", "base": 60, "growth": 1.8, "mode": "exp", "maxTier": 3, "effectPerTier": 1 }
+]

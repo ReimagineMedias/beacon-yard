@@ -10,7 +10,11 @@ shop.item.short,"{price}, need {short} more",Shown instead of the detail when th
 shop.item.ok,"{price}, {detail}",Price and detail on an item the player can afford.,"25 coins, faster for good","{price}, {detail}","{price}, {detail}","{price}, {detail}"
 shop.wallet,You have {n} coins,The player's coin total at the top of the shop.,You have 7 coins,You have {n} coins,Vous avez {n} pièces,Tienes {n} monedas
 shop.pack,Coin Pack,Name of a pack of coins bought with Robux.,,Coin Pack,Pack de pièces,Paquete de monedas
-shop.pack.ready,{n} coins,How many coins the pack gives. {n} is a whole number.,50 coins,{n} coins,{n} pièces,{n} monedas
+shop.pack.ready,"{n} coins, {price}","How many coins the pack gives and its price. {n} is a whole number and {price} is the Robux price, such as 99 Robux.","50 coins, 99 Robux","{n} coins, {price}","{n} pièces, {price}","{n} monedas, {price}"
 shop.pass,Speed Pass,Name of the permanent speed boost bought once with Robux.,,Speed Pass,Passe de vitesse,Pase de velocidad
 shop.pass.owned,owned,Shown on the Speed Pass once the player has bought it.,,owned,acquis,adquirido
-shop.pass.sale,"+{bonus} speed for good, Robux","What the Speed Pass sells. {bonus} is a whole number, and Robux is the currency name, so keep it.","+4 speed for good, Robux","+{bonus} speed for good, Robux","+{bonus} de vitesse pour toujours, Robux","+{bonus} de velocidad para siempre, Robux"
+shop.pass.sale,"+{bonus} speed for good, {price}","What the Speed Pass sells. {bonus} is a whole number and {price} is the Robux price, such as 199 Robux.","+4 speed for good, 199 Robux","+{bonus} speed for good, {price}","+{bonus} de vitesse pour toujours, {price}","+{bonus} de velocidad para siempre, {price}"
+shop.robux,"{n} Robux","A price in Robux. {n} is a whole number and Robux is the currency name, so keep it.","99 Robux","{n} Robux","{n} Robux","{n} Robux"
+shop.robux.unknown,Robux,"Shown instead of a price when the price could not be loaded. Robux is the currency name, so keep it.",,Robux,Robux,Robux
+shop.repair,Wrench repair,Name of the wrench repair the quartermaster charges coins for once the wrench has worn out.,,Wrench repair,Réparation de la clé,Reparación de la llave
+shop.rebuild,Rebuild the yard,Name of the rebuild that resets coins and upgrades for a lasting bonus.,,Rebuild the yard,Reconstruire le chantier,Reconstruir el patio

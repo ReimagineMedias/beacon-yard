@@ -6,9 +6,8 @@
 -- in every zone. This module decides which players receive one entity's
 -- updates.
 --
--- Zones are names, and links join two of them with an undirected link
--- { a, b, width }. The yard is one zone, CentralYard, so the game passes
--- no links: every viewer and every drone is in the same zone.
+-- Zones and links use the blockout shape (ZoneLayout.links): WestApron,
+-- CentralYard and NorthVault, with undirected links { a, b, width }.
 --
 -- Rules for recipients:
 --   * Only players in the entity's zone or a zone linked to it.

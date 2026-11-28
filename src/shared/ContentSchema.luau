@@ -53,7 +53,7 @@ ContentSchema.FILES = {
 		name = "rewards",
 		rowType = "RewardRow",
 		doc = "Coins paid out by the game",
-		requiredIds = { "CoinPickup", "SurvivalBonus", "CoinPack" },
+		requiredIds = { "CoinPickup", "SurvivalBonus", "CoinPack", "BeaconRepair" },
 		fields = {
 			ID,
 			{ name = "coins", type = "number", min = 0, max = 100000, integer = true, doc = "Coins paid" },
@@ -103,6 +103,111 @@ ContentSchema.FILES = {
 			end
 			return problems
 		end,
+	},
+	{
+		name = "upgrades",
+		rowType = "UpgradeRow",
+		doc = "Tiered upgrades bought with coins (m16); tier costs follow ProgressionCurves",
+		requiredIds = { "Wrench", "DroneShield" },
+		fields = {
+			ID,
+			{ name = "label", type = "string", doc = "Name shown in the progress panel" },
+			{ name = "base", type = "number", min = 1, max = 10000, integer = true, doc = "Cost of tier 1" },
+			{ name = "growth", type = "number", min = 0.01, max = 10, doc = "How fast the cost grows per tier" },
+			{
+				name = "mode",
+				type = "string",
+				oneOf = { "linear", "poly", "exp" },
+				doc = "Curve family: linear adds, poly is a power, exp multiplies",
+			},
+			{ name = "maxTier", type = "number", min = 1, max = 20, integer = true, doc = "Highest tier" },
+			{
+				name = "effectPerTier",
+				type = "number",
+				min = 0,
+				max = 100,
+				doc = "Wrench: damage per tier. DroneShield: shield charges at each drill start per tier",
+			},
+		},
+	},
+	{
+		name = "prestige",
+		rowType = "PrestigeRow",
+		doc = "The Rebuild loop (m16): reset upgrades for a lasting coin bonus and a marker",
+		requiredIds = { "Rebuild" },
+		fields = {
+			ID,
+			{ name = "label", type = "string", doc = "Button text" },
+			{
+				name = "requiredTier",
+				type = "number",
+				min = 1,
+				max = 20,
+				integer = true,
+				doc = "Wrench tier needed to rebuild",
+			},
+			{ name = "coinBonusPercent", type = "number", min = 0, max = 100, doc = "Extra pickup coins per rebuild" },
+		},
+	},
+	{
+		name = "quests",
+		rowType = "QuestRow",
+		doc = "The quest board pool (m16): the board draws three dailies and shows every weekly",
+		requiredIds = {},
+		fields = {
+			ID,
+			{ name = "label", type = "string", doc = "What the board says" },
+			{ name = "kind", type = "string", oneOf = { "daily", "weekly" }, doc = "Resets every UTC day or week" },
+			{
+				name = "event",
+				type = "string",
+				oneOf = { "coin", "drill_survived", "crawler_down", "drone_down", "purchase", "repair", "upgrade" },
+				doc = "The game event that counts towards it",
+			},
+			{ name = "target", type = "number", min = 1, max = 1000, integer = true, doc = "Count needed" },
+			{ name = "reward", type = "number", min = 0, max = 10000, integer = true, doc = "Coins paid on claim" },
+		},
+		check = function(rows: { Row }): { string }
+			local daily, weekly = 0, 0
+			for _, row in rows do
+				if row.kind == "daily" then
+					daily += 1
+				elseif row.kind == "weekly" then
+					weekly += 1
+				end
+			end
+			local problems = {}
+			if daily < 3 then
+				table.insert(problems, "quests: the board needs at least 3 daily quests")
+			end
+			if weekly < 1 then
+				table.insert(problems, "quests: the board needs at least 1 weekly quest")
+			end
+			return problems
+		end,
+	},
+	{
+		name = "economy",
+		rowType = "ArchetypeRow",
+		doc = "Player types for the 30-day economy simulation (m16) and the bands each must stay in",
+		requiredIds = { "Casual", "Regular", "Grinder" },
+		fields = {
+			ID,
+			{ name = "drills", type = "number", min = 0, max = 200, doc = "Drills played per day" },
+			{ name = "padsPerDrill", type = "number", min = 0, max = 100, doc = "Coin pickups per drill" },
+			{ name = "crawlersPerDrill", type = "number", min = 0, max = 50, doc = "Crawlers knocked out per drill" },
+			{ name = "shieldsPerDay", type = "number", min = 0, max = 50, doc = "Shields bought per day" },
+			{ name = "minBalance", type = "number", min = 0, doc = "Lowest healthy balance after 30 days" },
+			{ name = "maxBalance", type = "number", min = 0, doc = "Highest healthy balance after 30 days" },
+			{ name = "minSinkRatio", type = "number", min = 0, max = 1, doc = "Least share of earnings spent" },
+			{
+				name = "maxUpkeepShare",
+				type = "number",
+				min = 0,
+				max = 1,
+				doc = "Most share of earnings spent on upkeep",
+			},
+		},
 	},
 } :: { FileSchema }
 
@@ -260,8 +365,8 @@ local RULES_TYPES = {
 	"-- items.json: What the quartermaster sells. Robux items carry a productKey, not a price",
 	"export type ItemRow = {",
 	"	id: ItemId,",
-	"	-- upgrade is kept, consumable is used up",
-	'	kind: "upgrade" | "consumable" | "pass" | "pack",',
+	"	-- upgrade is kept, consumable is used up, upkeep and rebuild are charged by the game",
+	'	kind: "upgrade" | "consumable" | "upkeep" | "rebuild" | "pass" | "pack",',
 	'	currency: "Coins" | "Robux",',
 	"	-- Price in coins; left out for Robux items",
 	"	price: number?,",

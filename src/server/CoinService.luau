@@ -22,6 +22,8 @@ local MeshForge = require(Shared:WaitForChild("MeshForge"))
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
 local Remotes = require(script.Parent.Remotes)
+local GameEvents = require(script.Parent.GameEvents)
+local UpgradeService = require(script.Parent.UpgradeService)
 local FlagService = require(script.Parent.FlagService)
 
 local CoinService = {}
@@ -31,6 +33,7 @@ CoinService.deps = {
 	"FlagService",
 	"MapBuilder",
 	"Remotes",
+	"UpgradeService",
 }
 
 local function playerFromHit(hit: BasePart): Player?
@@ -140,10 +143,12 @@ local function spawnCoin(pad: BasePart)
 		local value = coin:GetAttribute("CoinValue")
 		local base = if typeof(value) == "number" then value else Config.COIN_VALUE
 		-- The Scrap Rush event multiplies every pickup. It is 1 when off.
-		local amount = math.floor(base * FlagService.coinMultiplier() + 0.5)
+		-- Each rebuild of the yard (m16) adds a lasting bonus on top.
+		local amount = math.floor(base * FlagService.coinMultiplier() * UpgradeService.coinBonus(player) + 0.5)
 		local balance = DataService.addCoins(player, amount)
 		Analytics.coinSource(player, amount, balance, Enum.AnalyticsEconomyTransactionType.Gameplay.Name, "CoinPickup")
 		Analytics.onboarding(player, "FirstCoin")
+		GameEvents.fire(player, "coin")
 		Remotes.fireClient("Feedback", player, "coin", string.format("+%d", amount))
 		coin:Destroy()
 

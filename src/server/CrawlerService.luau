@@ -38,11 +38,13 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Remotes = require(script.Parent.Remotes)
+local WaveCurve = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WaveCurve"))
 local StreamingPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StreamingPlan"))
 local FrameBudget = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FrameBudget"))
 local CrawlerBrain = require(script.Parent.CrawlerBrain)
 local DataService = require(script.Parent.DataService)
 local Analytics = require(script.Parent.Analytics)
+local GameEvents = require(script.Parent.GameEvents)
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: {
 	CRAWLER_SPEED: number,
@@ -104,6 +106,7 @@ local generation = 0
 local spawnPosition = Vector3.new(-34, 2.5, -34)
 local container: Instance = workspace
 local crawlers: { [Model]: Crawler } = {}
+local wantCount = 1
 local nextCrawlerId = 0
 local sinceTick = 0
 -- Sensing: the Actors that run SenseWorker, the SharedTable they write
@@ -568,6 +571,7 @@ function CrawlerService.damageFromWrench(player: Player, hit: Instance, amount: 
 		return false
 	end
 	remove(crawler)
+	GameEvents.fire(player, "crawler_down")
 	local balance = DataService.addCoins(player, Config.CRAWLER_BOUNTY)
 	Analytics.coinSource(
 		player,
@@ -597,6 +601,13 @@ function CrawlerService.setProbe(callback: ((ms: number) -> ())?)
 	probe = callback
 end
 
+-- How many crawlers the next drill starts with (RoundService, from
+-- WaveCurve.waveSpec), at most MAX_CRAWLERS. A knocked-out crawler still
+-- respawns one for one.
+function CrawlerService.setWave(spec: WaveCurve.WaveSpec)
+	wantCount = math.clamp(math.floor(spec.crawlers), 1, WaveCurve.MAX_CRAWLERS)
+end
+
 -- The round switches the crawlers on for a drill and off afterwards.
 function CrawlerService.setActive(on: boolean)
 	if on then
@@ -607,7 +618,14 @@ function CrawlerService.setActive(on: boolean)
 		-- Tests turn the crawler off so it cannot bite mid-check, the
 		-- way they shorten the round. The game never sets this.
 		if workspace:GetAttribute("TestNoCrawler") ~= true then
-			spawnCrawler(spawnPosition)
+			-- The wave (m16) sets how many; they fan out around the spawn.
+			for index = 1, wantCount do
+				local angle = (index - 1) * math.pi * 2 / wantCount
+				local offset = if wantCount > 1
+					then Vector3.new(math.cos(angle), 0, math.sin(angle)) * 4
+					else Vector3.zero
+				spawnCrawler(spawnPosition + offset)
+			end
 		end
 		return
 	end

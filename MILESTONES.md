@@ -18,10 +18,10 @@ Each milestone is an annotated git tag on `main`. Every tag adds one idea to the
 | [`m11-two-places`](#m11-two-places) | Milestone m11-two-places (course order) | 20 | 1323 | 37 |
 | [`m12-money`](#m12-money) | Milestone m12-money (course order) | 30 | 812 | 44 |
 | [`m13-art-pass`](#m13-art-pass) | Milestone m13-art-pass (course order) | 45 | 648 | 158 |
-| [`m14-ship`](#m14-ship) | Milestone m14-ship (course order, with every course challenge) | 341 | 27147 | 1056 |
-| [`m15-scale`](#m15-scale) | Milestone m15-scale (pro module M13, engineering at scale) | 129 | 11184 | 709 |
-| [`m16-design-pass`](#m16-design-pass) | Milestone m16-design-pass (pro module M14, game design craft) | 102 | 7279 | 208 |
-| [`m17-live-season`](#m17-live-season) | Milestone m17-live-season (pro module M15, running a hit) | 89 | 11590 | 87 |
+| [`m14-ship`](#m14-ship) | Milestone m14-ship (course order, with every course challenge) | 341 | 27283 | 1058 |
+| [`m15-scale`](#m15-scale) | Milestone m15-scale (pro module M13, engineering at scale) | 129 | 11302 | 709 |
+| [`m16-design-pass`](#m16-design-pass) | Milestone m16-design-pass (pro module M14, game design craft) | 104 | 7534 | 208 |
+| [`m17-live-season`](#m17-live-season) | Milestone m17-live-season (pro module M15, running a hit) | 89 | 12315 | 144 |
 
 ## m00-baseplate
 
@@ -715,8 +715,10 @@ Commits:
 - docs: regenerate MILESTONES.md for the final m14-ship
 - feat(challenges): add the pro module challenges to m14-ship
 - fix(challenges): update the pro challenges for the m15 to m17 fixes
+- fix(flags): load experience configs without holding up boot
+- fix(flags): read each experience config once and list unset keys in one line
 
-Diff: `git diff m13-art-pass m14-ship` (341 files, +27147 -1056)
+Diff: `git diff m13-art-pass m14-ship` (341 files, +27283 -1058)
 
 <details><summary>Files changed</summary>
 
@@ -1037,7 +1039,7 @@ Diff: `git diff m13-art-pass m14-ship` (341 files, +27147 -1056)
 | `src/server/DataMigration.luau` | +7 | -1 |
 | `src/server/DataService.luau` | +17 | -2 |
 | `src/server/DroneService.luau` | +1 | -1 |
-| `src/server/FlagService.luau` | +115 | -0 |
+| `src/server/FlagService.luau` | +195 | -0 |
 | `src/server/LeaderboardService.luau` | +7 | -6 |
 | `src/server/MonetizationService.luau` | +91 | -103 |
 | `src/server/ReceiptRules.luau` | +73 | -0 |
@@ -1048,14 +1050,14 @@ Diff: `git diff m13-art-pass m14-ship` (341 files, +27147 -1056)
 | `src/shared/ShopLabels.luau` | +92 | -15 |
 | `test.project.json` | +31 | -0 |
 | `tests/PassCode.luau` | +39 | -0 |
-| `tests/README.md` | +16 | -1 |
+| `tests/README.md` | +19 | -2 |
 | `tests/RunChallenge.luau` | +37 | -0 |
 | `tests/client.luau` | +16 | -0 |
-| `tests/init.luau` | +188 | -7 |
+| `tests/init.luau` | +203 | -8 |
 | `unit/run.server.luau` | +42 | -0 |
 | `unit/specs/CrawlerBrain.spec.luau` | +76 | -0 |
 | `unit/specs/DataMigration.spec.luau` | +53 | -0 |
-| `unit/specs/FlagService.spec.luau` | +40 | -0 |
+| `unit/specs/FlagService.spec.luau` | +78 | -0 |
 | `unit/specs/MatchRules.spec.luau` | +108 | -0 |
 | `unit/specs/PlaceRole.spec.luau` | +33 | -0 |
 | `unit/specs/ReceiptRules.spec.luau` | +120 | -0 |
@@ -1075,7 +1077,7 @@ Commits:
 - feat(scale): engineer the game for scale
 - docs(scale): describe m15-scale in the readme and agent notes
 
-Diff: `git diff m14-ship m15-scale` (129 files, +11184 -709)
+Diff: `git diff m14-ship m15-scale` (129 files, +11302 -709)
 
 <details><summary>Files changed</summary>
 
@@ -1086,7 +1088,7 @@ Diff: `git diff m14-ship m15-scale` (129 files, +11184 -709)
 | `CLAUDE.md` | +22 | -2 |
 | `README.md` | +17 | -1 |
 | `default.project.json` | +5 | -1 |
-| `docs/perf-budget.md` | +49 | -0 |
+| `docs/perf-budget.md` | +52 | -0 |
 | `plugin.project.json` | +13 | -0 |
 | `plugins/YardZone/init.server.luau` | +172 | -0 |
 | `rokit.toml` | +1 | -0 |
@@ -1129,7 +1131,7 @@ Diff: `git diff m14-ship m15-scale` (129 files, +11184 -709)
 | `src/server/ExploitWatch.luau` | +159 | -0 |
 | `src/server/FlagService.luau` | +1 | -0 |
 | `src/server/LeaderboardService.luau` | +11 | -1 |
-| `src/server/LoadHarness.luau` | +305 | -0 |
+| `src/server/LoadHarness.luau` | +346 | -0 |
 | `src/server/Loader.luau` | +173 | -0 |
 | `src/server/LobbyBuilder.luau` | +19 | -1 |
 | `src/server/MapBuilder.luau` | +36 | -4 |
@@ -1162,7 +1164,7 @@ Diff: `git diff m14-ship m15-scale` (129 files, +11184 -709)
 | `src/shared/DeviceTrust.luau` | +39 | -0 |
 | `src/shared/DronePacket.luau` | +137 | -0 |
 | `src/shared/DroneVisual.luau` | +170 | -0 |
-| `src/shared/FrameBudget.luau` | +157 | -0 |
+| `src/shared/FrameBudget.luau` | +187 | -0 |
 | `src/shared/GeneratedTypes.luau` | +68 | -0 |
 | `src/shared/NetBudget.luau` | +138 | -0 |
 | `src/shared/Relevance.luau` | +84 | -0 |
@@ -1195,7 +1197,7 @@ Diff: `git diff m14-ship m15-scale` (129 files, +11184 -709)
 | `unit/specs/DronePacket.spec.luau` | +218 | -0 |
 | `unit/specs/ExploitWatch.spec.luau` | +185 | -0 |
 | `unit/specs/FlagService.spec.luau` | +4 | -0 |
-| `unit/specs/FrameBudget.spec.luau` | +170 | -0 |
+| `unit/specs/FrameBudget.spec.luau` | +214 | -0 |
 | `unit/specs/Loader.spec.luau` | +193 | -0 |
 | `unit/specs/NetBudget.spec.luau` | +139 | -0 |
 | `unit/specs/Relevance.spec.luau` | +117 | -0 |
@@ -1222,7 +1224,7 @@ Commits:
 - feat(design): give the yard its design pass
 - docs(design): describe m16-design-pass in the readme and agent notes
 
-Diff: `git diff m15-scale m16-design-pass` (102 files, +7279 -208)
+Diff: `git diff m15-scale m16-design-pass` (104 files, +7534 -208)
 
 <details><summary>Files changed</summary>
 
@@ -1235,7 +1237,7 @@ Diff: `git diff m15-scale m16-design-pass` (102 files, +7279 -208)
 | `scripts/lune/check-challenge-modules.luau` | +10 | -1 |
 | `scripts/lune/economy-report.luau` | +40 | -0 |
 | `src/client/CameraClient.luau` | +56 | -0 |
-| `src/client/CombatClient.luau` | +319 | -20 |
+| `src/client/CombatClient.luau` | +348 | -20 |
 | `src/client/Controls.luau` | +13 | -1 |
 | `src/client/DroneClient.luau` | +21 | -0 |
 | `src/client/FtueClient.luau` | +213 | -0 |
@@ -1252,7 +1254,7 @@ Diff: `git diff m15-scale m16-design-pass` (102 files, +7279 -208)
 | `src/locale/Strings.csv` | +6 | -2 |
 | `src/server/Analytics.luau` | +35 | -5 |
 | `src/server/CoinService.luau` | +6 | -1 |
-| `src/server/CombatService.luau` | +47 | -10 |
+| `src/server/CombatService.luau` | +83 | -10 |
 | `src/server/CoopService.luau` | +235 | -0 |
 | `src/server/CrawlerService.luau` | +19 | -1 |
 | `src/server/DataMigration.luau` | +84 | -0 |
@@ -1260,7 +1262,7 @@ Diff: `git diff m15-scale m16-design-pass` (102 files, +7279 -208)
 | `src/server/DrillDirector.luau` | +75 | -0 |
 | `src/server/DroneService.luau` | +52 | -13 |
 | `src/server/EconomyAudit.luau` | +4 | -4 |
-| `src/server/FtueService.luau` | +77 | -0 |
+| `src/server/FtueService.luau` | +79 | -0 |
 | `src/server/GameEvents.luau` | +23 | -0 |
 | `src/server/LoadHarness.luau` | +2 | -1 |
 | `src/server/MapBuilder.luau` | +76 | -4 |
@@ -1269,7 +1271,7 @@ Diff: `git diff m15-scale m16-design-pass` (102 files, +7279 -208)
 | `src/server/PlayerState.luau` | +12 | -1 |
 | `src/server/QuestService.luau` | +270 | -0 |
 | `src/server/RemoteGuard.luau` | +18 | -5 |
-| `src/server/Remotes.luau` | +4 | -0 |
+| `src/server/Remotes.luau` | +5 | -0 |
 | `src/server/RoundService.luau` | +196 | -8 |
 | `src/server/ShopService.luau` | +30 | -0 |
 | `src/server/UpgradeService.luau` | +284 | -0 |
@@ -1294,6 +1296,7 @@ Diff: `git diff m15-scale m16-design-pass` (102 files, +7279 -208)
 | `src/shared/ShopLabels.luau` | +23 | -6 |
 | `src/shared/StateDiff.luau` | +2 | -2 |
 | `src/shared/SwingArc.luau` | +50 | -0 |
+| `src/shared/SwingRelay.luau` | +33 | -0 |
 | `src/shared/Types.luau` | +28 | -0 |
 | `src/shared/WaveCurve.luau` | +91 | -0 |
 | `src/shared/ZoneLayout.luau` | +132 | -0 |
@@ -1306,9 +1309,9 @@ Diff: `git diff m15-scale m16-design-pass` (102 files, +7279 -208)
 | `src/shared/data/zones.json` | +4 | -2 |
 | `tasks/smoke.luau` | +9 | -0 |
 | `tests/README.md` | +17 | -1 |
-| `tests/client.luau` | +122 | -0 |
-| `tests/design.luau` | +364 | -0 |
-| `tests/init.luau` | +29 | -2 |
+| `tests/client.luau` | +170 | -0 |
+| `tests/design.luau` | +377 | -0 |
+| `tests/init.luau` | +82 | -2 |
 | `unit/specs/AnalyticsFields.spec.luau` | +38 | -0 |
 | `unit/specs/CoinSplit.spec.luau` | +80 | -0 |
 | `unit/specs/ContentRules.spec.luau` | +2 | -2 |
@@ -1327,6 +1330,7 @@ Diff: `git diff m15-scale m16-design-pass` (102 files, +7279 -208)
 | `unit/specs/Relevance.spec.luau` | +17 | -15 |
 | `unit/specs/ShopLabels.spec.luau` | +10 | -2 |
 | `unit/specs/SwingArc.spec.luau` | +53 | -0 |
+| `unit/specs/SwingRelay.spec.luau` | +40 | -0 |
 | `unit/specs/WaveCurve.spec.luau` | +95 | -0 |
 | `unit/specs/WrenchTiers.spec.luau` | +63 | -0 |
 | `unit/specs/ZoneLayout.spec.luau` | +47 | -0 |
@@ -1342,34 +1346,34 @@ Commits:
 - feat(live): run the yard as a live season
 - docs(live): describe m17-live-season in the readme and agent notes
 
-Diff: `git diff m16-design-pass m17-live-season` (89 files, +11590 -87)
+Diff: `git diff m16-design-pass m17-live-season` (89 files, +12315 -144)
 
 <details><summary>Files changed</summary>
 
 | File | Added | Removed |
 |---|---|---|
 | `.styluaignore` | +2 | -0 |
-| `CLAUDE.md` | +25 | -8 |
-| `MILESTONES.md` | +453 | -4 |
+| `CLAUDE.md` | +27 | -9 |
+| `MILESTONES.md` | +456 | -4 |
 | `README.md` | +5 | -0 |
 | `challenges/README.md` | +2 | -0 |
-| `challenges/pro-capstone-wargame.luau` | +151 | -0 |
+| `challenges/pro-capstone-wargame.luau` | +156 | -0 |
 | `challenges/solutions/pro-capstone-wargame.md` | +110 | -0 |
 | `challenges/solutions/track-b-rescue.md` | +51 | -0 |
-| `challenges/track-b-rescue.luau` | +169 | -0 |
+| `challenges/track-b-rescue.luau` | +174 | -0 |
 | `challenges/work/season_actions.luau` | +78 | -0 |
 | `design/incident-runbook.md` | +69 | -0 |
-| `dist/season-wargame.luau` | +2970 | -0 |
+| `dist/season-wargame.luau` | +3087 | -0 |
 | `docs/perf-budget.md` | +1 | -1 |
 | `plugin.project.json` | +1 | -0 |
-| `scripts/check-wargame-browser.mjs` | +58 | -0 |
-| `scripts/lune/bundle-wargame.luau` | +140 | -0 |
+| `scripts/check-wargame-browser.mjs` | +86 | -0 |
+| `scripts/lune/bundle-wargame.luau` | +182 | -0 |
 | `scripts/lune/check-challenge-modules.luau` | +2 | -0 |
-| `scripts/lune/check-wargame.luau` | +240 | -0 |
+| `scripts/lune/check-wargame.luau` | +286 | -0 |
 | `scripts/lune/incident-drill.luau` | +97 | -0 |
 | `scripts/lune/launch-dashboard.luau` | +160 | -0 |
 | `scripts/lune/run-challenge.luau` | +47 | -0 |
-| `scripts/lune/season-wargame.luau` | +153 | -0 |
+| `scripts/lune/season-wargame.luau` | +155 | -0 |
 | `scripts/lune/wargame-samples/fail.luau` | +23 | -0 |
 | `scripts/lune/wargame-samples/pass.luau` | +48 | -0 |
 | `scripts/lune/wargame-samples/reference.luau` | +80 | -0 |
@@ -1389,8 +1393,8 @@ Diff: `git diff m16-design-pass m17-live-season` (89 files, +11590 -87)
 | `src/server/DataService.luau` | +81 | -0 |
 | `src/server/DrillDirector.luau` | +2 | -0 |
 | `src/server/EconomyAudit.luau` | +2 | -2 |
-| `src/server/FlagService.luau` | +125 | -5 |
-| `src/server/FtueService.luau` | +14 | -42 |
+| `src/server/FlagService.luau` | +209 | -30 |
+| `src/server/FtueService.luau` | +14 | -44 |
 | `src/server/MetricsFeed.luau` | +136 | -0 |
 | `src/server/OfferService.luau` | +6 | -1 |
 | `src/server/PlayerState.luau` | +4 | -0 |
@@ -1411,31 +1415,31 @@ Diff: `git diff m16-design-pass m17-live-season` (89 files, +11590 -87)
 | `src/shared/GeneratedTypes.luau` | +47 | -0 |
 | `src/shared/IncidentOps.luau` | +94 | -0 |
 | `src/shared/LaunchMetrics.luau` | +201 | -0 |
-| `src/shared/LiveFlags.luau` | +226 | -0 |
+| `src/shared/LiveFlags.luau` | +238 | -0 |
 | `src/shared/LiveOpsCalendar.luau` | +98 | -0 |
 | `src/shared/RestartPlan.luau` | +37 | -0 |
 | `src/shared/SeasonPlan.luau` | +345 | -0 |
-| `src/shared/SeasonWarGame.luau` | +1653 | -0 |
+| `src/shared/SeasonWarGame.luau` | +1752 | -0 |
 | `src/shared/Types.luau` | +9 | -0 |
 | `src/shared/data/experiments.json` | +3 | -0 |
 | `src/shared/data/season.json` | +11 | -0 |
 | `src/shared/data/seasonTrack.json` | +7 | -0 |
 | `tasks/smoke.luau` | +2 | -0 |
-| `tests/README.md` | +29 | -0 |
+| `tests/README.md` | +31 | -2 |
 | `tests/client.luau` | +18 | -0 |
-| `tests/init.luau` | +12 | -0 |
-| `tests/live.luau` | +208 | -0 |
+| `tests/init.luau` | +49 | -15 |
+| `tests/live.luau` | +217 | -0 |
 | `unit/specs/ExperimentRules.spec.luau` | +83 | -0 |
-| `unit/specs/FlagService.spec.luau` | +28 | -1 |
+| `unit/specs/FlagService.spec.luau` | +76 | -13 |
 | `unit/specs/IncidentOps.spec.luau` | +221 | -0 |
 | `unit/specs/LaunchMetrics.spec.luau` | +82 | -0 |
-| `unit/specs/LiveFlags.spec.luau` | +99 | -0 |
+| `unit/specs/LiveFlags.spec.luau` | +110 | -0 |
 | `unit/specs/LiveOpsCalendar.spec.luau` | +146 | -0 |
 | `unit/specs/ProfilePatches.spec.luau` | +109 | -0 |
 | `unit/specs/RemoteGuard.spec.luau` | +105 | -0 |
 | `unit/specs/RestartPlan.spec.luau` | +44 | -0 |
 | `unit/specs/SeasonPlan.spec.luau` | +264 | -0 |
-| `unit/specs/SeasonWarGame.spec.luau` | +675 | -0 |
+| `unit/specs/SeasonWarGame.spec.luau` | +848 | -0 |
 | `unit/specs/ShopPrices.spec.luau` | +58 | -0 |
 
 </details>

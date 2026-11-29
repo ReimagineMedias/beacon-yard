@@ -1,42 +1,35 @@
 --!strict
 
--- The scrap crawler is a ground NPC. It is a Humanoid on a single body
--- part, so the engine does the walking: Humanoid:MoveTo sends it to a
--- point, and PathfindingService says which points get it around the
--- scrap stacks. CrawlerBrain makes the decisions (see its header); this
--- module is the muscle. One scheduler runs ten times a second for all the
--- crawlers, and each crawler takes one step:
+-- The scrap crawler is a ground NPC. The server moves it: every frame a
+-- crawler takes one step of CRAWLER_SPEED studs towards its goal, and
+-- PathfindingService says which points get it around the scrap stacks.
+-- CrawlerBrain makes the decisions (see its header); this module is the
+-- muscle. One scheduler runs ten times a second for all the crawlers, and
+-- each crawler takes one thinking step:
 --
---   look  the nearest living target (the test target, or what the
---         SenseWorker Actors found on the last tick)
+--   look  the nearest living target (the test target, or the nearest of
+--         the players and, during a load test, the LoadBot models)
 --   think CrawlerBrain.nextState, and enter the new state if it changed
 --   act   Chase follows a computed path, Attack bites, Stunned waits
 --
--- Looking is the part that only reads, so it runs in parallel. The
--- scheduler snapshots the players (and, during a load test, the LoadBot
--- models) as plain tables, splits the crawlers into batches with
--- FrameBudget.splitBatches and sends one batch to each of 8 Actors. Each
--- Actor runs SenseWorker, which writes the nearest target's id into the
--- `targets` SharedTable. The scheduler reads it on the next tick, so a
--- crawler acts on what it sensed 0.1 s ago. Pathfinding, MoveTo and
--- attributes change the world, so they stay on the main thread. A crawler
--- with no result yet (the Actors have not started, or it is new) is
--- sensed serially with the same FrameBudget.sense.
+-- Between thinking steps the Heartbeat handler glides each crawler along
+-- its goal: the root is anchored and the whole model is pivoted, so the
+-- body keeps the shape it was built with. Anchored parts do not fall, so
+-- the body keeps its build height.
 --
 -- A path is recomputed only when CrawlerBrain.shouldRepath says so: the
 -- target moved, Path.Blocked fired ahead of us, or the crawler has not
--- moved for CRAWLER_STUCK_SECONDS. The server owns the crawler's physics
--- (SetNetworkOwner(nil)), so no player's client can steer it. Like the
--- drone, it hurts by a server distance check, and only the wrench can
--- hurt it (CombatService raycasts parts tagged Crawler).
+-- moved for CRAWLER_STUCK_SECONDS. Like the drone, it hurts by a server
+-- distance check, and only the wrench can hurt it (CombatService raycasts
+-- parts tagged Crawler).
 
 local CollectionService = game:GetService("CollectionService")
 local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local ServerScriptService = game:GetService("ServerScriptService")
 
+local NetMeter = require(script.Parent.NetMeter)
 local Remotes = require(script.Parent.Remotes)
 local WaveCurve = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WaveCurve"))
 local StreamingPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StreamingPlan"))
@@ -80,6 +73,8 @@ type Crawler = {
 	hits: { [Player]: number },
 	baseColor: Color3,
 	alive: boolean,
+	-- Where the heartbeat glide is heading, flat; nil while standing.
+	goal: Vector3?,
 	-- True while this crawler's step is running (computePath yields), so
 	-- the scheduler does not start a second step on top of it.
 	busy: boolean,
@@ -90,15 +85,16 @@ type Entity = { position: Vector3, alive: boolean }
 
 local CRAWLER_TAG = "Crawler"
 local LOAD_BOT_TAG = "LoadBot"
-local SENSE_ACTORS = 8
 local BODY_COLOR = Color3.fromRGB(150, 84, 48)
 local STUN_COLOR = Color3.new(1, 1, 1)
 -- The root part stands this far above the floor on a Humanoid with no legs.
 local HIP_HEIGHT = 0.5
 local ROOT_SIZE = Vector3.new(3, 2, 3)
+-- About what one CFrame update costs on the wire, for NetMeter.
+local MOVE_UPDATE_BYTES = 30
 
 local CrawlerService = {}
-CrawlerService.deps = { "Analytics", "DataService", "MapBuilder", "Remotes" }
+CrawlerService.deps = { "Analytics", "DataService", "MapBuilder", "NetMeter", "Remotes" }
 
 local started = false
 local active = false
@@ -109,14 +105,8 @@ local crawlers: { [Model]: Crawler } = {}
 local wantCount = 1
 local nextCrawlerId = 0
 local sinceTick = 0
--- Sensing: the Actors that run SenseWorker, the SharedTable they write
--- (crawler id to the target's id, 0 for nobody), and an id for every
--- player or bot ever sensed (a weak table, so a left player is dropped).
-local senseActors: { Actor } = {}
-local targets = SharedTable.new()
--- Ids of crawlers removed recently, cleared from targets again on the next
--- ticks in case a batch already in flight wrote them back.
-local removedIds: { { id: number, ticks: number } } = {}
+-- An id for every player or bot ever sensed (a weak table, so a left
+-- player is dropped).
 local entityIds: { [Instance]: number } = {}
 setmetatable(entityIds, { __mode = "k" })
 local nextEntityId = 0
@@ -206,24 +196,16 @@ end
 
 -- The thing to chase and how far away it is. A test can pin a target by
 -- setting the TestTarget Vector3 attribute on the crawler's root; the
--- game never sets it. Otherwise it is the nearest living target the
--- Actors found on the last tick, looked up in this tick's snapshot.
-local function findTarget(
-	crawler: Crawler,
-	byId: { [number]: Entity },
-	list: { FrameBudget.Player }
-): (Vector3?, number?)
+-- game never sets it. Otherwise it is the nearest living target now.
+local function findTarget(crawler: Crawler): (Vector3?, number?)
 	local root = crawler.root
 	local pinned = root:GetAttribute("TestTarget")
 	if typeof(pinned) == "Vector3" then
 		return pinned, flatDistance(pinned, root.Position)
 	end
-	local sensed = targets[crawler.id]
-	if typeof(sensed) ~= "number" then
-		-- No result yet: sense this one crawler here.
-		sensed = FrameBudget.sense(root.Position, list) or 0
-	end
-	local entity = if sensed ~= 0 then byId[sensed :: number] else nil
+	local byId, list = snapshotTargets()
+	local sensed = FrameBudget.sense(root.Position, list) or 0
+	local entity = if sensed ~= 0 then byId[sensed] else nil
 	if entity == nil then
 		return nil, nil
 	end
@@ -245,6 +227,7 @@ local function buildModel(position: Vector3): (Model, BasePart, Humanoid)
 	root.Material = Enum.Material.Metal
 	root.CFrame = CFrame.new(position)
 	root.CanQuery = true
+	root.Anchored = true
 	root.Parent = model
 	model.PrimaryPart = root
 
@@ -285,8 +268,7 @@ local function paint(crawler: Crawler)
 end
 
 local function stop(crawler: Crawler)
-	-- MoveTo to where we stand cancels the walk in progress.
-	crawler.humanoid:MoveTo(crawler.root.Position)
+	crawler.goal = nil
 end
 
 local function enter(crawler: Crawler, state: CrawlerBrain.State)
@@ -341,13 +323,10 @@ local function follow(crawler: Crawler, target: Vector3)
 	if waypoint == nil then
 		-- The path is used up, and the target has not moved far enough
 		-- to be worth a new one. Close the last few studs directly.
-		crawler.humanoid:MoveTo(target)
+		crawler.goal = target
 		return
 	end
-	if waypoint.Action == Enum.PathWaypointAction.Jump then
-		crawler.humanoid.Jump = true
-	end
-	crawler.humanoid:MoveTo(waypoint.Position)
+	crawler.goal = waypoint.Position
 end
 
 local function chase(crawler: Crawler, target: Vector3, now: number)
@@ -408,12 +387,12 @@ local function attack(crawler: Crawler)
 	end
 end
 
-local function tick(crawler: Crawler, byId: { [number]: Entity }, list: { FrameBudget.Player })
+local function tick(crawler: Crawler)
 	local now = os.clock()
 	if crawler.pathFailed and now >= crawler.retryAt then
 		crawler.pathFailed = false
 	end
-	local target, distance = findTarget(crawler, byId, list)
+	local target, distance = findTarget(crawler)
 	local nextState: CrawlerBrain.State = CrawlerBrain.nextState(crawler.state, {
 		stunned = isStunned(crawler.root),
 		targetDistance = distance,
@@ -432,9 +411,6 @@ end
 local function remove(crawler: Crawler)
 	crawler.alive = false
 	crawlers[crawler.model] = nil
-	targets[crawler.id] = nil
-	-- A batch already sent may write this id back; clear it again later.
-	table.insert(removedIds, { id = crawler.id, ticks = 2 })
 	crawler.path:Destroy()
 	crawler.model:Destroy()
 end
@@ -462,6 +438,7 @@ local function spawnCrawler(position: Vector3): Crawler
 		hits = {},
 		baseColor = BODY_COLOR,
 		alive = true,
+		goal = nil,
 		busy = false,
 	}
 	crawlers[model] = crawler
@@ -474,65 +451,44 @@ local function spawnCrawler(position: Vector3): Crawler
 	end)
 
 	model.Parent = container
-	-- The server simulates this body. Without this, the engine hands a
-	-- nearby player's client the physics, and that client could move it.
-	pcall(function()
-		root:SetNetworkOwner(nil)
-	end)
-
 	return crawler
 end
 
--- Sends the crawlers that need sensing to the Actors, one batch each.
--- Only the Actors that have bound "Sense" (they set Ready) get one.
-local function dispatchSensing(list: { FrameBudget.Player })
-	local ready: { Actor } = {}
-	for _, actor in senseActors do
-		if actor:GetAttribute("Ready") == true then
-			table.insert(ready, actor)
-		end
-	end
-	if #ready == 0 then
+-- Takes one step towards the goal, flat, at CRAWLER_SPEED. The body keeps
+-- its height and turns to face the way it goes.
+local function glide(crawler: Crawler, dt: number)
+	local goal = crawler.goal
+	if goal == nil or crawler.model.Parent == nil then
 		return
 	end
-	local sensing: { FrameBudget.Crawler } = {}
-	for _, crawler in crawlers do
-		if typeof(crawler.root:GetAttribute("TestTarget")) ~= "Vector3" then
-			table.insert(sensing, { id = crawler.id, position = crawler.root.Position })
-		end
+	local from = crawler.root.Position
+	local flat = Vector3.new(goal.X - from.X, 0, goal.Z - from.Z)
+	if flat.Magnitude < 0.05 then
+		return
 	end
-	for index, range in FrameBudget.splitBatches(#sensing, #ready) do
-		ready[index]:SendMessage("Sense", table.move(sensing, range[1], range[2], 1, {}), list, targets)
-	end
+	local direction = flat.Unit
+	local to = from + direction * math.min(Config.CRAWLER_SPEED * dt, flat.Magnitude)
+	crawler.model:PivotTo(CFrame.lookAt(to, to + direction))
+	NetMeter.sent("CrawlerBody", MOVE_UPDATE_BYTES, #Players:GetPlayers())
 end
 
--- The one scheduler: ten times a second, step every crawler and send the
--- next sensing to the Actors. A step that yields (a path being computed)
--- keeps its crawler busy, and the scheduler skips it until it is done.
+-- The scheduler: ten times a second, step every crawler. A step that
+-- yields (a path being computed) keeps its crawler busy, and the
+-- scheduler skips it until it is done.
 local function schedule()
-	for index = #removedIds, 1, -1 do
-		local entry = removedIds[index]
-		targets[entry.id] = nil
-		entry.ticks -= 1
-		if entry.ticks <= 0 then
-			table.remove(removedIds, index)
-		end
-	end
 	debug.profilebegin("CrawlerService")
 	local began = os.clock()
-	local byId, list = snapshotTargets()
 	for _, crawler in table.clone(crawlers) do
 		if crawler.model.Parent == nil then
 			remove(crawler)
 		elseif not crawler.busy then
 			crawler.busy = true
 			task.spawn(function()
-				tick(crawler, byId, list)
+				tick(crawler)
 				crawler.busy = false
 			end)
 		end
 	end
-	dispatchSensing(list)
 	if probe ~= nil then
 		probe((os.clock() - began) * 1000)
 	end
@@ -648,23 +604,10 @@ function CrawlerService.start(deps: { MapBuilder: { handles: () -> { crawlerSpaw
 			end
 		end)
 
-		-- SenseWorker is a Script beside this module. A copy under each
-		-- Actor binds "Sense"; the original does nothing outside an Actor.
-		local template = script.Parent:FindFirstChild("SenseWorker")
-		if template ~= nil and template:IsA("Script") then
-			local folder = Instance.new("Folder")
-			folder.Name = "SenseActors"
-			for index = 1, SENSE_ACTORS do
-				local actor = Instance.new("Actor")
-				actor.Name = "SenseActor" .. index
-				template:Clone().Parent = actor
-				actor.Parent = folder
-				table.insert(senseActors, actor)
-			end
-			folder.Parent = ServerScriptService
-		end
-
 		RunService.Heartbeat:Connect(function(dt: number)
+			for _, crawler in crawlers do
+				glide(crawler, dt)
+			end
 			sinceTick += dt
 			if sinceTick >= Config.CRAWLER_TICK_SECONDS then
 				sinceTick = 0

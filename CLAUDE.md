@@ -3,6 +3,10 @@
 The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio by Rojo 7.5.1. Tools are pinned in `rokit.toml`. Rokit's shims only resolve inside a folder that has a `rokit.toml` above it.
 After cloning, run `git config core.hooksPath .githooks`.
 
+## Track B starter (this branch)
+
+This branch is the course's Track B starter, cut from `m17-next` and made slow on purpose. See `TRACK_B.md` for the task. Do not "fix" it unless asked. Where the notes below describe a system, they describe the healthy game, not necessarily this branch; check the code.
+
 ## Milestones
 
 - Milestones are annotated tags `mNN-name` on `main`, a linear patch stack. `m00`..`m05` build a hand-placed yard; `m06` moves the yard into `MapBuilder` and finishes the core loop. One new idea per milestone, a header comment in every Luau file.

@@ -15,6 +15,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local sharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local UiScale = require(sharedFolder:WaitForChild("UiScale")) :: {
@@ -142,10 +143,21 @@ function Hud.start()
 		return widget
 	end
 
+	local coins = 0
 	local coinsLabel = stat("Coins", 1)
 	local phaseLabel = stat("Phase", 2)
 	coinsLabel.Text = "Coins  0"
 	phaseLabel.Text = "Idle"
+
+	-- Builds the two stat labels again from the latest state, so the panel
+	-- always shows what the store holds.
+	local function drawStats()
+		coinsLabel:Destroy()
+		phaseLabel:Destroy()
+		coinsLabel = stat("Coins", 1)
+		phaseLabel = stat("Phase", 2)
+		coinsLabel.Text = string.format("Coins  %d", coins)
+	end
 
 	local objectiveLabel = Instance.new("TextLabel")
 	objectiveLabel.Name = "Objective"
@@ -273,15 +285,19 @@ function Hud.start()
 		renderClock()
 	end)
 
-	task.spawn(function()
-		while screen.Parent ~= nil do
-			renderClock()
-			task.wait(0.1)
+	local frame: RBXScriptConnection
+	frame = RunService.RenderStepped:Connect(function()
+		if screen.Parent == nil then
+			frame:Disconnect()
+			return
 		end
+		drawStats()
+		renderClock()
 	end)
 
 	-- Coins come from the same copy, the one the shop reads.
-	Store.watch("coins", function(coins: number)
+	Store.watch("coins", function(value: number)
+		coins = value
 		coinsLabel.Text = string.format("Coins  %d", coins)
 	end)
 

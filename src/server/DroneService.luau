@@ -1,29 +1,26 @@
 --!strict
--- Server authority: a drone is a table the server moves on Heartbeat, not
--- a part. It has a position, a yaw, health and a stun time, and no
--- instance in Workspace, so nothing replicates every frame. Clients do not
--- submit a position. Stun, health, shield charges, and touch damage are
--- server state. A wrench can only hurt a drone through damageFromWrench
--- after CombatService has accepted the swing.
+-- Server authority: a drone is a table the server moves on Heartbeat. It
+-- has a position, a yaw, health and a stun time, and a body part that
+-- follows the table every frame. Clients do not submit a position. Stun,
+-- health, shield charges, and touch damage are server state. A wrench can
+-- only hurt a drone through damageFromWrench after CombatService has
+-- accepted the swing.
 --
--- What clients see (m15):
---   * Ten times a second sendSnapshots packs the drones a player can reach
---     (DronePacket) and sends one packet per player on the DroneStream
---     UnreliableRemoteEvent. Relevance picks the recipients per drone, by
---     zone and distance, with a different enter and leave range so a
---     player on the edge does not make the drone pop in and out.
---   * Each client draws its own body (DroneClient) a moment in the past,
---     between two packets. The rotors spin there (RotorClient).
+-- What clients see:
+--   * The body is built with DroneVisual and pivoted to the drone's
+--     position and yaw on every Heartbeat, so every client sees the same
+--     drone the server has.
 --   * Health changes rarely, so it is an attribute on the DroneState
 --     folder in ReplicatedStorage: "Health" for drone 1, "Health2" and
 --     "Health3" for the others (DroneVisual.healthAttribute).
 --
--- Lag compensation (m15). Each drone keeps where it was over the last
--- second (RewindBuffer), and the server records when it sent each packet,
--- so CombatService can turn the packet the swinger was drawing (seq and
--- blend fraction) into a server time with sentTime and check the swing
--- against where the drone was on that player's screen, not where it is now.
+-- Lag compensation. Each drone keeps where it was over the last second
+-- (RewindBuffer), so CombatService can check a swing against where the
+-- drone was a moment ago. sentTime turns the packet position a client
+-- reports (seq and blend fraction) into a server time; with nothing sent
+-- it answers nil, and the swing is judged against now.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -46,11 +43,8 @@ end
 local Types = require(sharedFolder:WaitForChild("Types"))
 local Config = require(sharedFolder:WaitForChild("Config"))
 local DroneVisual = require(sharedFolder:WaitForChild("DroneVisual"))
-local DronePacket = require(sharedFolder:WaitForChild("DronePacket"))
 local RewindBuffer = require(sharedFolder:WaitForChild("RewindBuffer"))
 local WaveCurve = require(sharedFolder:WaitForChild("WaveCurve"))
-local Relevance = require(sharedFolder:WaitForChild("Relevance"))
-local ZoneLayout = require(sharedFolder:WaitForChild("ZoneLayout"))
 local NetMeter = require(script.Parent.NetMeter)
 local PlayerScopes = require(script.Parent.PlayerScopes)
 local Remotes = require(childModule(serverFolder, "Remotes")) :: {
@@ -70,8 +64,9 @@ export type Drone = {
 	stunnedUntil: number,
 	hits: { [Player]: number },
 	history: RewindBuffer.History,
-	-- UserIds that received the last snapshot (Relevance hysteresis).
-	recipients: { [number]: boolean },
+	-- The part clients see; moved to the drone's position every frame.
+	body: DroneVisual.Body?,
+	colors: { [BasePart]: Color3 },
 }
 
 -- Contract distances that are not keys in Shared.Config.
@@ -85,7 +80,8 @@ local SPAWN_SIDEWAYS = { 0, -8, 8 }
 -- The wrench hits a drone when the swing passes within this many studs of
 -- its centre.
 local HIT_RADIUS = 2
-local SEND_INTERVAL = 1 / Config.DRONE_STREAM_HZ
+-- About what one CFrame update costs on the wire, for NetMeter.
+local MOVE_UPDATE_BYTES = 30
 -- How many sends sentTime remembers.
 local SENT_SLOTS = 64
 -- Anchored parts moved with PivotTo do not fire Touched, and a drone has no
@@ -106,8 +102,6 @@ local spawnPosition = Vector3.new(0, HOVER_Y, 18)
 local state: Folder? = nil
 -- Studs per second; the wave (m16) sets it through setWave.
 local droneSpeed = Config.DRONE_SPEED
-local sendClock = 0
-local seq = 0
 -- When each send happened, by seq % SENT_SLOTS, and which seq owns the slot.
 local sentAt: { [number]: number } = {}
 local sentSeq: { [number]: number } = {}
@@ -152,23 +146,6 @@ local function liveDrones(): { Drone }
 		end
 	end
 	return list
-end
-
--- The blockout zone whose floor is nearest this position, so a player
--- standing in a doorway still counts as in a zone.
-local function zoneOf(position: Vector3): string
-	local best = ZoneLayout.START_ZONE
-	local bestGap = math.huge
-	for _, zone in ZoneLayout.zones do
-		local dx = math.max(zone.minX - position.X, 0, position.X - zone.maxX)
-		local dz = math.max(zone.minZ - position.Z, 0, position.Z - zone.maxZ)
-		local gap = math.sqrt(dx * dx + dz * dz)
-		if gap < bestGap then
-			bestGap = gap
-			best = zone.id
-		end
-	end
-	return best
 end
 
 local function nearestLivingRoot(fromPosition: Vector3): BasePart?
@@ -241,6 +218,10 @@ local function publishHealth(id: number, health: number?)
 end
 
 local function clearDrone(id: number)
+	local drone = drones[id]
+	if drone ~= nil and drone.body ~= nil then
+		drone.body.model:Destroy()
+	end
 	drones[id] = nil
 	publishHealth(id, nil)
 end
@@ -255,8 +236,15 @@ local function spawnDrone(id: number)
 		stunnedUntil = 0,
 		hits = {},
 		history = RewindBuffer.new(),
-		recipients = {},
+		body = nil,
+		colors = {},
 	}
+	local body = DroneVisual.build(CFrame.new(drone.position))
+	body.root:SetAttribute("StunnedUntil", 0)
+	CollectionService:AddTag(body.root, "Drone")
+	body.model.Parent = workspace:FindFirstChild("Yard") or workspace
+	drone.body = body
+	drone.colors = DroneVisual.colors(body.model)
 	drones[id] = drone
 	publishHealth(id, drone.health)
 end
@@ -322,71 +310,18 @@ local function moveDrone(drone: Drone, dt: number)
 	drone.position = pos
 end
 
--- Sends the drones each player can reach, ten times a second. One packet
--- per player, holding only the drones whose recipient set lists them; a
--- player who can reach none gets nothing (their client drops a drone it
--- has not heard of for half a second).
-local function sendSnapshots(dt: number)
-	sendClock += dt
-	if sendClock < SEND_INTERVAL then
+-- Puts the body on the drone's table: position and yaw, and the stun flag
+-- VfxClient reads. Every client in range gets the new CFrame.
+local function placeBody(drone: Drone, now: number)
+	local body = drone.body
+	if body == nil then
 		return
 	end
-	-- Subtract, do not reset, so the leftover keeps the average at 10 Hz;
-	-- after a long stall do not catch up with a burst.
-	sendClock = math.min(sendClock - SEND_INTERVAL, SEND_INTERVAL)
-
-	seq = (seq + 1) % 65536
-	local now = workspace:GetServerTimeNow()
-	sentAt[seq % SENT_SLOTS] = now
-	sentSeq[seq % SENT_SLOTS] = seq
-
-	local list = liveDrones()
-	if #list == 0 then
-		return
-	end
-
-	local viewers: { Relevance.Viewer } = {}
-	local byId: { [number]: Player } = {}
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
-		local rootPart = if character then character:FindFirstChild("HumanoidRootPart") else nil
-		if rootPart ~= nil and rootPart:IsA("BasePart") then
-			table.insert(
-				viewers,
-				{ id = player.UserId, position = rootPart.Position, zone = zoneOf(rootPart.Position) }
-			)
-			byId[player.UserId] = player
-		end
-	end
-
-	for _, drone in list do
-		local entity: Relevance.Entity = { position = drone.position, zone = zoneOf(drone.position) }
-		drone.recipients = Relevance.recipients(entity, viewers, ZoneLayout.links, drone.recipients)
-	end
-
-	local remote = Remotes.getUnreliable("DroneStream")
-	for _, viewer in viewers do
-		local packed: { DronePacket.Drone } = {}
-		for _, drone in list do
-			if drone.recipients[viewer.id] then
-				local position = drone.position - DronePacket.YARD_CENTER
-				table.insert(packed, {
-					id = drone.id,
-					x = position.X,
-					y = position.Y,
-					z = position.Z,
-					yaw = drone.yaw,
-					stunned = now < drone.stunnedUntil,
-				})
-			end
-		end
-		local player: Player? = byId[viewer.id]
-		if #packed > 0 and player ~= nil then
-			local packet = DronePacket.pack(seq, packed)
-			remote:FireClient(player, packet)
-			NetMeter.sent("DroneStream", buffer.len(packet), 1)
-		end
-	end
+	body.model:PivotTo(CFrame.new(drone.position) * CFrame.Angles(0, math.rad(drone.yaw), 0))
+	local stunned = now < drone.stunnedUntil
+	body.root:SetAttribute("StunnedUntil", if stunned then drone.stunnedUntil else 0)
+	DroneVisual.paint(body, drone.colors, stunned, math.max(0, drone.health) / Config.DRONE_MAX_HEALTH)
+	NetMeter.sent("DroneBody", MOVE_UPDATE_BYTES, #Players:GetPlayers())
 end
 
 local function stepDrones(dt: number)
@@ -398,11 +333,9 @@ local function stepDrones(dt: number)
 			end
 			touchNearby(drone)
 			RewindBuffer.push(drone.history, now, drone.position)
+			placeBody(drone, now)
 		end
 	end
-	debug.profilebegin("DroneStream")
-	sendSnapshots(dt)
-	debug.profileend()
 end
 
 -- The live drones, id order. The playtests read health and position from

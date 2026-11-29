@@ -190,3 +190,7 @@ The test plays the learner's Season 2: the `s02` rows of `season.json` (SeasonWa
 ## Track B check (from `m17`)
 
 `challenges/track-b-rescue.luau` is not in the suite. Run it in Play with `RunGameTests:Invoke("track-b-rescue", "track-b-rescue")`. It runs `RunLoadTest:Invoke(50, 40, 20)` (needs the network), then reads `NetMeter.report()`, then joins and releases 300 fake players through `PlayerScopes`. Checks: `load_budgets` (every system in `Config.FRAME_BUDGETS_MS` is listed and its p95 is at or under budget), `receive_rate` (the summed per-player rate is under 15 KB/s) and `soak_leaks` (at most 2% of the scopes are still held). It passes on the healthy game and fails on the `track/b-swarm-rescue` starter. Not run in Studio by the agent that wrote it.
+
+## Track B starter (this branch)
+
+Some checks in the scale group fail here on purpose (`net_meter`, `drone_authority`, `crawler_sense`, `leak_scope`). `TRACK_B.md` says how to measure and which check grades the fix.

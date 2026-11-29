@@ -5,8 +5,8 @@
 -- service puts whatever it makes for that player into it: a connection
 -- (scope:Connect), an Instance, or a function that clears a table entry
 -- (scope:Add). When the player leaves, one PlayerRemoving connection
--- cleans the Trove and forgets it, so no service has to remember its own
--- cleanup, and a swing handler never creates anything.
+-- cleans the Trove, so no service has to remember its own cleanup, and a
+-- swing handler never creates anything.
 --
 -- Before m15, CombatService kept lastSwing[player] forever, one small
 -- leak per visit. Now the PlayerAdded handler registers the line that
@@ -57,16 +57,15 @@ function PlayerScopes.For(player: Player): Trove
 	return created
 end
 
--- Cleans the player's Trove and forgets it. Leaving twice is safe.
+-- Cleans the player's Trove. Leaving twice is safe.
 function PlayerScopes.release(player: Player)
 	local existing = troves[player]
 	if existing ~= nil then
-		troves[player] = nil
 		existing:Destroy()
 	end
 end
 
--- Troves still alive. 0 once everyone has left.
+-- Troves held, one per player that has been asked for.
 function PlayerScopes.count(): number
 	local total = 0
 	for _ in troves do

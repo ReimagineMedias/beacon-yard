@@ -61,6 +61,7 @@ The table follows course order. Earlier versions of the tags are archived under 
 | `m14-ship` | Type check in CI, Jest-Lua specs, streaming, a French and Spanish shop, an event flag from Experience Configs, and Open Cloud deploys |
 | `m15-scale` | A dependency-ordered boot, player lifetimes, one replicated state, content as validated data, a packed drone stream with lag-compensated hits, one guard for every remote, strikes shared across servers, a load harness, specs on Lune and on Roblox in CI, and a designer plugin |
 | `m16-design-pass` | An economy simulated from data, tiered upgrades and a Rebuild loop, a quest board with a forgiving streak, a five-step first-session guide, hit confirm with hit stop, a wave curve, a two-player beacon repair and contextual offers |
+| `m17-live-season` | A twelve-week season calendar steered by Experience Configs, kill switches for every feature, an incident runbook and drill, and a launch-day metrics feed with a dashboard command |
 
 To read or run a milestone, check out its tag. A worktree keeps your own branch untouched:
 
@@ -228,9 +229,13 @@ lune run scripts/check-data --write  # rewrite GeneratedTypes.luau after a data 
 lune run scripts/lune/upload-assets -- --creator user:<id> [--dry-run]   # upload texture maps, write the git-ignored id manifest
 lune run scripts/lune/economy-report # m16: 30 days of the economy per player type, against its bands
 lune run scripts/lune/balance-report # m16: time to kill by wrench tier, and the wave table
+lune run scripts/lune/launch-dashboard -- --sample   # m17: the launch summary and alerts (--universe <id> reads the live feed)
+lune run scripts/lune/incident-drill  # m17: walk the incident runbook for a mispriced Shield
 lune run scripts/lune/check-challenge-modules  # pro challenge tests against the game's own modules
 lune run scripts/lune/smoke          # contract checks and a 200 join and leave soak (tasks/smoke.luau)
 ```
+
+The live season and kill switches are Experience Configs (see `src/shared/LiveFlags.luau` and `design/incident-runbook.md`); change them with `node scripts/set-config.mjs key=value`.
 
 `node scripts/check-requires.mjs` (m16) fails on a require cycle between game modules.
 

@@ -14,7 +14,7 @@ A server frame at 60 steps a second is 16.7 ms for everything. Each system gets 
 | RemoteGuard+Swing | 1 | Token bucket, argument check and rewound swing test | none (harness only) |
 | DroneStream | 0.5 | Relevance, packing and the sends | `DroneStream` inside `DroneService` |
 
-Another label in the MicroProfiler: `CoinService` (one coin touch).
+Other labels in the MicroProfiler: `MetricsFeed` (Heartbeat counters) and `CoinService` (one coin touch).
 
 ## Measured numbers
 

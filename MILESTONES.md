@@ -18,7 +18,10 @@ Each milestone is an annotated git tag on `main`. Every tag adds one idea to the
 | [`m11-two-places`](#m11-two-places) | Milestone m11-two-places (course order) | 20 | 1323 | 37 |
 | [`m12-money`](#m12-money) | Milestone m12-money (course order) | 30 | 812 | 44 |
 | [`m13-art-pass`](#m13-art-pass) | Milestone m13-art-pass (course order) | 45 | 648 | 158 |
-| [`m14-ship`](#m14-ship) | Milestone m14-ship (course order, with every course challenge) | 269 | 16630 | 1056 |
+| [`m14-ship`](#m14-ship) | Milestone m14-ship (course order, with every course challenge) | 341 | 27147 | 1056 |
+| [`m15-scale`](#m15-scale) | Milestone m15-scale (pro module M13, engineering at scale) | 129 | 11184 | 709 |
+| [`m16-design-pass`](#m16-design-pass) | Milestone m16-design-pass (pro module M14, game design craft) | 102 | 7279 | 208 |
+| [`m17-live-season`](#m17-live-season) | Milestone m17-live-season (pro module M15, running a hit) | 89 | 11590 | 87 |
 
 ## m00-baseplate
 
@@ -709,8 +712,11 @@ Commits:
 - feat(challenges): add exploit-ops challenge
 - feat(challenges): add player-data-ops challenge
 - feat(challenges): add http-and-secrets challenge
+- docs: regenerate MILESTONES.md for the final m14-ship
+- feat(challenges): add the pro module challenges to m14-ship
+- fix(challenges): update the pro challenges for the m15 to m17 fixes
 
-Diff: `git diff m13-art-pass m14-ship` (269 files, +16630 -1056)
+Diff: `git diff m13-art-pass m14-ship` (341 files, +27147 -1056)
 
 <details><summary>Files changed</summary>
 
@@ -723,19 +729,21 @@ Diff: `git diff m13-art-pass m14-ship` (269 files, +16630 -1056)
 | `.github/workflows/event.yml` | +52 | -0 |
 | `.gitignore` | +4 | -0 |
 | `CLAUDE.md` | +20 | -2 |
-| `MILESTONES.md` | +617 | -0 |
+| `MILESTONES.md` | +661 | -0 |
 | `README.md` | +113 | -12 |
 | `assets/templates/README.md` | +1 | -1 |
-| `challenges/README.md` | +81 | -40 |
+| `challenges/README.md` | +105 | -40 |
 | `challenges/accessibility.luau` | +18 | -14 |
 | `challenges/ads.luau` | +184 | -0 |
 | `challenges/analytics-funnel.luau` | +21 | -15 |
 | `challenges/analytics.luau` | +13 | -18 |
 | `challenges/animation.luau` | +112 | -0 |
 | `challenges/animation_work.luau` | +38 | -0 |
+| `challenges/architecture-at-scale.luau` | +245 | -0 |
 | `challenges/audio-vfx.luau` | +14 | -19 |
 | `challenges/audio.luau` | +68 | -0 |
 | `challenges/badges.luau` | +17 | -15 |
+| `challenges/big-worlds.luau` | +151 | -0 |
 | `challenges/blender-rigging.luau` | +101 | -0 |
 | `challenges/blender-to-roblox.luau` | +92 | -0 |
 | `challenges/boot-order.luau` | +15 | -12 |
@@ -756,23 +764,32 @@ Diff: `git diff m13-art-pass m14-ship` (269 files, +16630 -1056)
 | `challenges/console-vr.luau` | +238 | -0 |
 | `challenges/crawler-costs.luau` | +17 | -15 |
 | `challenges/custom-character-controllers.luau` | +98 | -0 |
+| `challenges/data-driven-content.luau` | +251 | -0 |
 | `challenges/data-model.luau` | +17 | -13 |
 | `challenges/datastores.luau` | +47 | -70 |
 | `challenges/deploy.luau` | +212 | -0 |
+| `challenges/designing-for-groups.luau` | +122 | -0 |
+| `challenges/difficulty-and-balance.luau` | +139 | -0 |
+| `challenges/economy-design.luau` | +233 | -0 |
 | `challenges/ecosystem-tools.luau` | +94 | -0 |
 | `challenges/events-and-tasks.luau` | +13 | -10 |
 | `challenges/experiments-and-alerts.luau` | +184 | -0 |
 | `challenges/exploit-ops.luau` | +191 | -0 |
 | `challenges/flag-schedule.luau` | +72 | -0 |
 | `challenges/flag_schedule_work.luau` | +28 | -0 |
+| `challenges/ftue.luau` | +141 | -0 |
 | `challenges/game-design.luau` | +88 | -0 |
+| `challenges/game-feel.luau` | +156 | -0 |
 | `challenges/groups-ownership.luau` | +241 | -0 |
 | `challenges/http-and-secrets.luau` | +167 | -0 |
+| `challenges/incidents.luau` | +249 | -0 |
 | `challenges/input-actions.luau` | +131 | -0 |
 | `challenges/input-mobile.luau` | +16 | -13 |
 | `challenges/input-remap.luau` | +18 | -12 |
 | `challenges/leaderboards-badges.luau` | +96 | -0 |
+| `challenges/lifetimes-and-leaks.luau` | +212 | -0 |
 | `challenges/live-ops-migration.luau` | +120 | -0 |
+| `challenges/liveops-calendar.luau` | +198 | -0 |
 | `challenges/lobby-and-teleport.luau` | +135 | -0 |
 | `challenges/localization.luau` | +94 | -0 |
 | `challenges/localization_work.luau` | +23 | -0 |
@@ -787,8 +804,10 @@ Diff: `git diff m13-art-pass m14-ship` (269 files, +16630 -1056)
 | `challenges/migration.luau` | +14 | -11 |
 | `challenges/mobile-budgets.luau` | +74 | -0 |
 | `challenges/mobile_budgets_work.luau` | +28 | -0 |
+| `challenges/monetization-design.luau` | +170 | -0 |
 | `challenges/monetization-economy.luau` | +98 | -0 |
 | `challenges/monetization.luau` | +49 | -55 |
+| `challenges/network-budget.luau` | +207 | -0 |
 | `challenges/npc-pathfinding.luau` | +75 | -0 |
 | `challenges/npc_pathfinding_work.luau` | +40 | -0 |
 | `challenges/oop-and-types.luau` | +15 | -11 |
@@ -804,16 +823,23 @@ Diff: `git diff m13-art-pass m14-ship` (269 files, +16630 -1056)
 | `challenges/player-data-ops.luau` | +261 | -0 |
 | `challenges/players-teams-chat.luau` | +10 | -16 |
 | `challenges/playtesting.luau` | +17 | -14 |
+| `challenges/pro-capstone.luau` | +267 | -0 |
 | `challenges/procedural-generation.luau` | +107 | -0 |
 | `challenges/producing-a-live-game.luau` | +184 | -0 |
 | `challenges/profilestore.luau` | +19 | -16 |
+| `challenges/progression-design.luau` | +151 | -0 |
+| `challenges/prototype-and-blockout.luau` | +211 | -0 |
 | `challenges/react-pluralize.luau` | +14 | -12 |
 | `challenges/react-title.luau` | +15 | -12 |
 | `challenges/remotes.luau` | +17 | -14 |
+| `challenges/retention-design.luau` | +231 | -0 |
 | `challenges/rotor-spin.luau` | +15 | -12 |
 | `challenges/safety-compliance.luau` | +68 | -0 |
 | `challenges/safety_compliance_work.luau` | +34 | -0 |
+| `challenges/security-at-scale.luau` | +221 | -0 |
 | `challenges/security.luau` | +19 | -15 |
+| `challenges/server-at-scale.luau` | +197 | -0 |
+| `challenges/server-authority.luau` | +172 | -0 |
 | `challenges/setup.luau` | +83 | -0 |
 | `challenges/social-growth.luau` | +221 | -0 |
 | `challenges/solutions/accessibility.md` | +1 | -1 |
@@ -821,10 +847,12 @@ Diff: `git diff m13-art-pass m14-ship` (269 files, +16630 -1056)
 | `challenges/solutions/analytics-funnel.md` | +1 | -1 |
 | `challenges/solutions/analytics.md` | +3 | -10 |
 | `challenges/solutions/animation.md` | +69 | -0 |
+| `challenges/solutions/architecture-at-scale.md` | +160 | -0 |
 | `challenges/solutions/art-tools-alternatives.md` | +24 | -0 |
 | `challenges/solutions/audio-vfx.md` | +1 | -1 |
 | `challenges/solutions/audio.md` | +36 | -0 |
 | `challenges/solutions/badges.md` | +1 | -1 |
+| `challenges/solutions/big-worlds.md` | +68 | -0 |
 | `challenges/solutions/blender-basics.md` | +1 | -1 |
 | `challenges/solutions/blender-rigging.md` | +47 | -0 |
 | `challenges/solutions/blender-to-roblox.md` | +19 | -1 |
@@ -838,20 +866,29 @@ Diff: `git diff m13-art-pass m14-ship` (269 files, +16630 -1056)
 | `challenges/solutions/ci.md` | +11 | -0 |
 | `challenges/solutions/console-vr.md` | +76 | -0 |
 | `challenges/solutions/custom-character-controllers.md` | +49 | -0 |
+| `challenges/solutions/data-driven-content.md` | +116 | -0 |
 | `challenges/solutions/datastores.md` | +22 | -28 |
 | `challenges/solutions/debugging.md` | +3 | -4 |
 | `challenges/solutions/deploy.md` | +103 | -0 |
+| `challenges/solutions/designing-for-groups.md` | +68 | -0 |
+| `challenges/solutions/difficulty-and-balance.md` | +84 | -0 |
 | `challenges/solutions/drone.md` | +1 | -1 |
+| `challenges/solutions/economy-design.md` | +90 | -0 |
 | `challenges/solutions/ecosystem-tools.md` | +82 | -0 |
 | `challenges/solutions/experiments-and-alerts.md` | +86 | -0 |
 | `challenges/solutions/exploit-ops.md` | +128 | -0 |
 | `challenges/solutions/flag-schedule.md` | +42 | -0 |
+| `challenges/solutions/ftue.md` | +80 | -0 |
 | `challenges/solutions/game-design.md` | +48 | -0 |
+| `challenges/solutions/game-feel.md` | +75 | -0 |
 | `challenges/solutions/groups-ownership.md` | +114 | -0 |
 | `challenges/solutions/http-and-secrets.md` | +58 | -0 |
+| `challenges/solutions/incidents.md` | +93 | -0 |
 | `challenges/solutions/input-actions.md` | +347 | -0 |
 | `challenges/solutions/leaderboards-badges.md` | +43 | -0 |
+| `challenges/solutions/lifetimes-and-leaks.md` | +152 | -0 |
 | `challenges/solutions/live-ops-migration.md` | +50 | -0 |
+| `challenges/solutions/liveops-calendar.md` | +96 | -0 |
 | `challenges/solutions/lobby-and-teleport.md` | +46 | -0 |
 | `challenges/solutions/localization.md` | +37 | -0 |
 | `challenges/solutions/localize-german.md` | +27 | -0 |
@@ -859,8 +896,10 @@ Diff: `git diff m13-art-pass m14-ship` (269 files, +16630 -1056)
 | `challenges/solutions/marketing.md` | +47 | -0 |
 | `challenges/solutions/math-3d.md` | +66 | -0 |
 | `challenges/solutions/mobile-budgets.md` | +30 | -0 |
+| `challenges/solutions/monetization-design.md` | +69 | -0 |
 | `challenges/solutions/monetization-economy.md` | +33 | -0 |
 | `challenges/solutions/monetization.md` | +9 | -14 |
+| `challenges/solutions/network-budget.md` | +116 | -0 |
 | `challenges/solutions/npc-pathfinding.md` | +57 | -0 |
 | `challenges/solutions/oop.md` | +40 | -0 |
 | `challenges/solutions/open-cloud-automation.md` | +53 | -0 |
@@ -869,19 +908,30 @@ Diff: `git diff m13-art-pass m14-ship` (269 files, +16630 -1056)
 | `challenges/solutions/physics.md` | +2 | -2 |
 | `challenges/solutions/platform.md` | +4 | -5 |
 | `challenges/solutions/player-data-ops.md` | +125 | -0 |
+| `challenges/solutions/pro-capstone.md` | +143 | -0 |
 | `challenges/solutions/procedural-generation.md` | +93 | -0 |
 | `challenges/solutions/producing-a-live-game.md` | +90 | -0 |
 | `challenges/solutions/profilestore.md` | +1 | -1 |
+| `challenges/solutions/progression-design.md` | +74 | -0 |
+| `challenges/solutions/prototype-and-blockout.md` | +138 | -0 |
 | `challenges/solutions/react-pluralize.md` | +14 | -0 |
+| `challenges/solutions/retention-design.md` | +87 | -0 |
 | `challenges/solutions/round-loop.md` | +3 | -4 |
 | `challenges/solutions/safety-compliance.md` | +26 | -0 |
+| `challenges/solutions/security-at-scale.md` | +171 | -0 |
+| `challenges/solutions/server-at-scale.md` | +131 | -0 |
+| `challenges/solutions/server-authority.md` | +93 | -0 |
 | `challenges/solutions/setup.md` | +30 | -0 |
 | `challenges/solutions/social-growth.md` | +98 | -0 |
+| `challenges/solutions/state-and-replication.md` | +155 | -0 |
 | `challenges/solutions/studio-plugins.md` | +63 | -0 |
 | `challenges/solutions/subscriptions.md` | +89 | -0 |
+| `challenges/solutions/team-tooling.md` | +193 | -0 |
 | `challenges/solutions/team-workflow.md` | +78 | -0 |
+| `challenges/solutions/testing-at-scale.md` | +217 | -0 |
 | `challenges/solutions/textures-and-ai.md` | +11 | -0 |
 | `challenges/solutions/textures-pbr.md` | +36 | -0 |
+| `challenges/solutions/track-c-redteam.md` | +313 | -0 |
 | `challenges/solutions/typecheck.md` | +15 | -0 |
 | `challenges/solutions/ugc-avatars.md` | +86 | -0 |
 | `challenges/solutions/ui-design.md` | +44 | -0 |
@@ -890,11 +940,15 @@ Diff: `git diff m13-art-pass m14-ship` (269 files, +16630 -1056)
 | `challenges/solutions/unit-tests.md` | +63 | -0 |
 | `challenges/solutions/world-building.md` | +1 | -1 |
 | `challenges/solutions/wrench.md` | +1 | -1 |
+| `challenges/state-and-replication.luau` | +272 | -0 |
 | `challenges/studio-plugins.luau` | +91 | -0 |
 | `challenges/studio-tour.luau` | +22 | -18 |
 | `challenges/subscriptions.luau` | +193 | -0 |
+| `challenges/team-tooling.luau` | +207 | -0 |
 | `challenges/team-workflow.luau` | +153 | -0 |
+| `challenges/testing-at-scale.luau` | +266 | -0 |
 | `challenges/textures-pbr.luau` | +81 | -0 |
+| `challenges/track-c-redteam.luau` | +776 | -0 |
 | `challenges/ugc-avatars.luau` | +126 | -0 |
 | `challenges/ui-design.luau` | +90 | -0 |
 | `challenges/ui-react.luau` | +120 | -0 |
@@ -905,27 +959,51 @@ Diff: `git diff m13-art-pass m14-ship` (269 files, +16630 -1056)
 | `challenges/work/ad_reward.luau` | +94 | -0 |
 | `challenges/work/audio_mix.luau` | +23 | -0 |
 | `challenges/work/backend_outbox.luau` | +71 | -0 |
+| `challenges/work/balance_curve.luau` | +68 | -0 |
+| `challenges/work/blockout_check.luau` | +89 | -0 |
 | `challenges/work/capstone_lobby.luau` | +17 | -0 |
 | `challenges/work/capstone_receipt.luau` | +19 | -7 |
 | `challenges/work/code_owners.luau` | +37 | -0 |
 | `challenges/work/console_nav.luau` | +68 | -0 |
+| `challenges/work/content_rules.luau` | +47 | -0 |
+| `challenges/work/coop_rules.luau` | +64 | -0 |
 | `challenges/work/data_ops.luau` | +86 | -0 |
 | `challenges/work/deploy_plan.luau` | +70 | -0 |
+| `challenges/work/drone_packet.luau` | +77 | -0 |
 | `challenges/work/economy_math.luau` | +36 | -0 |
+| `challenges/work/economy_sim.luau` | +108 | -0 |
+| `challenges/work/exchange_ledger.luau` | +96 | -0 |
 | `challenges/work/experiment_rules.luau` | +76 | -0 |
 | `challenges/work/exploit_watch.luau` | +103 | -0 |
+| `challenges/work/feel_rules.luau` | +71 | -0 |
+| `challenges/work/frame_budget.luau` | +116 | -0 |
+| `challenges/work/ftue_machine.luau` | +59 | -0 |
 | `challenges/work/group_handover.luau` | +96 | -0 |
+| `challenges/work/incident_ops.luau` | +72 | -0 |
 | `challenges/work/launch_plan.luau` | +67 | -0 |
 | `challenges/work/leaderboard_badges.luau` | +39 | -0 |
 | `challenges/work/live_ops_migration.luau` | +23 | -0 |
+| `challenges/work/liveops_calendar.luau` | +71 | -0 |
 | `challenges/work/math_3d.luau` | +40 | -0 |
 | `challenges/work/move_check.luau` | +20 | -0 |
+| `challenges/work/offer_rules.luau` | +70 | -0 |
 | `challenges/work/onboarding_funnel.luau` | +30 | -0 |
+| `challenges/work/player_scope.luau` | +110 | -0 |
+| `challenges/work/player_state.luau` | +71 | -0 |
+| `challenges/work/pro_capstone.luau` | +109 | -0 |
 | `challenges/work/profile_reader.luau` | +41 | -0 |
+| `challenges/work/progression_curves.luau` | +80 | -0 |
+| `challenges/work/relevance.luau` | +66 | -0 |
+| `challenges/work/retention_rules.luau` | +89 | -0 |
+| `challenges/work/rewind_buffer.luau` | +62 | -0 |
 | `challenges/work/scrap_field.luau` | +33 | -0 |
 | `challenges/work/season_track.luau` | +95 | -0 |
+| `challenges/work/security_guard.luau` | +137 | -0 |
+| `challenges/work/service_loader.luau` | +46 | -0 |
 | `challenges/work/social_rules.luau` | +101 | -0 |
+| `challenges/work/team_tooling.luau` | +95 | -0 |
 | `challenges/work/teleport_data.luau` | +29 | -0 |
+| `challenges/work/test_harness.luau` | +149 | -0 |
 | `challenges/work/ui_design.luau` | +29 | -0 |
 | `challenges/work/ui_react.luau` | +41 | -0 |
 | `challenges/work/version_req.luau` | +22 | -0 |
@@ -985,5 +1063,379 @@ Diff: `git diff m13-art-pass m14-ship` (269 files, +16630 -1056)
 | `unit/specs/jest.config.luau` | +3 | -0 |
 | `wally.lock` | +176 | -1 |
 | `wally.toml` | +11 | -0 |
+
+</details>
+
+## m15-scale
+
+Milestone m15-scale (pro module M13, engineering at scale).
+
+Commits:
+
+- feat(scale): engineer the game for scale
+- docs(scale): describe m15-scale in the readme and agent notes
+
+Diff: `git diff m14-ship m15-scale` (129 files, +11184 -709)
+
+<details><summary>Files changed</summary>
+
+| File | Added | Removed |
+|---|---|---|
+| `.github/workflows/ci.yml` | +80 | -0 |
+| `.gitignore` | +3 | -0 |
+| `CLAUDE.md` | +22 | -2 |
+| `README.md` | +17 | -1 |
+| `default.project.json` | +5 | -1 |
+| `docs/perf-budget.md` | +49 | -0 |
+| `plugin.project.json` | +13 | -0 |
+| `plugins/YardZone/init.server.luau` | +172 | -0 |
+| `rokit.toml` | +1 | -0 |
+| `scripts/check-data.luau` | +84 | -0 |
+| `scripts/check-requires.mjs` | +82 | -0 |
+| `scripts/check-requires.test.mjs` | +22 | -0 |
+| `scripts/lib/mock-luau-execution.mjs` | +25 | -0 |
+| `scripts/lune/check-boot.luau` | +81 | -0 |
+| `scripts/lune/check-challenge-modules.luau` | +72 | -0 |
+| `scripts/lune/check-data.luau` | +14 | -0 |
+| `scripts/lune/gen-types.luau` | +10 | -0 |
+| `scripts/lune/lib/content.luau` | +38 | -0 |
+| `scripts/lune/lib/datamodel.luau` | +279 | -0 |
+| `scripts/lune/lib/jest.luau` | +164 | -0 |
+| `scripts/lune/smoke.luau` | +16 | -0 |
+| `scripts/lune/specs.luau` | +71 | -0 |
+| `scripts/lune/upload-assets.luau` | +215 | -0 |
+| `scripts/run-luau-tests.mjs` | +131 | -0 |
+| `scripts/run-luau-tests.test.mjs` | +83 | -0 |
+| `scripts/typecheck.sh` | +9 | -3 |
+| `src/client/CombatClient.luau` | +12 | -4 |
+| `src/client/DroneClient.luau` | +253 | -0 |
+| `src/client/Hud.luau` | +18 | -53 |
+| `src/client/SettingsGui.luau` | +13 | -2 |
+| `src/client/ShopApp.luau` | +18 | -43 |
+| `src/client/Store.luau` | +188 | -0 |
+| `src/client/init.client.luau` | +7 | -1 |
+| `src/server/Analytics.luau` | +4 | -0 |
+| `src/server/AnnounceService.luau` | +1 | -0 |
+| `src/server/BadgeAwards.luau` | +13 | -3 |
+| `src/server/CoinService.luau` | +17 | -4 |
+| `src/server/CombatService.luau` | +133 | -41 |
+| `src/server/CrawlerService.luau` | +223 | -54 |
+| `src/server/DataMigration.luau` | +20 | -0 |
+| `src/server/DataService.luau` | +10 | -0 |
+| `src/server/DeviceTrustService.luau` | +28 | -0 |
+| `src/server/DroneService.luau` | +312 | -265 |
+| `src/server/EconomyAudit.luau` | +60 | -0 |
+| `src/server/ExhibitService.luau` | +9 | -1 |
+| `src/server/ExploitWatch.luau` | +159 | -0 |
+| `src/server/FlagService.luau` | +1 | -0 |
+| `src/server/LeaderboardService.luau` | +11 | -1 |
+| `src/server/LoadHarness.luau` | +305 | -0 |
+| `src/server/Loader.luau` | +173 | -0 |
+| `src/server/LobbyBuilder.luau` | +19 | -1 |
+| `src/server/MapBuilder.luau` | +36 | -4 |
+| `src/server/MatchService.luau` | +9 | -8 |
+| `src/server/MonetizationService.luau` | +1 | -0 |
+| `src/server/NetMeter.luau` | +89 | -0 |
+| `src/server/PassService.luau` | +1 | -0 |
+| `src/server/PlayerScopes.luau` | +88 | -0 |
+| `src/server/PlayerState.luau` | +257 | -0 |
+| `src/server/PolicyProbe.luau` | +1 | -0 |
+| `src/server/QueueService.luau` | +3 | -2 |
+| `src/server/RemoteGuard.luau` | +233 | -0 |
+| `src/server/Remotes.luau` | +43 | -1 |
+| `src/server/RoundService.luau` | +30 | -11 |
+| `src/server/SenseWorker.server.luau` | +37 | -0 |
+| `src/server/SettingsService.luau` | +9 | -5 |
+| `src/server/ShopService.luau` | +125 | -48 |
+| `src/server/StrikeLedger.luau` | +154 | -0 |
+| `src/server/StrikeService.luau` | +249 | -0 |
+| `src/server/TeamService.luau` | +1 | -0 |
+| `src/server/TestHooks.luau` | +57 | -0 |
+| `src/server/WorldLook.luau` | +1 | -0 |
+| `src/server/init.server.luau` | +81 | -98 |
+| `src/shared/ArgSchema.luau` | +114 | -0 |
+| `src/shared/Bag.luau` | +109 | -0 |
+| `src/shared/Config.luau` | +79 | -14 |
+| `src/shared/Content.luau` | +111 | -0 |
+| `src/shared/ContentRules.luau` | +129 | -0 |
+| `src/shared/ContentSchema.luau` | +344 | -0 |
+| `src/shared/DeviceTrust.luau` | +39 | -0 |
+| `src/shared/DronePacket.luau` | +137 | -0 |
+| `src/shared/DroneVisual.luau` | +170 | -0 |
+| `src/shared/FrameBudget.luau` | +157 | -0 |
+| `src/shared/GeneratedTypes.luau` | +68 | -0 |
+| `src/shared/NetBudget.luau` | +138 | -0 |
+| `src/shared/Relevance.luau` | +84 | -0 |
+| `src/shared/RewindBuffer.luau` | +102 | -0 |
+| `src/shared/Scope.luau` | +79 | -0 |
+| `src/shared/Signal.luau` | +121 | -0 |
+| `src/shared/StateDiff.luau` | +205 | -0 |
+| `src/shared/StreamingPlan.luau` | +55 | -0 |
+| `src/shared/TokenBucket.luau` | +70 | -0 |
+| `src/shared/Types.luau` | +17 | -1 |
+| `src/shared/ZoneExport.luau` | +96 | -0 |
+| `src/shared/ZoneValidator.luau` | +20 | -0 |
+| `src/shared/Zones.luau` | +41 | -0 |
+| `src/shared/data/enemies.json` | +6 | -0 |
+| `src/shared/data/items.json` | +8 | -0 |
+| `src/shared/data/rewards.json` | +5 | -0 |
+| `src/shared/data/zones.json` | +8 | -0 |
+| `tasks/run-specs.luau` | +48 | -0 |
+| `tasks/smoke.luau` | +75 | -0 |
+| `tests/README.md` | +22 | -1 |
+| `tests/client.luau` | +39 | -0 |
+| `tests/init.luau` | +60 | -35 |
+| `tests/scale.luau` | +246 | -0 |
+| `unit/specs/ArgSchema.spec.luau` | +140 | -0 |
+| `unit/specs/Bag.spec.luau` | +186 | -0 |
+| `unit/specs/ContentRules.spec.luau` | +223 | -0 |
+| `unit/specs/ContentSchema.spec.luau` | +89 | -0 |
+| `unit/specs/DataMigration.spec.luau` | +67 | -0 |
+| `unit/specs/DeviceTrust.spec.luau` | +54 | -0 |
+| `unit/specs/DronePacket.spec.luau` | +218 | -0 |
+| `unit/specs/ExploitWatch.spec.luau` | +185 | -0 |
+| `unit/specs/FlagService.spec.luau` | +4 | -0 |
+| `unit/specs/FrameBudget.spec.luau` | +170 | -0 |
+| `unit/specs/Loader.spec.luau` | +193 | -0 |
+| `unit/specs/NetBudget.spec.luau` | +139 | -0 |
+| `unit/specs/Relevance.spec.luau` | +117 | -0 |
+| `unit/specs/RewindBuffer.spec.luau` | +137 | -0 |
+| `unit/specs/Scope.spec.luau` | +105 | -0 |
+| `unit/specs/Signal.spec.luau` | +176 | -0 |
+| `unit/specs/StateDiff.spec.luau` | +207 | -0 |
+| `unit/specs/StreamingPlan.spec.luau` | +27 | -0 |
+| `unit/specs/StrikeLedger.spec.luau` | +260 | -0 |
+| `unit/specs/TokenBucket.spec.luau` | +99 | -0 |
+| `unit/specs/ZoneExport.spec.luau` | +73 | -0 |
+| `unit/specs/Zones.spec.luau` | +35 | -0 |
+| `wally.lock` | +6 | -1 |
+| `wally.toml` | +2 | -0 |
+
+</details>
+
+## m16-design-pass
+
+Milestone m16-design-pass (pro module M14, game design craft).
+
+Commits:
+
+- feat(design): give the yard its design pass
+- docs(design): describe m16-design-pass in the readme and agent notes
+
+Diff: `git diff m15-scale m16-design-pass` (102 files, +7279 -208)
+
+<details><summary>Files changed</summary>
+
+| File | Added | Removed |
+|---|---|---|
+| `CLAUDE.md` | +32 | -8 |
+| `README.md` | +4 | -1 |
+| `design/monetization-audit.md` | +19 | -0 |
+| `scripts/lune/balance-report.luau` | +56 | -0 |
+| `scripts/lune/check-challenge-modules.luau` | +10 | -1 |
+| `scripts/lune/economy-report.luau` | +40 | -0 |
+| `src/client/CameraClient.luau` | +56 | -0 |
+| `src/client/CombatClient.luau` | +319 | -20 |
+| `src/client/Controls.luau` | +13 | -1 |
+| `src/client/DroneClient.luau` | +21 | -0 |
+| `src/client/FtueClient.luau` | +213 | -0 |
+| `src/client/Hud.luau` | +2 | -18 |
+| `src/client/OfferBanner.luau` | +186 | -0 |
+| `src/client/ProgressGui.luau` | +339 | -0 |
+| `src/client/QuestGui.luau` | +262 | -0 |
+| `src/client/ShopApp.luau` | +59 | -3 |
+| `src/client/ShopGui.luau` | +15 | -0 |
+| `src/client/SoundClient.luau` | +12 | -4 |
+| `src/client/Store.luau` | +11 | -0 |
+| `src/client/VfxClient.luau` | +4 | -21 |
+| `src/client/init.client.luau` | +9 | -0 |
+| `src/locale/Strings.csv` | +6 | -2 |
+| `src/server/Analytics.luau` | +35 | -5 |
+| `src/server/CoinService.luau` | +6 | -1 |
+| `src/server/CombatService.luau` | +47 | -10 |
+| `src/server/CoopService.luau` | +235 | -0 |
+| `src/server/CrawlerService.luau` | +19 | -1 |
+| `src/server/DataMigration.luau` | +84 | -0 |
+| `src/server/DataService.luau` | +37 | -3 |
+| `src/server/DrillDirector.luau` | +75 | -0 |
+| `src/server/DroneService.luau` | +52 | -13 |
+| `src/server/EconomyAudit.luau` | +4 | -4 |
+| `src/server/FtueService.luau` | +77 | -0 |
+| `src/server/GameEvents.luau` | +23 | -0 |
+| `src/server/LoadHarness.luau` | +2 | -1 |
+| `src/server/MapBuilder.luau` | +76 | -4 |
+| `src/server/MonetizationService.luau` | +13 | -2 |
+| `src/server/OfferService.luau` | +134 | -0 |
+| `src/server/PlayerState.luau` | +12 | -1 |
+| `src/server/QuestService.luau` | +270 | -0 |
+| `src/server/RemoteGuard.luau` | +18 | -5 |
+| `src/server/Remotes.luau` | +4 | -0 |
+| `src/server/RoundService.luau` | +196 | -8 |
+| `src/server/ShopService.luau` | +30 | -0 |
+| `src/server/UpgradeService.luau` | +284 | -0 |
+| `src/server/init.server.luau` | +4 | -0 |
+| `src/shared/AnalyticsFields.luau` | +42 | -0 |
+| `src/shared/BlockoutCheck.luau` | +160 | -0 |
+| `src/shared/CoinSplit.luau` | +45 | -0 |
+| `src/shared/Config.luau` | +26 | -5 |
+| `src/shared/Content.luau` | +20 | -0 |
+| `src/shared/ContentRules.luau` | +11 | -8 |
+| `src/shared/ContentSchema.luau` | +108 | -3 |
+| `src/shared/CoopRules.luau` | +70 | -0 |
+| `src/shared/EconomyModel.luau` | +105 | -0 |
+| `src/shared/EconomySim.luau` | +129 | -0 |
+| `src/shared/FeelRules.luau` | +85 | -0 |
+| `src/shared/FtueMachine.luau` | +92 | -0 |
+| `src/shared/GeneratedTypes.luau` | +75 | -3 |
+| `src/shared/OfferRules.luau` | +91 | -0 |
+| `src/shared/ProgressionCurves.luau` | +81 | -0 |
+| `src/shared/Quests.luau` | +112 | -0 |
+| `src/shared/Relevance.luau` | +2 | -3 |
+| `src/shared/ShopLabels.luau` | +23 | -6 |
+| `src/shared/StateDiff.luau` | +2 | -2 |
+| `src/shared/SwingArc.luau` | +50 | -0 |
+| `src/shared/Types.luau` | +28 | -0 |
+| `src/shared/WaveCurve.luau` | +91 | -0 |
+| `src/shared/ZoneLayout.luau` | +132 | -0 |
+| `src/shared/data/economy.json` | +5 | -0 |
+| `src/shared/data/items.json` | +2 | -0 |
+| `src/shared/data/prestige.json` | +3 | -0 |
+| `src/shared/data/quests.json` | +9 | -0 |
+| `src/shared/data/rewards.json` | +2 | -1 |
+| `src/shared/data/upgrades.json` | +4 | -0 |
+| `src/shared/data/zones.json` | +4 | -2 |
+| `tasks/smoke.luau` | +9 | -0 |
+| `tests/README.md` | +17 | -1 |
+| `tests/client.luau` | +122 | -0 |
+| `tests/design.luau` | +364 | -0 |
+| `tests/init.luau` | +29 | -2 |
+| `unit/specs/AnalyticsFields.spec.luau` | +38 | -0 |
+| `unit/specs/CoinSplit.spec.luau` | +80 | -0 |
+| `unit/specs/ContentRules.spec.luau` | +2 | -2 |
+| `unit/specs/ContentSchema.spec.luau` | +17 | -9 |
+| `unit/specs/CoopRules.spec.luau` | +111 | -0 |
+| `unit/specs/DataMigration.spec.luau` | +95 | -5 |
+| `unit/specs/EconomyModel.spec.luau` | +51 | -0 |
+| `unit/specs/EconomySim.spec.luau` | +184 | -0 |
+| `unit/specs/FeelRules.spec.luau` | +105 | -0 |
+| `unit/specs/FtueMachine.spec.luau` | +135 | -0 |
+| `unit/specs/Loader.spec.luau` | +2 | -2 |
+| `unit/specs/MonetizationAudit.spec.luau` | +86 | -0 |
+| `unit/specs/OfferRules.spec.luau` | +184 | -0 |
+| `unit/specs/ProgressionCurves.spec.luau` | +115 | -0 |
+| `unit/specs/Quests.spec.luau` | +214 | -0 |
+| `unit/specs/Relevance.spec.luau` | +17 | -15 |
+| `unit/specs/ShopLabels.spec.luau` | +10 | -2 |
+| `unit/specs/SwingArc.spec.luau` | +53 | -0 |
+| `unit/specs/WaveCurve.spec.luau` | +95 | -0 |
+| `unit/specs/WrenchTiers.spec.luau` | +63 | -0 |
+| `unit/specs/ZoneLayout.spec.luau` | +47 | -0 |
+
+</details>
+
+## m17-live-season
+
+Milestone m17-live-season (pro module M15, running a hit).
+
+Commits:
+
+- feat(live): run the yard as a live season
+- docs(live): describe m17-live-season in the readme and agent notes
+
+Diff: `git diff m16-design-pass m17-live-season` (89 files, +11590 -87)
+
+<details><summary>Files changed</summary>
+
+| File | Added | Removed |
+|---|---|---|
+| `.styluaignore` | +2 | -0 |
+| `CLAUDE.md` | +25 | -8 |
+| `MILESTONES.md` | +453 | -4 |
+| `README.md` | +5 | -0 |
+| `challenges/README.md` | +2 | -0 |
+| `challenges/pro-capstone-wargame.luau` | +151 | -0 |
+| `challenges/solutions/pro-capstone-wargame.md` | +110 | -0 |
+| `challenges/solutions/track-b-rescue.md` | +51 | -0 |
+| `challenges/track-b-rescue.luau` | +169 | -0 |
+| `challenges/work/season_actions.luau` | +78 | -0 |
+| `design/incident-runbook.md` | +69 | -0 |
+| `dist/season-wargame.luau` | +2970 | -0 |
+| `docs/perf-budget.md` | +1 | -1 |
+| `plugin.project.json` | +1 | -0 |
+| `scripts/check-wargame-browser.mjs` | +58 | -0 |
+| `scripts/lune/bundle-wargame.luau` | +140 | -0 |
+| `scripts/lune/check-challenge-modules.luau` | +2 | -0 |
+| `scripts/lune/check-wargame.luau` | +240 | -0 |
+| `scripts/lune/incident-drill.luau` | +97 | -0 |
+| `scripts/lune/launch-dashboard.luau` | +160 | -0 |
+| `scripts/lune/run-challenge.luau` | +47 | -0 |
+| `scripts/lune/season-wargame.luau` | +153 | -0 |
+| `scripts/lune/wargame-samples/fail.luau` | +23 | -0 |
+| `scripts/lune/wargame-samples/pass.luau` | +48 | -0 |
+| `scripts/lune/wargame-samples/reference.luau` | +80 | -0 |
+| `scripts/lune/wargame-samples/season2.json` | +5 | -0 |
+| `scripts/write-profile-patch.mjs` | +125 | -0 |
+| `scripts/write-profile-patch.test.mjs` | +89 | -0 |
+| `src/client/Controls.luau` | +1 | -1 |
+| `src/client/FtueClient.luau` | +8 | -0 |
+| `src/client/ProgressGui.luau` | +23 | -3 |
+| `src/client/SeasonBanner.luau` | +97 | -0 |
+| `src/client/Store.luau` | +4 | -0 |
+| `src/client/init.client.luau` | +3 | -0 |
+| `src/server/Analytics.luau` | +9 | -1 |
+| `src/server/CoinService.luau` | +10 | -2 |
+| `src/server/CoopService.luau` | +12 | -1 |
+| `src/server/DataMigration.luau` | +7 | -0 |
+| `src/server/DataService.luau` | +81 | -0 |
+| `src/server/DrillDirector.luau` | +2 | -0 |
+| `src/server/EconomyAudit.luau` | +2 | -2 |
+| `src/server/FlagService.luau` | +125 | -5 |
+| `src/server/FtueService.luau` | +14 | -42 |
+| `src/server/MetricsFeed.luau` | +136 | -0 |
+| `src/server/OfferService.luau` | +6 | -1 |
+| `src/server/PlayerState.luau` | +4 | -0 |
+| `src/server/ProfilePatches.luau` | +107 | -0 |
+| `src/server/QuestService.luau` | +12 | -3 |
+| `src/server/RemoteGuard.luau` | +22 | -5 |
+| `src/server/RestartNotice.luau` | +101 | -0 |
+| `src/server/RoundService.luau` | +1 | -0 |
+| `src/server/SeasonService.luau` | +223 | -0 |
+| `src/server/ShopService.luau` | +33 | -1 |
+| `src/server/TestHooks.luau` | +67 | -2 |
+| `src/server/UpgradeService.luau` | +13 | -2 |
+| `src/server/init.server.luau` | +2 | -0 |
+| `src/shared/Config.luau` | +26 | -0 |
+| `src/shared/Content.luau` | +6 | -0 |
+| `src/shared/ContentSchema.luau` | +96 | -2 |
+| `src/shared/ExperimentRules.luau` | +69 | -0 |
+| `src/shared/GeneratedTypes.luau` | +47 | -0 |
+| `src/shared/IncidentOps.luau` | +94 | -0 |
+| `src/shared/LaunchMetrics.luau` | +201 | -0 |
+| `src/shared/LiveFlags.luau` | +226 | -0 |
+| `src/shared/LiveOpsCalendar.luau` | +98 | -0 |
+| `src/shared/RestartPlan.luau` | +37 | -0 |
+| `src/shared/SeasonPlan.luau` | +345 | -0 |
+| `src/shared/SeasonWarGame.luau` | +1653 | -0 |
+| `src/shared/Types.luau` | +9 | -0 |
+| `src/shared/data/experiments.json` | +3 | -0 |
+| `src/shared/data/season.json` | +11 | -0 |
+| `src/shared/data/seasonTrack.json` | +7 | -0 |
+| `tasks/smoke.luau` | +2 | -0 |
+| `tests/README.md` | +29 | -0 |
+| `tests/client.luau` | +18 | -0 |
+| `tests/init.luau` | +12 | -0 |
+| `tests/live.luau` | +208 | -0 |
+| `unit/specs/ExperimentRules.spec.luau` | +83 | -0 |
+| `unit/specs/FlagService.spec.luau` | +28 | -1 |
+| `unit/specs/IncidentOps.spec.luau` | +221 | -0 |
+| `unit/specs/LaunchMetrics.spec.luau` | +82 | -0 |
+| `unit/specs/LiveFlags.spec.luau` | +99 | -0 |
+| `unit/specs/LiveOpsCalendar.spec.luau` | +146 | -0 |
+| `unit/specs/ProfilePatches.spec.luau` | +109 | -0 |
+| `unit/specs/RemoteGuard.spec.luau` | +105 | -0 |
+| `unit/specs/RestartPlan.spec.luau` | +44 | -0 |
+| `unit/specs/SeasonPlan.spec.luau` | +264 | -0 |
+| `unit/specs/SeasonWarGame.spec.luau` | +675 | -0 |
+| `unit/specs/ShopPrices.spec.luau` | +58 | -0 |
 
 </details>

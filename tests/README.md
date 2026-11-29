@@ -118,8 +118,7 @@ These run after the Output watch.
 ## Event flag checks (from `m14`)
 
 - `event_flag_rules`: `FlagService.multiplier` with every kind of bad value (nothing, the string "yes", a text number, 99, 0.2). Only the boolean true is on, and the number is clamped to `Config.EVENT_MAX_MULTIPLIER`.
-- `event_flag_start_fast`: `FlagService.start` returned in under 1 second (the config loads in its own thread), and the multiplier is the default 1 while there is no snapshot.
-- `event_flag_live`: sets `scrap_rush` and `scrap_rush_multiplier` with `ConfigService:SetTestingValue`, which only this server sees, refreshes the snapshot, expects the multiplier to be 3, then clears the values and expects it back to what it was. SKIP when Experience Configs did not load in this place.
+- `event_flag_live`: sets `scrap_rush` and `scrap_rush_multiplier` with `ConfigService:SetTestingValue`, which only this server sees, refreshes the snapshot, then clears the values and expects it back to what it was. `windowedMultiplier` also reads the published `scrap_rush_window`, so the test first asks `FlagService.windowState` (`unset`, `active`, `upcoming`, `past` or `malformed`, against `os.time()`). Unset or active: it expects the multiplier to be 3. Upcoming, past or malformed (for example text dates, which `LiveFlags.window` rejects): the multiplier must stay 1, the test passes and prints a `TEST NOTE` naming the state and the window. It does not set a testing value for the window, because the docs show `SetTestingValue` with plain values only. SKIP when Experience Configs did not load in this place.
 
 ## Scale checks (from `m15`)
 
@@ -158,6 +157,36 @@ The client half adds `swing_seen_arc` (`CombatClient.playSeen` on a stand-in cha
 
 Not covered by a playtest, so try them in Studio (Test, 2 players): another player's wrench swing on your screen (two players, no swing animation id: the arc plays on their wrench too); a lever another player pulled within 1.5 s answers "That lever is already held" and keeps the first pull, and the held lever part has `LeverHeldUntil` and a lit `HeldGlow` that ends with the window; the Rebuild button in the J panel opens "Rebuild the yard?" with Cancel selected on a gamepad, and only "Rebuild" rebuilds; the wave number starts again at 1 after the server empties or sits idle for 600 s.
 
+## Live checks (from `m17`)
+
+`live.luau` runs after the design checks:
+
+- `flag_start_fast`: `FlagService.start` returned in under 1 second (the config loads in its own thread; the Loader prints the same time as `FlagService ... start`).
+- `live_flag_defaults` (only without Experience Configs): every kill switch is on and numbers have their defaults.
+- `season_calendar`: the calendar picks `rush-1` on its weekend and no beat between beats. SKIP when this experience's configs force or stop the season.
+- `metrics_snapshot`: `MetricsFeed.snapshot()` is complete enough for the dashboard.
+- `kill_switch_shop` and `season_forced` need Experience Configs: `shop_enabled=false` (a testing value only this server sees) blocks a Shield purchase in one config read and stops a client ShopBuy at RemoteGuard (reason `off`, with the "Shop is paused for maintenance" toast), and `season_beat=rush-1` forces the beat at x2 into PlayerState. Both clear their values.
+
+- `season_switch_s02` needs Experience Configs: `season_s02_enabled=false` (a testing value) turns off only Season 2 (`FlagService.seasonEnabled("s02")`), while `seasonEnabled()` (Season 1) and a season with no switch stay on. It clears its value.
+- `ftue_arm`: the player's `ftue_beam_hint` arm is one of the two values. `season_track_xp`: one season XP reaches PlayerState while the switch of `Config.SEASON_ID`'s season (`season_s01_enabled` today) is on; `SeasonService.addXp` asks `FlagService.seasonEnabled(Config.SEASON_ID)`, so a Season 2 track follows `season_s02_enabled` (Studio: set `Config.SEASON_ID = "s02"` and `season_s02_enabled=false` to see it stop; the pure rule is specced in `LiveFlags.spec` as `LiveFlags.seasonRuns`).
+
+- `onboarding_reset`: `TestHooks.resetOnboarding` (the code behind `ServerScriptService.ResetOnboarding`) puts a player at step 5 with 4 drills back to step 0 and 0 drills, in the profile, the `OnboardingStep` attribute and PlayerState; the check restores the old values after.
+
+The client half adds `season_banner`.
+
+Replay the FTUE on one account (Studio only; the game has no staging place): invoke `game.ServerScriptService.ResetOnboarding:Invoke()` from the server command bar (no argument is the first player; a Player, name or UserId works), then stop and rejoin. To test an arm, set `game:GetService("ConfigService"):SetTestingValue("ftue_beam_hint", "beacon_only")` (or `"pad_then_beacon"`) before you rejoin; in a private server, set the Experience Config value instead. `PlayerState.get(player).ftueVariant` shows the arm.
+
+Not covered by a playtest, so try them in Studio: `RestartNotice` (from the command bar run `require(game.ServerScriptService.Server.RestartNotice).schedule(os.time() + 300)`: everyone sees "Server restarting for an update in 5 min", and again at 1 min left; a player who joins in the meantime sees it about 5 s after joining; the real event fires only for a published release with a delayed restart) and profile patches (a published place with API access: store a patch with `scripts/write-profile-patch.mjs --send` on a test account, join, and expect the coins to change once and `profile_patch_applied` in the logs; join again and expect no second change).
+## War-game challenge (from `m17`)
+
+`pro-capstone-wargame` is a challenge test, not a playtest: it runs the pure `SeasonWarGame` over the learner's `work/season_actions.luau` (a table of actions per day, or a strategy function) and reports each named check. The seed comes from the first Studio player's UserId, so which coin item ships the bad price, whether the FTUE arm wins and whether the ads pay back differ per learner; the test prints `WARGAME seed N`. Studio: `game.ServerScriptService.RunGameTests:Invoke("pro-capstone-wargame", "pro-capstone-wargame")`. Outside Studio, `lune run scripts/lune/check-wargame` runs the same test against the reference strategy (no player, so the default seed), and `lune run scripts/lune/season-wargame --seed N` prints the dashboards.
+
+The test plays the learner's Season 2: the `s02` rows of `season.json` (SeasonWarGame.fromSeasonRows, after SeasonPlan checks them), the experiment flag and arm from the overlapping `experiments.json` row (a two-arm string flag such as `ftue_beam_hint`; any other flag fails `input_valid`) and the Shield price from `items.json`. Problems fail the test as `season_valid` (`WARGAME season s02 is not valid: ...`) and the game does not run; with no `s02` rows it plays the stock draft. `season-wargame --season <file> [--season-id ID]` does the same for a JSON file of rows (sample: `scripts/lune/wargame-samples/season2.json`), and `check-wargame` covers a valid file, an invalid one and the stock draft. Browser bundle: `dist/season-wargame.luau` is committed and generated (`lune run scripts/lune/bundle-wargame`; `--demo` also writes `build/season-wargame.demo.luau`); `scripts/check-wargame-browser.mjs` fails when it is stale and compares `preview(actions, seed, lastDay, rows)` with `season-wargame --season`. The economy incident opens on the first rush day of the played season (`d05-rush-starts` in the stock draft, `d01-no-rush` when there is none); `check-wargame` plays the reference strategy on `season2.json`, a copy with the rush from day 8 and a copy without a rush.
+
 ## Checks that can skip
 
 `datastore_roundtrip`, `receipt_idempotent` and `receipt_saved_with_coins` need a published place with Studio access to API services, and they print `TEST SKIP` when ProfileStore has no DataStore access. `datastore_roundtrip` saves the live profile, reads it back with `ProfileStore:GetAsync`, and checks that the legacy import ran. `receipt_idempotent` also needs `COIN_PACK_PRODUCT_ID` in your `Ids.local.luau`. It calls `MonetizationService.process` twice with a made-up purchase id, so no Robux are spent: the coins arrive once and both calls return `PurchaseGranted`. `receipt_saved_with_coins` then reads the saved profile and checks that the purchase id is in it once, that the saved coins match the live ones (one record, one save), and that no old `r_<purchaseId>` row was written. `receipt_rules` needs no DataStore: it runs the pure `ReceiptRules` (grant once, repeat grants nothing, the list keeps the last 50, a failed save is undone).
+
+## Track B check (from `m17`)
+
+`challenges/track-b-rescue.luau` is not in the suite. Run it in Play with `RunGameTests:Invoke("track-b-rescue", "track-b-rescue")`. It runs `RunLoadTest:Invoke(50, 40, 20)` (needs the network), then reads `NetMeter.report()`, then joins and releases 300 fake players through `PlayerScopes`. Checks: `load_budgets` (every system in `Config.FRAME_BUDGETS_MS` is listed and its p95 is at or under budget), `receive_rate` (the summed per-player rate is under 15 KB/s) and `soak_leaks` (at most 2% of the scopes are still held). It passes on the healthy game and fails on the `track/b-swarm-rescue` starter. Not run in Studio by the agent that wrote it.

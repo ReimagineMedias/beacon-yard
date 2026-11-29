@@ -25,6 +25,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinSplit = require(Shared:WaitForChild("CoinSplit"))
 local Config = require(Shared:WaitForChild("Config"))
 local Content = require(Shared:WaitForChild("Content"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local EconomyModel = require(Shared:WaitForChild("EconomyModel"))
 local ProgressionCurves = require(Shared:WaitForChild("ProgressionCurves"))
 
@@ -33,12 +34,13 @@ local DataService = require(script.Parent.DataService)
 local GameEvents = require(script.Parent.GameEvents)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local Remotes = require(script.Parent.Remotes)
+local FlagService = require(script.Parent.FlagService)
 
 export type Track = "Wrench" | "DroneShield"
-export type Result = "bought" | "maxed" | "poor" | "unknown" | "rebuilt" | "locked"
+export type Result = "bought" | "maxed" | "poor" | "unknown" | "rebuilt" | "locked" | "off"
 
 local UpgradeService = {}
-UpgradeService.deps = { "Analytics", "DataService", "RemoteGuard", "Remotes" }
+UpgradeService.deps = { "Analytics", "DataService", "FlagService", "RemoteGuard", "Remotes" }
 
 local started = false
 
@@ -130,6 +132,11 @@ function UpgradeService.buy(player: Player, track: Track): Result
 	if data == nil then
 		return "unknown"
 	end
+	-- Kill switch (m17): upgrades_enabled = false.
+	if not FlagService.enabled("upgrades") then
+		feedback(player, "deny", LiveFlags.pausedMessage("upgrades"))
+		return "off"
+	end
 	local cost = UpgradeService.nextCost(player, track)
 	if cost == nil then
 		feedback(player, "deny", "Already at the top tier")
@@ -212,6 +219,10 @@ function UpgradeService.rebuild(player: Player): Result
 		speedPassOwned = player:GetAttribute("SpeedPass") == true,
 		recentPurchaseIds = data.recentPurchaseIds,
 	}
+	if not FlagService.enabled("upgrades") then
+		feedback(player, "deny", LiveFlags.pausedMessage("upgrades"))
+		return "off"
+	end
 	-- Earned coins reset; bought coins stay (CoinSplit).
 	local keptCoins, keptBought = CoinSplit.rebuild(data.coins, data.boughtCoins)
 	local spent = data.coins - keptCoins

@@ -62,6 +62,10 @@ local DEFAULTS: PlayerStateData = {
 	streak = 0,
 	streakGraceReady = true,
 	beaconDamaged = false,
+	season = { id = "", label = "", kind = "", endsAt = 0, multiplier = 1 },
+	ftueVariant = "pad_then_beacon",
+	seasonXp = 0,
+	seasonTier = 0,
 }
 
 local store = State.newStore()

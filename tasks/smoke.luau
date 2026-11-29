@@ -23,6 +23,7 @@ local ContentSchema = require(Shared:WaitForChild("ContentSchema"))
 local DronePacket = require(Shared:WaitForChild("DronePacket"))
 local EconomyModel = require(Shared:WaitForChild("EconomyModel"))
 local Scope = require(Shared:WaitForChild("Scope"))
+local SeasonPlan = require(Shared:WaitForChild("SeasonPlan"))
 
 local failed = 0
 
@@ -55,6 +56,7 @@ for _, verdict in EconomyModel.verdicts() do
 	end
 end
 check("economy_bands", #bad == 0, table.concat(bad, ", "))
+check("season_calendar", #SeasonPlan.problems(Content.files().season) == 0, "season.json has problems")
 
 -- Soak: 200 players join and leave. Each join writes into a tracked table
 -- and adds a cleanup item; afterwards every table is empty, every item ran.

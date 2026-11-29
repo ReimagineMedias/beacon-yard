@@ -24,6 +24,7 @@ local ProgressGui = require(script.ProgressGui) :: ClientModule
 local FtueClient = require(script.FtueClient) :: ClientModule
 local QuestGui = require(script.QuestGui) :: ClientModule
 local OfferBanner = require(script.OfferBanner) :: ClientModule
+local SeasonBanner = require(script.SeasonBanner) :: ClientModule
 
 -- The store first: every screen reads the player's state from it.
 -- Then Accessibility, so every other module reads the right options.
@@ -44,3 +45,5 @@ ProgressGui.start()
 QuestGui.start()
 FtueClient.start()
 OfferBanner.start()
+-- The live season (m17).
+SeasonBanner.start()

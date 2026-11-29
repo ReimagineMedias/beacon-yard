@@ -24,7 +24,7 @@ local DataService = require(script.Parent.DataService)
 local Remotes = require(script.Parent.Remotes)
 local GameEvents = require(script.Parent.GameEvents)
 local UpgradeService = require(script.Parent.UpgradeService)
-local FlagService = require(script.Parent.FlagService)
+local SeasonService = require(script.Parent.SeasonService)
 
 local CoinService = {}
 CoinService.deps = {
@@ -33,6 +33,7 @@ CoinService.deps = {
 	"FlagService",
 	"MapBuilder",
 	"Remotes",
+	"SeasonService",
 	"UpgradeService",
 }
 
@@ -144,7 +145,14 @@ local function spawnCoin(pad: BasePart)
 		local base = if typeof(value) == "number" then value else Config.COIN_VALUE
 		-- The Scrap Rush event multiplies every pickup. It is 1 when off.
 		-- Each rebuild of the yard (m16) adds a lasting bonus on top.
-		local amount = math.floor(base * FlagService.coinMultiplier() * UpgradeService.coinBonus(player) + 0.5)
+		-- From m17 a Scrap Rush beat of the season pays too (never stacked
+		-- with the manual flag: SeasonService takes the higher).
+		local amount = math.floor(base * SeasonService.coinMultiplier() * UpgradeService.coinBonus(player) + 0.5)
+		-- What the event added on top, for the post-event review (m17).
+		local bonus = amount - math.floor(base * UpgradeService.coinBonus(player) + 0.5)
+		if bonus > 0 then
+			Analytics.log(player, "event_coin_bonus", bonus)
+		end
 		local balance = DataService.addCoins(player, amount)
 		Analytics.coinSource(player, amount, balance, Enum.AnalyticsEconomyTransactionType.Gameplay.Name, "CoinPickup")
 		Analytics.onboarding(player, "FirstCoin")

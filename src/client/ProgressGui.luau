@@ -1,8 +1,8 @@
 --!strict
 
--- The progress panel (m16): upgrades and the Rebuild in one place. J on a
--- keyboard, D-pad right on a gamepad, or the Progress button on a phone
--- opens and closes it. Everything it shows comes from
+-- The progress panel (m16): upgrades, the Rebuild and the season track in
+-- one place. J on a keyboard, D-pad right on a gamepad, or the Progress
+-- button on a phone opens and closes it. Everything it shows comes from
 -- the Store (PlayerState), and every button is a request the server
 -- checks: Upgrade ("Wrench", "DroneShield", "Rebuild"). The panel redraws
 -- when the state changes. The quest board and the streak live in
@@ -259,6 +259,24 @@ function ProgressGui.start()
 			return
 		end
 		label(body, "Rebuilds", string.format("Rebuilds: %d", state.prestigeCount), 16, DIM, nextOrder())
+		local seasonTiers = Content.files().seasonTrack
+		local nextTier = seasonTiers[state.seasonTier + 1]
+		label(
+			body,
+			"SeasonTrack",
+			if nextTier ~= nil
+				then string.format(
+					"Season 1: tier %d of %d, %d/%d XP",
+					state.seasonTier,
+					#seasonTiers,
+					state.seasonXp,
+					nextTier.xp
+				)
+				else string.format("Season 1: every tier reached (%d XP)", state.seasonXp),
+			16,
+			DIM,
+			nextOrder()
+		)
 		label(body, "UpgradesTitle", "Upgrades", 18, GOLD, nextOrder())
 		local tracks: { "Wrench" | "DroneShield" } = { "Wrench", "DroneShield" }
 		for index = 1, #tracks do
@@ -307,6 +325,8 @@ function ProgressGui.start()
 		"coins",
 		"boughtCoins",
 		"prestigeCount",
+		"seasonTier",
+		"seasonXp",
 		"wrenchTier",
 		"shieldTier",
 		"wrenchWear",

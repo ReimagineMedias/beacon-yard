@@ -110,6 +110,7 @@ RoundService.deps = {
 	"DataService",
 	"DroneService",
 	"MapBuilder",
+	"MetricsFeed",
 	"Remotes",
 	"UpgradeService",
 }

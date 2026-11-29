@@ -26,6 +26,8 @@ local PAIRS = {
 	{ "difficulty-and-balance", "balance_curve", "src/shared/WaveCurve.luau" },
 	{ "designing-for-groups", "coop_rules", "src/shared/CoopRules.luau" },
 	{ "prototype-and-blockout", "blockout_check", "src/shared/BlockoutCheck.luau" },
+	{ "liveops-calendar", "liveops_calendar", "src/shared/LiveOpsCalendar.luau" },
+	{ "incidents", "incident_ops", "src/shared/IncidentOps.luau" },
 	{ "architecture-at-scale", "service_loader", "src/server/Loader.luau" },
 	{ "state-and-replication", "player_state", "src/shared/StateDiff.luau" },
 	{ "server-authority", "rewind_buffer", "src/shared/RewindBuffer.luau" },

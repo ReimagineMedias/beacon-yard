@@ -5,6 +5,7 @@
     "Shared": {
       "$className": "Folder",
       "ContentSchema": { "$path": "src/shared/ContentSchema.luau" },
+      "SeasonPlan": { "$path": "src/shared/SeasonPlan.luau" },
       "ZoneExport": { "$path": "src/shared/ZoneExport.luau" },
       "ZoneValidator": { "$path": "src/shared/ZoneValidator.luau" },
       "zones": { "$path": "src/shared/data/zones.json" }

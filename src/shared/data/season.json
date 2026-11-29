@@ -1,0 +1,11 @@
+[
+  { "id": "rush-1", "label": "Scrap Rush weekend", "kind": "scrap_rush", "starts": "2026-12-04T18:00Z", "ends": "2026-12-06T18:00Z", "multiplier": 2, "enabled": true },
+  { "id": "repair-week-1", "label": "Repair week", "kind": "repair_week", "starts": "2026-12-09T00:00Z", "ends": "2026-12-16T00:00Z", "multiplier": 2, "enabled": true },
+  { "id": "rush-2", "label": "Scrap Rush weekend", "kind": "scrap_rush", "starts": "2026-12-18T18:00Z", "ends": "2026-12-20T18:00Z", "multiplier": 2, "enabled": true },
+  { "id": "holiday-rush", "label": "Holiday Scrap Rush", "kind": "scrap_rush", "starts": "2026-12-24T00:00Z", "ends": "2026-12-27T00:00Z", "multiplier": 3, "enabled": true },
+  { "id": "repair-week-2", "label": "Repair week", "kind": "repair_week", "starts": "2027-01-06T00:00Z", "ends": "2027-01-13T00:00Z", "multiplier": 2, "enabled": true },
+  { "id": "rush-3", "label": "Scrap Rush weekend", "kind": "scrap_rush", "starts": "2027-01-15T18:00Z", "ends": "2027-01-17T18:00Z", "multiplier": 2, "enabled": true },
+  { "id": "rush-4", "label": "Scrap Rush weekend", "kind": "scrap_rush", "starts": "2027-02-12T18:00Z", "ends": "2027-02-14T18:00Z", "multiplier": 2, "enabled": true },
+  { "id": "repair-week-3", "label": "Repair week", "kind": "repair_week", "starts": "2027-02-03T00:00Z", "ends": "2027-02-10T00:00Z", "multiplier": 2, "enabled": true },
+  { "id": "finale-rush", "label": "Season finale Scrap Rush", "kind": "scrap_rush", "starts": "2027-02-19T18:00Z", "ends": "2027-02-22T18:00Z", "multiplier": 3, "enabled": true }
+]

@@ -36,7 +36,7 @@ local BINDINGS: { [ActionName]: Binding } = {
 		inputs = { Enum.KeyCode.P, Enum.KeyCode.DPadUp },
 		touchButton = true,
 	},
-	-- The progress panel (m16): upgrades, and the rebuild.
+	-- The progress panel (m16): upgrades, the rebuild and the season track.
 	OpenProgress = {
 		title = "Progress",
 		inputs = { Enum.KeyCode.J, Enum.KeyCode.DPadRight },

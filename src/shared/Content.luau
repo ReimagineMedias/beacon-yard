@@ -25,6 +25,9 @@ type UpgradeRow = GeneratedTypes.UpgradeRow
 type PrestigeRow = GeneratedTypes.PrestigeRow
 type QuestRow = GeneratedTypes.QuestRow
 type ArchetypeRow = GeneratedTypes.ArchetypeRow
+type SeasonBeatRow = GeneratedTypes.SeasonBeatRow
+type SeasonTierRow = GeneratedTypes.SeasonTierRow
+type ExperimentRow = GeneratedTypes.ExperimentRow
 
 local folder = script.Parent:WaitForChild("data")
 
@@ -62,6 +65,9 @@ local files: GeneratedTypes.ContentFiles = {
 	prestige = raw.prestige :: { PrestigeRow },
 	quests = raw.quests :: { QuestRow },
 	economy = raw.economy :: { ArchetypeRow },
+	season = raw.season :: { SeasonBeatRow },
+	seasonTrack = raw.seasonTrack :: { SeasonTierRow },
+	experiments = raw.experiments :: { ExperimentRow },
 }
 
 local function byId<T>(rows: { T }, id: string, file: string): T

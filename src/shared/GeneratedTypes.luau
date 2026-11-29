@@ -126,6 +126,50 @@ export type ArchetypeRow = {
 	maxUpkeepShare: number,
 }
 
+-- season.json: The live season's beats (m17); SeasonService runs them, Experience Configs can stop or force one
+export type SeasonBeatRow = {
+	-- Unique name of the row in this file
+	id: string,
+	-- Banner text while the beat runs
+	label: string,
+	-- scrap_rush multiplies pickups; repair_week multiplies the beacon repair reward
+	kind: "scrap_rush" | "repair_week",
+	-- UTC start, like 2026-12-04T18:00Z
+	starts: string,
+	-- UTC end, like 2026-12-06T18:00Z
+	ends: string,
+	-- How many times the beat pays
+	multiplier: number,
+	-- false keeps the row but never runs it
+	enabled: boolean,
+	-- Season id like s01 or s02; a row without one belongs to s01
+	season: string?,
+}
+
+-- experiments.json: Per-player experiments (m17): each needs a clean window with no season beat, 14 to 60 days
+export type ExperimentRow = {
+	-- Unique name of the row in this file
+	id: string,
+	-- The LiveFlags key whose arms the experiment compares
+	flag: string,
+	-- UTC start, like 2026-11-19T00:00Z
+	starts: string,
+	-- UTC end, like 2026-12-04T00:00Z
+	ends: string,
+}
+
+-- seasonTrack.json: Season 1's tier track (m17): XP from play unlocks each tier and pays its reward once
+export type SeasonTierRow = {
+	-- Unique name of the row in this file
+	id: string,
+	-- Tier name shown to the player
+	label: string,
+	-- Season XP needed
+	xp: number,
+	-- Coins paid on unlock
+	reward: number,
+}
+
 export type ContentFiles = {
 	items: { ItemRow },
 	enemies: { EnemyRow },
@@ -135,6 +179,9 @@ export type ContentFiles = {
 	prestige: { PrestigeRow },
 	quests: { QuestRow },
 	economy: { ArchetypeRow },
+	season: { SeasonBeatRow },
+	experiments: { ExperimentRow },
+	seasonTrack: { SeasonTierRow },
 }
 
 return {}

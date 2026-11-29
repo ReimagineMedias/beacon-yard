@@ -32,20 +32,25 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CoopRules = require(Shared:WaitForChild("CoopRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
 local GameEvents = require(script.Parent.GameEvents)
 local PlayerState = require(script.Parent.PlayerState)
 local Remotes = require(script.Parent.Remotes)
+local FlagService = require(script.Parent.FlagService)
+local SeasonService = require(script.Parent.SeasonService)
 
 local CoopService = {}
 CoopService.deps = {
 	"Analytics",
 	"DataService",
+	"FlagService",
 	"MapBuilder",
 	"PlayerState",
 	"Remotes",
+	"SeasonService",
 }
 
 local levers: CoopRules.Levers = {}
@@ -141,7 +146,8 @@ local function toast(player: Player, text: string)
 end
 
 local function reward(userIds: { number })
-	local coins = Config.CREW_BONUS
+	-- Repair weeks of the season (m17) multiply the reward.
+	local coins = math.floor(Config.CREW_BONUS * SeasonService.repairMultiplier() + 0.5)
 	for _, userId in userIds do
 		local player = Players:GetPlayerByUserId(userId)
 		if player ~= nil then
@@ -165,6 +171,11 @@ end
 -- lever is held by another player), "waiting" (the other lever is still
 -- free) or "repaired".
 function CoopService.pull(player: Player, lever: "left" | "right", now: number): string
+	-- Kill switch (m17): coop_enabled = false in Experience Configs.
+	if not FlagService.enabled("coop") then
+		toast(player, LiveFlags.pausedMessage("coop"))
+		return "off"
+	end
 	if not CoopRules.available(#Players:GetPlayers()) then
 		toast(player, "This repair needs two players")
 		return "solo"

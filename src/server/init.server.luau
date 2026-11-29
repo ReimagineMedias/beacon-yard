@@ -30,6 +30,7 @@ local ROLES: { [string]: { string } } = {
 		"StrikeService",
 		"QueueService",
 		"LeaderboardService",
+		"RestartNotice",
 	},
 	Solo = {
 		"SettingsService",
@@ -46,6 +47,7 @@ local ROLES: { [string]: { string } } = {
 		"CoopService",
 		"OfferService",
 		"FtueService",
+		"RestartNotice",
 	},
 }
 ROLES.Match = table.clone(ROLES.Solo)

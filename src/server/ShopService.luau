@@ -35,10 +35,12 @@ end
 
 local Types = require(sharedFolder:WaitForChild("Types"))
 local Content = require(sharedFolder:WaitForChild("Content"))
+local LiveFlags = require(sharedFolder:WaitForChild("LiveFlags"))
 local GeneratedTypes = require(sharedFolder:WaitForChild("GeneratedTypes"))
 local Ids = require(sharedFolder:WaitForChild("Ids"))
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local GameEvents = require(script.Parent.GameEvents)
+local FlagService = require(script.Parent.FlagService)
 local UpgradeService = require(script.Parent.UpgradeService)
 local Remotes = require(childModule(serverFolder, "Remotes")) :: {
 	get: (name: string) -> RemoteEvent,
@@ -68,6 +70,7 @@ local ShopService = {}
 ShopService.deps = {
 	"Analytics",
 	"DataService",
+	"FlagService",
 	"MapBuilder",
 	"MonetizationService",
 	"PassService",
@@ -240,7 +243,14 @@ function ShopService.buyUpgrade(player: Player, track: "Wrench" | "DroneShield",
 	return UpgradeService.buy(player, track)
 end
 
-function ShopService.purchase(player: Player, item: unknown)
+local function purchase(player: Player, item: unknown)
+	-- Kill switch (m17): shop_enabled = false in Experience Configs closes
+	-- the shop within one config read. Receipts for purchases already made
+	-- still arrive through MonetizationService.
+	if not FlagService.shopEnabled() then
+		feedback(player, "deny", LiveFlags.pausedMessage("shop"))
+		return
+	end
 	local row = Content.findItem(item)
 	local handler = if row ~= nil then HANDLERS[row.kind] else nil
 	if row == nil or handler == nil then
@@ -248,6 +258,28 @@ function ShopService.purchase(player: Player, item: unknown)
 		return
 	end
 	handler(player, row)
+end
+
+-- Every shop request. An unexpected error is caught, printed with the
+-- place version and server id (so a report from one bad server or one
+-- bad build can be traced), and the player told nothing was charged:
+-- every spend happens through trySpend, after the checks that can fail.
+function ShopService.purchase(player: Player, item: unknown)
+	local ok = xpcall(purchase, function(message: unknown)
+		warn(
+			string.format(
+				"[Shop] %s failed for %d on place version %d, server %s: %s",
+				tostring(item),
+				player.UserId,
+				game.PlaceVersion,
+				if game.JobId ~= "" then game.JobId else "studio",
+				tostring(message)
+			)
+		)
+	end, player, item)
+	if not ok then
+		feedback(player, "deny", "Something went wrong. Try again in a moment")
+	end
 end
 
 return ShopService

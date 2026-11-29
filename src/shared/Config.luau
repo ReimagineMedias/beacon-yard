@@ -13,6 +13,7 @@
 
 local Content = require(script.Parent.Content)
 local ContentRules = require(script.Parent.ContentRules)
+local SeasonPlan = require(script.Parent.SeasonPlan)
 local ShopLabels = require(script.Parent.ShopLabels)
 
 local drone = Content.enemy("Drone")
@@ -82,6 +83,9 @@ local Config = {
 	-- DATASTORE_NAME.
 	PROFILE_STORE_NAME = "BeaconYard_v2",
 	DATASTORE_NAME = "BeaconYard_v1",
+	-- Profile patches (m17): coin repairs stored per player, applied when
+	-- the profile next loads. The key is u_<userId>, the value a list.
+	PATCH_STORE_NAME = "BeaconYard_Patches",
 	-- Feel. Sparks come only from a confirmed hit (HitConfirm), never from
 	-- a swing, so a miss has no sparks.
 	UI_TWEEN_SECONDS = 0.18,
@@ -123,6 +127,28 @@ local Config = {
 		["RemoteGuard+Swing"] = 1,
 		DroneStream = 0.5,
 	} :: { [string]: number },
+	-- The live season (m17): how often SeasonService checks the calendar,
+	-- and the launch metrics feed's MemoryStore sorted map, how often each
+	-- server writes its snapshot, and how long a snapshot lives.
+	SEASON_TICK_SECONDS = 30,
+	-- The tier track's season id (a profile's track resets when this changes) and the
+	-- season XP each game event earns while that season's switch is on.
+	SEASON_ID = "s01",
+	SEASON_XP = {
+		coin = 2,
+		drill_survived = 20,
+		crawler_down = 5,
+		drone_down = 15,
+		repair = 25,
+	} :: { [string]: number },
+	-- Roblox in-game experiments run 14 to 60 days, and a season holds at
+	-- least one (SeasonPlan checks experiments.json against season.json).
+	MIN_EXPERIMENT_DAYS = SeasonPlan.MIN_EXPERIMENT_DAYS,
+	MAX_EXPERIMENT_DAYS = SeasonPlan.MAX_EXPERIMENT_DAYS,
+	MIN_SEASON_DAYS = SeasonPlan.MIN_SEASON_DAYS,
+	METRICS_MAP = "BeaconLaunchMetrics",
+	METRICS_SECONDS = 60,
+	METRICS_TTL_SECONDS = 180,
 	-- Wrench upkeep (m16): after WRENCH_REPAIR_EVERY drills the wrench is
 	-- worn and its upgrade damage stops until the player pays
 	-- WRENCH_REPAIR_COST (the Repair row of items.json) at the shop.

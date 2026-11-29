@@ -4,8 +4,8 @@
 -- from the pads; a grant of Config.AUDIT_GRANT_THRESHOLD coins or more (a
 -- Coin Pack, a weekly quest, a refund by the live team) is rare enough to
 -- record one by one. Each record keeps who, how much, the balance after,
--- what paid it (the sku) and when, in a short in-memory log to read
--- first in an incident, and as an economy_audit custom event so the
+-- what paid it (the sku) and when, in a short in-memory log the incident
+-- runbook reads first, and as an economy_audit custom event so the
 -- Creator Hub keeps it after the server closes. A run of large grants
 -- from one sku is the first sign of a pricing bug or an exploit.
 --

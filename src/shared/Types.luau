@@ -49,7 +49,16 @@ export type PlayerStateData = {
 	streakGraceReady: boolean,
 	-- True while the beacon waits for a two-player repair.
 	beaconDamaged: boolean,
+	-- The live season's beat now (m17); id "" when none runs.
+	season: SeasonView,
+	-- The player's FTUE experiment arm (FlagService.ftueVariant).
+	ftueVariant: string,
+	-- Season 1's tier track: XP and the highest tier reached.
+	seasonXp: number,
+	seasonTier: number,
 }
+
+export type SeasonView = { id: string, label: string, kind: string, endsAt: number, multiplier: number }
 
 -- One row of the quest board as the client shows it.
 export type QuestView = {

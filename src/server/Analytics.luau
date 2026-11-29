@@ -31,6 +31,7 @@ local AnalyticsFields = require(Shared:WaitForChild("AnalyticsFields"))
 
 local DataService = require(script.Parent.DataService)
 local PlayerState = require(script.Parent.PlayerState)
+local MetricsFeed = require(script.Parent.MetricsFeed)
 local EconomyAudit = require(script.Parent.EconomyAudit)
 
 export type OnboardingStep = "Joined" | "FirstCoin" | "StartedDrill" | "SurvivedDrill" | "FirstPurchase"
@@ -41,7 +42,7 @@ local ONBOARDING: { OnboardingStep } = { "Joined", "FirstCoin", "StartedDrill", 
 local CURRENCY = "Coins"
 
 local Analytics = {}
-Analytics.deps = { "DataService", "PlayerState" }
+Analytics.deps = { "DataService", "MetricsFeed", "PlayerState" }
 
 local warned = false
 
@@ -101,6 +102,7 @@ end
 -- Enum.AnalyticsEconomyTransactionType name, such as "Gameplay" or "IAP".
 -- sku names what paid out, such as "CoinPickup".
 function Analytics.coinSource(player: Player, amount: number, balance: number, transactionType: string, sku: string)
+	MetricsFeed.count("coinsEarned", amount)
 	-- Large grants get an audit record (EconomyAudit).
 	EconomyAudit.record(player, amount, balance, sku, Analytics.log)
 	safely(function()
@@ -119,6 +121,7 @@ end
 -- Coins leaving the game. The amount is positive; the dashboard shows
 -- sinks as negative by itself.
 function Analytics.coinSink(player: Player, amount: number, balance: number, transactionType: string, sku: string)
+	MetricsFeed.count("coinsSpent", amount)
 	safely(function()
 		AnalyticsService:LogEconomyEvent(
 			player,
@@ -150,6 +153,11 @@ function Analytics.start()
 	for _, player in Players:GetPlayers() do
 		task.spawn(joined, player)
 	end
+	-- A repair applied from the patch store (ProfilePatches): the value is
+	-- the coin change, the field the short reason the operator gave.
+	DataService.patchApplied:Connect(function(player: Player, reason: string, coins: number)
+		Analytics.log(player, "profile_patch_applied", coins, { reason })
+	end)
 end
 
 return Analytics

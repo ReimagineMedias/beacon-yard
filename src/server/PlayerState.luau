@@ -89,6 +89,10 @@ function PlayerState.initial(player: Player): PlayerStateData
 		streak = 0,
 		streakGraceReady = true,
 		beaconDamaged = workspace:GetAttribute("BeaconDamaged") == true,
+		season = { id = "", label = "", kind = "", endsAt = 0, multiplier = 1 },
+		ftueVariant = "pad_then_beacon",
+		seasonXp = 0,
+		seasonTier = 0,
 	}
 end
 

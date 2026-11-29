@@ -1,0 +1,5 @@
+[
+  { "id": "launch", "season": "s02", "label": "Season 2 launch", "kind": "scrap_rush", "starts": "2027-03-01T00:00Z", "ends": "2027-03-05T00:00Z", "multiplier": 1, "enabled": true },
+  { "id": "rush", "season": "s02", "label": "Scrap Rush", "kind": "scrap_rush", "starts": "2027-03-05T00:00Z", "ends": "2027-03-11T00:00Z", "multiplier": 2, "enabled": true },
+  { "id": "finale", "season": "s02", "label": "Season 2 finale", "kind": "scrap_rush", "starts": "2027-03-13T00:00Z", "ends": "2027-03-15T00:00Z", "multiplier": 1, "enabled": true }
+]

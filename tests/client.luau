@@ -462,6 +462,24 @@ local function run()
 		fail("offer_banner_copy", "the Shield line should name 40 coins and no Robux; an unknown kind shows nothing")
 	end
 
+	-- The season banner (m17) says what a beat pays and how long is left.
+	local SeasonBanner = require(client:WaitForChild("SeasonBanner")) :: {
+		text: (
+			season: { id: string, label: string, kind: string, endsAt: number, multiplier: number },
+			now: number
+		) -> string,
+	}
+	local bannerText = SeasonBanner.text(
+		{ id = "rush-1", label = "Scrap Rush weekend", kind = "scrap_rush", endsAt = 1000 + 90000, multiplier = 2 },
+		1000
+	)
+	local noBanner = SeasonBanner.text({ id = "", label = "", kind = "", endsAt = 0, multiplier = 1 }, 1000)
+	if bannerText == "Scrap Rush weekend: pickups pay x2, 1d 1h left" and noBanner == "" then
+		pass("season_banner")
+	else
+		fail("season_banner", "banner was '" .. bannerText .. "'")
+	end
+
 	print("TEST CLIENT DONE")
 end
 

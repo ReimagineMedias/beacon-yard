@@ -43,11 +43,12 @@ local DataService = require(script.Parent.DataService)
 local GameEvents = require(script.Parent.GameEvents)
 local PlayerScopes = require(script.Parent.PlayerScopes)
 local Remotes = require(script.Parent.Remotes)
+local FlagService = require(script.Parent.FlagService)
 
 type Session = { offers: number, lastOfferAt: number?, lastPurchaseAt: number? }
 
 local OfferService = {}
-OfferService.deps = { "Analytics", "DataService", "PlayerScopes", "Remotes", "RoundService" }
+OfferService.deps = { "Analytics", "DataService", "FlagService", "PlayerScopes", "Remotes", "RoundService" }
 
 -- Each player's scope removes their entry when they leave.
 local sessions: { [Player]: Session } = {}
@@ -70,6 +71,10 @@ end
 -- Decides and sends the offer for one player whose drill just ended.
 -- Returns the decision and its reason, for the playtest.
 function OfferService.afterDrill(player: Player, result: OfferRules.DrillResult, now: number): (string, string)
+	-- Kill switch (m17): offers_enabled = false.
+	if not FlagService.enabled("offers") then
+		return "none", "switched-off"
+	end
 	local data = DataService.tryGet(player)
 	if data == nil then
 		return "none", "no-profile"

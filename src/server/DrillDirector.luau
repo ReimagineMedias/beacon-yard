@@ -28,6 +28,7 @@ local DataService = require(script.Parent.DataService)
 local GameEvents = require(script.Parent.GameEvents)
 local UpgradeService = require(script.Parent.UpgradeService)
 local Remotes = require(script.Parent.Remotes)
+local MetricsFeed = require(script.Parent.MetricsFeed)
 
 local DrillDirector = {}
 
@@ -38,6 +39,7 @@ end
 
 function DrillDirector.beforeDrill(drill: number)
 	workspace:SetAttribute("DrillNumber", drill)
+	MetricsFeed.count("drills")
 	for _, player in Players:GetPlayers() do
 		local shields = UpgradeService.drillShields(player)
 		local current = player:GetAttribute("ShieldCharges")

@@ -24,10 +24,12 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Remotes = require(script.Parent.Remotes)
 local DataMigration = require(script.Parent.DataMigration)
 local PlayerState = require(script.Parent.PlayerState)
+local ProfilePatches = require(script.Parent.ProfilePatches)
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CoinSplit = require(Shared:WaitForChild("CoinSplit"))
+local SharedSignal = require(Shared:WaitForChild("Signal"))
 
 type ProfileData = DataMigration.ProfileData
 
@@ -68,6 +70,11 @@ local SAVE_WAIT_SECONDS = 10
 local DataService = {}
 DataService.deps = { "PlayerState", "Remotes" }
 
+-- Fires (player, reason, coins) for each profile patch applied at load.
+-- Analytics listens and logs profile_patch_applied; DataService cannot
+-- require Analytics (Analytics requires DataService).
+DataService.patchApplied = SharedSignal.new() :: SharedSignal.Signal<Player, string, number>
+
 local playerStore = ProfileStore.New(Config.PROFILE_STORE_NAME, DataMigration.template())
 
 local sessions: { [Player]: StoreProfile } = {}
@@ -87,6 +94,11 @@ end
 
 local function profileKey(userId: number): string
 	return "Player_" .. tostring(userId)
+end
+
+-- The patch list of one player in Config.PATCH_STORE_NAME.
+local function patchKey(userId: number): string
+	return "u_" .. tostring(userId)
 end
 
 -- ProfileStore checks DataStore access in the background when the server
@@ -136,6 +148,65 @@ local function importLegacy(player: Player, data: ProfileData)
 		return
 	end
 	DataMigration.apply(data, raw)
+end
+
+-- Profile patches (m17, ProfilePatches): coin repairs an operator stored
+-- for this player in Config.PATCH_STORE_NAME (key u_<userId>, a list).
+-- Applies the ones this profile has not applied yet and returns whether it
+-- applied any. The store is cleared later, by clearPatches, once the
+-- profile holding the applied ids is saved.
+local function applyPatches(player: Player, data: ProfileData): boolean
+	if not hasAccess() then
+		return false
+	end
+	local ok, stored = pcall(function()
+		return DataStoreService:GetDataStore(Config.PATCH_STORE_NAME):GetAsync(patchKey(player.UserId))
+	end)
+	if not ok then
+		warn("Profile patch read failed for " .. tostring(player.UserId) .. " (" .. tostring(stored) .. ").")
+		return false
+	end
+	if typeof(stored) ~= "table" then
+		return false
+	end
+	local applied = false
+	for _, patch in ProfilePatches.pending(stored :: { unknown }, data.appliedPatchIds) do
+		if ProfilePatches.apply(data, patch) then
+			applied = true
+			DataService.patchApplied:Fire(player, patch.reason, patch.coins)
+		end
+	end
+	return applied
+end
+
+-- Removes from the player's patch list every patch whose id the profile
+-- now records as applied. UpdateAsync sees the newest list, so a patch an
+-- operator wrote a moment ago stays. Junk entries stay too: nothing here
+-- deletes data it did not apply.
+local function clearPatches(player: Player, data: ProfileData)
+	local ok, err = pcall(function()
+		DataStoreService:GetDataStore(Config.PATCH_STORE_NAME)
+			:UpdateAsync(patchKey(player.UserId), function(old: unknown): { unknown }?
+				if typeof(old) ~= "table" then
+					return nil
+				end
+				local keep: { unknown } = {}
+				for _, raw in old :: { unknown } do
+					local patch = ProfilePatches.read(raw)
+					if patch == nil or table.find(data.appliedPatchIds, patch.id) == nil then
+						table.insert(keep, raw)
+					end
+				end
+				if #keep == #(old :: { unknown }) then
+					return nil
+				end
+				return keep
+			end)
+	end)
+	if not ok then
+		-- Harmless: the ids are in the profile, so the next load skips them.
+		warn("Profile patch clear failed for " .. tostring(player.UserId) .. " (" .. tostring(err) .. ").")
+	end
 end
 
 local function ensureLeaderstats(player: Player, data: ProfileData)
@@ -257,10 +328,20 @@ local function onPlayerAdded(player: Player)
 	end
 
 	importLegacy(player, session.Data)
+	local patched = applyPatches(player, session.Data)
 	sessions[player] = session
 	loading[player] = nil
 	ensureLeaderstats(player, session.Data)
 	bindCharacter(player)
+	if patched then
+		-- Clear the store only after a save holds the applied ids. If the
+		-- save fails, the patch stays and the next load skips or applies it.
+		task.spawn(function()
+			if DataService.save(player) then
+				clearPatches(player, session.Data)
+			end
+		end)
+	end
 end
 
 local function waitProfile(player: Player): ProfileData?

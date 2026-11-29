@@ -34,6 +34,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Content = require(Shared:WaitForChild("Content"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Quests = require(Shared:WaitForChild("Quests"))
 local Types = require(Shared:WaitForChild("Types"))
 
@@ -44,13 +45,14 @@ local GameEvents = require(script.Parent.GameEvents)
 local PlayerState = require(script.Parent.PlayerState)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local Remotes = require(script.Parent.Remotes)
+local FlagService = require(script.Parent.FlagService)
 
 type QuestDef = Quests.QuestDef
 type QuestSlot = DataMigration.QuestSlot
 type ProfileData = DataMigration.ProfileData
 
 local QuestService = {}
-QuestService.deps = { "Analytics", "DataService", "PlayerState", "RemoteGuard", "Remotes" }
+QuestService.deps = { "Analytics", "DataService", "FlagService", "PlayerState", "RemoteGuard", "Remotes" }
 
 -- A day the streak grows pays STREAK_BONUS_PER_DAY coins for each day of
 -- the streak, up to STREAK_BONUS_CAP_DAYS days (so at most 14 coins).
@@ -173,6 +175,12 @@ end
 
 -- Pays a finished quest once. Returns the coins paid (0 when not ready).
 function QuestService.claim(player: Player, questId: string): number
+	-- Kill switch (m17): quests_enabled = false pauses claims; progress
+	-- keeps counting, so nothing is lost.
+	if not FlagService.enabled("quests") then
+		Remotes.get("Feedback"):FireClient(player, "deny", LiveFlags.pausedMessage("quests"))
+		return 0
+	end
 	local data = profileOf(player)
 	if data == nil then
 		return 0
@@ -217,8 +225,9 @@ function QuestService.visit(player: Player, now: number): string
 	if outcome == "grace_used" then
 		Remotes.get("Feedback"):FireClient(player, "toast", "You missed a day. Your streak is safe this time.")
 	end
-	-- The StreakBonus: a day the streak grew pays coins.
-	if outcome == "incremented" or outcome == "grace_used" then
+	-- The StreakBonus: a day the streak grew pays coins. The quests_enabled
+	-- kill switch pauses it with the quest rewards.
+	if (outcome == "incremented" or outcome == "grace_used") and FlagService.enabled("quests") then
 		local bonus = STREAK_BONUS_PER_DAY * math.min(nextState.count, STREAK_BONUS_CAP_DAYS)
 		local balance = DataService.addCoins(player, bonus)
 		Analytics.coinSource(

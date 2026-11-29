@@ -127,8 +127,8 @@ type FlagApi = {
 	available: () -> boolean,
 	coinMultiplier: () -> number,
 	refresh: () -> (),
-	startSeconds: () -> number,
-	effectiveMultiplier: (loaded: boolean, enabled: unknown, value: unknown) -> number,
+	scrapRushWindow: () -> unknown,
+	windowState: (rawWindow: unknown, now: number) -> string,
 }
 type RoleApi = {
 	resolve: (placeId: number, lobbyId: number, yardId: number) -> string,
@@ -954,17 +954,16 @@ local function run()
 			and FlagService.multiplier(true, 0.2) == 1,
 		"a FlagService rule gave the wrong multiplier"
 	)
-	-- Experience Configs load in their own thread, so start() must not wait
-	-- for them (an unpublished place waits about 30 s before it gives up).
-	expect(
-		"event_flag_start_fast",
-		FlagService.startSeconds() < 1 and FlagService.effectiveMultiplier(false, true, 3) == 1,
-		string.format("FlagService.start took %.2f s", FlagService.startSeconds())
-	)
 	if not FlagService.available() then
-		skip("event_flag_live", "Experience Configs did not load in this place (yet)")
+		skip("event_flag_live", "Experience Configs did not load in this place")
 	else
 		local ConfigService = game:GetService("ConfigService")
+		-- windowedMultiplier also reads the published scrap_rush_window, so
+		-- look at the window first. Only unset or active lets the testing
+		-- values pay out. This test cannot set the window: the docs show
+		-- SetTestingValue with plain values only.
+		local rawWindow = FlagService.scrapRushWindow()
+		local windowState = FlagService.windowState(rawWindow, os.time())
 		local before = FlagService.coinMultiplier()
 		ConfigService:SetTestingValue("scrap_rush", true)
 		ConfigService:SetTestingValue("scrap_rush_multiplier", 3)
@@ -974,11 +973,34 @@ local function run()
 		ConfigService:ClearTestingValue("scrap_rush_multiplier")
 		FlagService.refresh()
 		local after = FlagService.coinMultiplier()
-		expect(
-			"event_flag_live",
-			before == after and during == 3,
-			string.format("before=%g during=%g after=%g", before, during, after)
-		)
+		local detail = string.format("before=%g during=%g after=%g", before, during, after)
+		if windowState == "unset" or windowState == "active" then
+			expect("event_flag_live", before == after and during == 3, detail)
+		else
+			local encoded, window = pcall(function()
+				return game:GetService("HttpService"):JSONEncode(rawWindow)
+			end)
+			if not encoded then
+				window = tostring(rawWindow)
+			end
+			expect(
+				"event_flag_live",
+				before == after and during == 1,
+				string.format(
+					"with scrap_rush_window %s (%s) the multiplier should stay 1: %s",
+					windowState,
+					window,
+					detail
+				)
+			)
+			print(
+				string.format(
+					"TEST NOTE event_flag_live: scrap_rush_window is %s (%s); the multiplier stays 1 outside it, so the test expects 1, not 3",
+					windowState,
+					window
+				)
+			)
+		end
 	end
 
 	-- The crawler's decisions, with no crawler needed.
@@ -1355,6 +1377,18 @@ local function run()
 		}
 	) -> ()
 	designChecks(player, { expect = expect, skip = skip, waitFor = waitFor, coinValue = coinValue })
+
+	-- The live season (m17): flags, kill switches, the calendar, metrics.
+	local liveChecks = require(script:WaitForChild("live")) :: (
+		player: Player,
+		helpers: {
+			expect: (name: string, ok: boolean, reason: string) -> (),
+			skip: (name: string, reason: string) -> (),
+			waitFor: (seconds: number, predicate: () -> boolean) -> boolean,
+			coinValue: (player: Player) -> number,
+		}
+	) -> ()
+	liveChecks(player, { expect = expect, skip = skip, waitFor = waitFor, coinValue = coinValue })
 
 	local dataStore = DataService.store()
 	if dataStore == nil then

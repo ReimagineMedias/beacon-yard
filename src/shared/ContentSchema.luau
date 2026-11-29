@@ -15,7 +15,10 @@
 -- A file is a list of rows. Each row has an `id` that is unique in its
 -- file, and fields with a type and limits. `requiredIds` are rows the game
 -- reads by name, so deleting one is an error, not a crash in Play.
--- This module is pure: no Roblox services and no requires.
+-- This module is pure: no Roblox services; its one require, SeasonPlan,
+-- is pure too.
+
+local SeasonPlan = require(script.Parent.SeasonPlan)
 
 export type FieldType = "string" | "number" | "boolean" | "vec3"
 
@@ -209,6 +212,81 @@ ContentSchema.FILES = {
 			},
 		},
 	},
+	{
+		name = "season",
+		rowType = "SeasonBeatRow",
+		doc = "The live season's beats (m17); SeasonService runs them, Experience Configs can stop or force one",
+		requiredIds = {},
+		fields = {
+			ID,
+			{ name = "label", type = "string", doc = "Banner text while the beat runs" },
+			{
+				name = "kind",
+				type = "string",
+				oneOf = { "scrap_rush", "repair_week" },
+				doc = "scrap_rush multiplies pickups; repair_week multiplies the beacon repair reward",
+			},
+			{ name = "starts", type = "string", doc = "UTC start, like 2026-12-04T18:00Z" },
+			{ name = "ends", type = "string", doc = "UTC end, like 2026-12-06T18:00Z" },
+			{ name = "multiplier", type = "number", min = 1, max = 5, doc = "How many times the beat pays" },
+			{ name = "enabled", type = "boolean", doc = "false keeps the row but never runs it" },
+			{
+				name = "season",
+				type = "string",
+				optional = true,
+				doc = "Season id like s01 or s02; a row without one belongs to s01",
+			},
+		},
+		check = function(rows: { Row }): { string }
+			return SeasonPlan.problems((rows :: unknown) :: { SeasonPlan.BeatRow })
+		end,
+	},
+	{
+		name = "experiments",
+		rowType = "ExperimentRow",
+		doc = "Per-player experiments (m17): each needs a clean window with no season beat, 14 to 60 days",
+		requiredIds = {},
+		fields = {
+			ID,
+			{ name = "flag", type = "string", doc = "The LiveFlags key whose arms the experiment compares" },
+			{ name = "starts", type = "string", doc = "UTC start, like 2026-11-19T00:00Z" },
+			{ name = "ends", type = "string", doc = "UTC end, like 2026-12-04T00:00Z" },
+		},
+		check = function(rows: { Row }): { string }
+			return SeasonPlan.experimentProblems((rows :: unknown) :: { SeasonPlan.ExperimentRow })
+		end,
+	},
+	{
+		name = "seasonTrack",
+		rowType = "SeasonTierRow",
+		doc = "Season 1's tier track (m17): XP from play unlocks each tier and pays its reward once",
+		requiredIds = { "1" },
+		fields = {
+			ID,
+			{ name = "label", type = "string", doc = "Tier name shown to the player" },
+			{ name = "xp", type = "number", min = 1, max = 1000000, integer = true, doc = "Season XP needed" },
+			{ name = "reward", type = "number", min = 0, max = 1000, integer = true, doc = "Coins paid on unlock" },
+		},
+		-- Tiers are numbered in order and each needs more XP than the last.
+		check = function(rows: { Row }): { string }
+			local problems = {}
+			local last = 0
+			for index, row in rows do
+				if row.id ~= tostring(index) then
+					table.insert(problems, string.format("seasonTrack[%d].id: must be %d", index, index))
+				end
+				local xp = row.xp :: number
+				if xp <= last then
+					table.insert(
+						problems,
+						string.format("seasonTrack[%d].xp: must be more than the tier before", index)
+					)
+				end
+				last = xp
+			end
+			return problems
+		end,
+	},
 } :: { FileSchema }
 
 -- Files that ContentRules checks, so validateAll leaves them alone.
@@ -343,6 +421,21 @@ function ContentSchema.validateAll(files: { [string]: unknown }): { string }
 			table.insert(errors, problem)
 		end
 	end
+	-- Rules between two files: no enabled beat inside an experiment, and a
+	-- season long enough to hold one. Only when each file is valid alone.
+	if
+		#ContentSchema.validate("season", files.season) == 0
+		and #ContentSchema.validate("experiments", files.experiments) == 0
+	then
+		for _, problem in
+			SeasonPlan.crossProblems(
+				(files.season :: unknown) :: { SeasonPlan.BeatRow },
+				(files.experiments :: unknown) :: { SeasonPlan.ExperimentRow }
+			)
+		do
+			table.insert(errors, problem)
+		end
+	end
 	for name in files do
 		if fileSchema(name) == nil and not RULES_FILES[name] then
 			table.insert(errors, name .. ": no schema for this file")
@@ -425,7 +518,8 @@ function ContentSchema.generateTypes(itemIdType: string): string
 				luauType = table.concat(quoted, " | ")
 			end
 			if field.optional then
-				luauType = "(" .. luauType .. ")?"
+				-- A union needs its parentheses; a single type does not (stylua agrees).
+				luauType = if oneOf ~= nil then "(" .. luauType .. ")?" else luauType .. "?"
 			end
 			table.insert(lines, string.format("\t-- %s", field.doc))
 			table.insert(lines, string.format("\t%s: %s,", field.name, luauType))

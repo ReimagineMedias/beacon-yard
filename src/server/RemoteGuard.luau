@@ -19,11 +19,14 @@
 -- guard sits under every service and must not depend on the ones above
 -- it.
 --
--- The remotes only the server fires (RoundState, State, Feedback,
+-- From m17, a rule may name a feature: when its kill switch is off
+-- (FlagService.enabled), the call stops here, before the handler, and the
+-- player gets the same "deny" toast the service would have sent
+-- (LiveFlags.pausedMessage), so a paused feature never fails silently.
+-- And the remotes only the server fires (RoundState, State, Feedback,
 -- ShopOpen, HitConfirm, SwingSeen, Offer) listen for a client firing them, which no
--- real client does: each such call is a honeypot strike. The honeypot
--- remote GrantCoins has no handler at all: no real client ever fires it,
--- so any call is a strike.
+-- real client does: each such call is a honeypot strike. The honeypot remote GrantCoins has no handler at all:
+-- no real client ever fires it, so any call is a strike.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,10 +36,12 @@ local ArgSchema = require(Shared:WaitForChild("ArgSchema"))
 local TokenBucket = require(Shared:WaitForChild("TokenBucket"))
 local Signal = require(Shared:WaitForChild("Signal"))
 local Content = require(Shared:WaitForChild("Content"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Remotes = require(script.Parent.Remotes)
 local PlayerScopes = require(script.Parent.PlayerScopes)
 local ExploitWatch = require(script.Parent.ExploitWatch)
+local FlagService = require(script.Parent.FlagService)
 
 export type Rule = {
 	schema: ArgSchema.Schema,
@@ -44,6 +49,8 @@ export type Rule = {
 	burst: number,
 	perSecond: number,
 	allow: ((player: Player) -> (boolean, string?))?,
+	-- A LiveFlags kill switch name ("shop" reads shop_enabled).
+	feature: string?,
 	-- Strikes recorded for a rate or schema rejection; nil records none.
 	rateStrike: ExploitWatch.Kind?,
 	schemaStrike: ExploitWatch.Kind?,
@@ -55,7 +62,7 @@ local LOG_SECONDS = 10
 local RECENT_LIMIT = 100
 
 local RemoteGuard = {}
-RemoteGuard.deps = { "PlayerScopes", "Remotes" }
+RemoteGuard.deps = { "FlagService", "PlayerScopes", "Remotes" }
 
 -- Fires (player, kind) for every rejection that earns a strike.
 RemoteGuard.strikes = Signal.new() :: Signal.Signal<Player, ExploitWatch.Kind>
@@ -99,6 +106,7 @@ RemoteGuard.RULES = {
 		burst = 3,
 		perSecond = 2,
 		allow = hasProfile,
+		feature = "shop",
 	},
 	SetSetting = {
 		schema = { { type = "string", oneOf = { "ReducedMotion", "LargeText" } }, "boolean" },
@@ -111,12 +119,14 @@ RemoteGuard.RULES = {
 		burst = 3,
 		perSecond = 2,
 		allow = hasProfile,
+		feature = "upgrades",
 	},
 	ClaimQuest = {
 		schema = { { type = "string", maxLength = 40 } },
 		burst = 4,
 		perSecond = 2,
 		allow = hasProfile,
+		feature = "quests",
 	},
 	-- A client asks for a fresh snapshot (at start, or after a gap): no arguments.
 	StateSync = {
@@ -179,6 +189,13 @@ function RemoteGuard.check(name: string, player: Player, args: { unknown }, coun
 		local why = "schema " .. ArgSchema.describe(rule.schema) .. ": " .. tostring(reason)
 		reject(player, name, why, rule.schemaStrike)
 		return false, why
+	end
+	local feature = rule.feature
+	if feature ~= nil and not FlagService.enabled(feature) then
+		reject(player, name, feature .. " is switched off", nil)
+		-- Not a strike: the player did nothing wrong, so they hear why.
+		Remotes.get("Feedback"):FireClient(player, "deny", LiveFlags.pausedMessage(feature))
+		return false, "off"
 	end
 	local allow = rule.allow
 	if allow ~= nil then

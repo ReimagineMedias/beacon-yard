@@ -19,6 +19,8 @@
 -- A returning player who finished onboarding, or who has played three
 -- drills (the drills count comes from the Store), sees nothing
 -- (FtueMachine.shouldSkip): teaching a veteran the pads again is noise.
+-- The ftue_beam_hint experiment (the ftueVariant in the Store) keeps its
+-- beacon_only arm: that arm skips the pad cue.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -191,6 +193,12 @@ function FtueClient.start()
 			local cue: FtueMachine.CueKind = FtueMachine.activeCue(step, os.clock() - stepStartedAt, hintDelay)
 			if cue == "wrench_hint" and swung then
 				cue = "none"
+			end
+			-- The ftue_beam_hint experiment (m17): the beacon_only arm skips
+			-- the pad cue and points at the beacon from the first second.
+			local variant: string = Store.read("ftueVariant")
+			if cue == "pad_beam" and variant == "beacon_only" then
+				cue = "beacon_beam"
 			end
 			local root = rootOf(player)
 			local target = targetFor(cue, if root then root.Position else nil)

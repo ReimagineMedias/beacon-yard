@@ -23,6 +23,9 @@ export type ProfileData = {
 	-- for (m14). The id is saved in the same write as the coins, so a
 	-- receipt Roblox delivers again is recognised. See ReceiptRules.
 	recentPurchaseIds: { string },
+	-- The last 50 profile patch ids applied (m17, ProfilePatches), so a
+	-- repair stored for this player applies once.
+	appliedPatchIds: { string },
 	-- The part of coins that came from the Coin Pack (Robux). A Rebuild
 	-- never takes it, and spending uses earned coins first (CoinSplit).
 	-- Always 0 <= boughtCoins <= coins.
@@ -44,6 +47,8 @@ export type ProfileData = {
 	questWeekKey: number,
 	dailySlots: { QuestSlot },
 	weeklySlot: QuestSlot?,
+	-- Season 1's tier track (m17): XP and the highest tier paid.
+	seasonTrack: { id: string, xp: number, tier: number },
 	streak: { count: number, lastDay: number?, lastGraceDay: number? },
 }
 
@@ -67,6 +72,7 @@ function DataMigration.template(): ProfileData
 		legacyImported = false,
 		onboardingStep = 0,
 		recentPurchaseIds = {},
+		appliedPatchIds = {},
 		boughtCoins = 0,
 		wrenchTier = 0,
 		shieldTier = 0,
@@ -78,6 +84,7 @@ function DataMigration.template(): ProfileData
 		questWeekKey = -1,
 		dailySlots = {},
 		streak = { count = 0 },
+		seasonTrack = { id = "", xp = 0, tier = 0 },
 	}
 end
 

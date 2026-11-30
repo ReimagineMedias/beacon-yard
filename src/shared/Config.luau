@@ -117,6 +117,13 @@ local Config = {
 	STRIKE_STORE_NAME = "BeaconYard_Strikes",
 	STRIKE_TOPIC = "ExploitStrikes",
 	STRIKE_SAVE_SECONDS = 30,
+	-- The exchange (Track C): the listings store, the sellers' mailbox
+	-- store, the MessagingService topic that tells a seller's server about
+	-- a sale, and the items players may list.
+	EXCHANGE_STORE_NAME = "BeaconYard_Exchange",
+	EXCHANGE_MAIL_NAME = "BeaconYard_ExchangeMail",
+	EXCHANGE_TOPIC = "ExchangeSold",
+	EXCHANGE_ITEMS = { "Scrap", "Gear" } :: { string },
 	-- Milliseconds per server frame each system may use under load
 	-- (LoadHarness, m15). A 60 Hz frame is 16.7 ms for everything.
 	FRAME_BUDGETS_MS = {

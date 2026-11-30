@@ -30,6 +30,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CoinSplit = require(Shared:WaitForChild("CoinSplit"))
 local SharedSignal = require(Shared:WaitForChild("Signal"))
+local ExchangeMail = require(Shared:WaitForChild("ExchangeMail"))
 
 type ProfileData = DataMigration.ProfileData
 
@@ -82,6 +83,7 @@ local memoryOnly: { [Player]: ProfileData } = {}
 local coinStats: { [Player]: IntValue } = {}
 local loading: { [Player]: boolean } = {}
 local receiptStore: DataStore? = nil
+local mailStore: DataStore? = nil
 local warned = false
 
 local function warnOnce(message: string)
@@ -342,6 +344,8 @@ local function onPlayerAdded(player: Player)
 			end
 		end)
 	end
+	-- Sales made while the player was away are paid now (Track C).
+	task.spawn(DataService.applyExchangeMail, player)
 end
 
 local function waitProfile(player: Player): ProfileData?
@@ -481,6 +485,64 @@ function DataService.readSaved(userId: number): ProfileData?
 		return nil
 	end
 	return profile.Data
+end
+
+local function mailbox(): DataStore?
+	if mailStore ~= nil then
+		return mailStore
+	end
+	if not hasAccess() then
+		return nil
+	end
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(Config.EXCHANGE_MAIL_NAME)
+	end)
+	if ok then
+		mailStore = result
+	end
+	return mailStore
+end
+
+-- Pays the sale coins waiting in the player's mailbox key (the exchange
+-- ledger writes { [listingId] = coins } there) and returns how many coins
+-- that was. The profile is the receipt: the coins and the paid listing ids
+-- change in the same step, so an entry that is read again (another server,
+-- a retried settle, a crash before the mailbox was cleaned) pays nothing
+-- the second time. Only then are the paid entries removed from the mailbox.
+function DataService.applyExchangeMail(player: Player): number
+	local data = sessions[player] and sessions[player].Data
+	local store = mailbox()
+	if data == nil or store == nil then
+		return 0
+	end
+	local key = tostring(player.UserId)
+	local ok, mail = pcall(function()
+		return store:GetAsync(key)
+	end)
+	if not ok then
+		warn("[Exchange] mailbox read failed for " .. key .. " (" .. tostring(mail) .. ")")
+		return 0
+	end
+	-- No yield between collect and remember: two readers cannot both pay.
+	local ids, coins = ExchangeMail.collect(mail, data.exchangeCredits)
+	if #ids == 0 then
+		return 0
+	end
+	ExchangeMail.remember(data.exchangeCredits, ids)
+	data.coins += coins
+	pushCoins(player)
+	Remotes.fireClient("Feedback", player, "toast", string.format("+%d coins from the exchange", coins))
+	task.spawn(function()
+		local cleaned, why = pcall(function()
+			store:UpdateAsync(key, function(old: unknown): unknown
+				return ExchangeMail.without(old, data.exchangeCredits)
+			end)
+		end)
+		if not cleaned then
+			warn("[Exchange] mailbox cleanup failed for " .. key .. " (" .. tostring(why) .. ")")
+		end
+	end)
+	return coins
 end
 
 -- The old BeaconYard_v1 DataStore. Receipts from m12 to m13 live in it as

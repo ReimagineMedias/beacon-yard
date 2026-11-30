@@ -49,8 +49,16 @@ export type ProfileData = {
 	weeklySlot: QuestSlot?,
 	-- Season 1's tier track (m17): XP and the highest tier paid.
 	seasonTrack: { id: string, xp: number, tier: number },
+	-- The exchange (Track C): items a player can list, the last listing ids
+	-- whose sale coins were already paid (ExchangeMail), and purchases that
+	-- took coins and are waiting for the ledger's answer.
+	exchangeItems: { [string]: number },
+	exchangeCredits: { string },
+	exchangePending: { ExchangePurchase },
 	streak: { count: number, lastDay: number?, lastGraceDay: number? },
 }
+
+export type ExchangePurchase = { listingId: string, purchaseId: string, item: string, qty: number, price: number }
 
 export type QuestSlot = { id: string, progress: number, target: number, reward: number, claimed: boolean }
 
@@ -85,6 +93,9 @@ function DataMigration.template(): ProfileData
 		dailySlots = {},
 		streak = { count = 0 },
 		seasonTrack = { id = "", xp = 0, tier = 0 },
+		exchangeItems = {},
+		exchangeCredits = {},
+		exchangePending = {},
 	}
 end
 

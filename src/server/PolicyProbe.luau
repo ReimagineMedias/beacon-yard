@@ -1,8 +1,9 @@
 --!strict
 -- PolicyService is a live-ops check, not a shop change. The call is per
--- player and can fail in Studio. When ArePaidRandomItemsRestricted comes
--- back as a boolean it is stored on the player; otherwise the attribute
--- stays unset. A failure never throws.
+-- player and can fail in Studio. When ArePaidRandomItemsRestricted or
+-- IsPaidItemTradingAllowed comes back as a boolean it is stored on the
+-- player (the exchange reads the second); otherwise the attribute stays
+-- unset. A failure never throws.
 -- https://create.roblox.com/docs/en-us/production/monetization
 
 local Players = game:GetService("Players")
@@ -12,6 +13,7 @@ local PolicyProbe = {}
 PolicyProbe.deps = {}
 
 local ATTRIBUTE = "PolicyArePaidRandomItemsRestricted"
+local TRADING_ATTRIBUTE = "PolicyIsPaidItemTradingAllowed"
 
 local function probe(player: Player)
 	local ok, info = pcall(function()
@@ -20,11 +22,13 @@ local function probe(player: Player)
 	if not ok or typeof(info) ~= "table" then
 		return
 	end
-	local restricted = (info :: { ArePaidRandomItemsRestricted: boolean? }).ArePaidRandomItemsRestricted
-	if typeof(restricted) ~= "boolean" then
-		return
+	local fields = info :: { ArePaidRandomItemsRestricted: boolean?, IsPaidItemTradingAllowed: boolean? }
+	if typeof(fields.ArePaidRandomItemsRestricted) == "boolean" then
+		pcall(player.SetAttribute, player, ATTRIBUTE, fields.ArePaidRandomItemsRestricted)
 	end
-	pcall(player.SetAttribute, player, ATTRIBUTE, restricted)
+	if typeof(fields.IsPaidItemTradingAllowed) == "boolean" then
+		pcall(player.SetAttribute, player, TRADING_ATTRIBUTE, fields.IsPaidItemTradingAllowed)
+	end
 end
 
 function PolicyProbe.start()

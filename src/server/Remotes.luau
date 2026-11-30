@@ -23,6 +23,8 @@ local REMOTE_NAMES: { string } = {
 	"HitConfirm",
 	"Offer",
 	"SwingSeen",
+	"ExchangeList",
+	"ExchangeBuy",
 }
 
 -- UnreliableRemoteEvents: no ordering, no resend, at most 1000 bytes a

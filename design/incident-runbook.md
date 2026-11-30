@@ -24,6 +24,7 @@ Every switch is an Experience Config that defaults to on. Only the boolean `fals
 | `quests_enabled` | Quest claims (progress keeps counting) | "Quest rewards are paused for a moment" |
 | `offers_enabled` | Post-drill offers | Nothing: no offer appears |
 | `coop_enabled` | The two-player beacon repair | "The beacon repair is paused for a moment" |
+| `exchange_enabled` | Listing and buying on the exchange (claimed purchases still finish) | "The exchange is paused for a moment" |
 | `season_s01_enabled` | Season 1: every beat and the tier track | Nothing: no banner, no season XP |
 | `season_s02_enabled` | Season 2: the beats whose `season` is `s02` | Nothing: no banner for those beats |
 | `metrics_enabled` | Writes of the launch metrics feed | Nothing |

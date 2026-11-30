@@ -190,3 +190,7 @@ The test plays the learner's Season 2: the `s02` rows of `season.json` (SeasonWa
 ## Track B check (from `m17`)
 
 `challenges/track-b-rescue.luau` is not in the suite. Run it in Play with `RunGameTests:Invoke("track-b-rescue", "track-b-rescue")`. It runs `RunLoadTest:Invoke(50, 40, 20)` (needs the network), then reads `NetMeter.report()`, then joins and releases 300 fake players through `PlayerScopes`. Checks: `load_budgets` (every system in `Config.FRAME_BUDGETS_MS` is listed and its p95 is at or under budget), `receive_rate` (the summed per-player rate is under 15 KB/s) and `soak_leaks` (at most 2% of the scopes are still held). It passes on the healthy game and fails on the `track/b-swarm-rescue` starter. Not run in Studio by the agent that wrote it.
+
+## Track C starter (this branch)
+
+There is no Studio playtest for the exchange. The pure part has a spec (`unit/specs/ExchangeMail.spec.luau`), the ledger is graded by `challenges/track-c-redteam.luau` (mock store, `lune run scripts/lune/run-challenge track-c-redteam exchange_ledger`), and `TRACK_C.md` lists a two-player test in Studio for the real DataStores. While the ledger is the stub, `ExchangeService` prints one `[Exchange]` line and does nothing else.

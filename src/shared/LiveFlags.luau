@@ -126,6 +126,14 @@ LiveFlags.FLAGS = {
 		paused = "The beacon repair is paused for a moment",
 		doc = "The two-player beacon repair",
 	},
+	{
+		key = "exchange_enabled",
+		type = "boolean",
+		default = true,
+		killSwitch = true,
+		paused = "The exchange is paused for a moment",
+		doc = "Listing and buying on the exchange",
+	},
 	{ key = "metrics_enabled", type = "boolean", default = true, killSwitch = true, doc = "The launch metrics feed" },
 } :: { Flag }
 

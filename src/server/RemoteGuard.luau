@@ -37,6 +37,8 @@ local TokenBucket = require(Shared:WaitForChild("TokenBucket"))
 local Signal = require(Shared:WaitForChild("Signal"))
 local Content = require(Shared:WaitForChild("Content"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local Config = require(Shared:WaitForChild("Config"))
+local ExchangeLedger = require(Shared:WaitForChild("ExchangeLedger"))
 
 local Remotes = require(script.Parent.Remotes)
 local PlayerScopes = require(script.Parent.PlayerScopes)
@@ -127,6 +129,31 @@ RemoteGuard.RULES = {
 		perSecond = 2,
 		allow = hasProfile,
 		feature = "quests",
+	},
+	-- The exchange (Track C). A buy repeats the terms the buyer saw, so the
+	-- ledger can refuse a listing that changed.
+	ExchangeList = {
+		schema = {
+			{ type = "string", oneOf = Config.EXCHANGE_ITEMS },
+			{ type = "number", integer = true, min = 1, max = ExchangeLedger.MAX_QTY },
+			{ type = "number", integer = true, min = 1, max = ExchangeLedger.MAX_PRICE },
+		},
+		burst = 2,
+		perSecond = 0.5,
+		allow = hasProfile,
+		feature = "exchange",
+	},
+	ExchangeBuy = {
+		schema = {
+			{ type = "string", maxLength = 20 },
+			{ type = "string", oneOf = Config.EXCHANGE_ITEMS },
+			{ type = "number", integer = true, min = 1, max = ExchangeLedger.MAX_QTY },
+			{ type = "number", integer = true, min = 1, max = ExchangeLedger.MAX_PRICE },
+		},
+		burst = 2,
+		perSecond = 0.5,
+		allow = hasProfile,
+		feature = "exchange",
 	},
 	-- A client asks for a fresh snapshot (at start, or after a gap): no arguments.
 	StateSync = {

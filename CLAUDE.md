@@ -3,6 +3,10 @@
 The game for the Beacon Yard Roblox course. Luau in `src/`, synced into Studio by Rojo 7.5.1. Tools are pinned in `rokit.toml`. Rokit's shims only resolve inside a folder that has a `rokit.toml` above it.
 After cloning, run `git config core.hooksPath .githooks`.
 
+## Track C starter (this branch)
+
+This branch is the course's Track C starter, cut from `m17-next`. `TRACK_C.md` has the task. `src/shared/ExchangeLedger.luau` is a stub (`STUB = true`) and `ExchangeService` stays off until a finished ledger replaces it. Around it: `ExchangeMail` (pure; the seller's mailbox entries pay once per listing id, `unit/specs/ExchangeMail.spec.luau`), `DataService.applyExchangeMail` (on profile load and on the nudge), profile fields `exchangeItems`, `exchangeCredits` and `exchangePending`, remotes `ExchangeList` and `ExchangeBuy` with RemoteGuard rules and the `exchange_enabled` kill switch, `PolicyProbe` also reading `IsPaidItemTradingAllowed`, and Config keys `EXCHANGE_*`. Mailbox key is the seller's UserId, value `{ [listingId] = coins }`. The red team and `scripts/lune/run-challenge` come from the challenge files that ship in the tags.
+
 ## Milestones
 
 - Milestones are annotated tags `mNN-name` on `main`, a linear patch stack. `m00`..`m05` build a hand-placed yard; `m06` moves the yard into `MapBuilder` and finishes the core loop. One new idea per milestone, a header comment in every Luau file.
